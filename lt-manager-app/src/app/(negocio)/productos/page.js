@@ -6,6 +6,8 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
+import Pill from '@/components/ui/Pill';
+import Icono from '@/components/ui/Icono';
 import styles from './productos.module.css';
 
 function ProductoForm({ inicial, onSave, onCancel, loading }) {
@@ -111,15 +113,16 @@ export default function ProductosPage() {
         subtitle={`${productos.length} producto${productos.length !== 1 ? 's' : ''} · ${combos.length} combo${combos.length !== 1 ? 's' : ''}`}
         action={
           <div className={styles.headerActions}>
-            <Button variant="secondary" onClick={() => setShowCombo(true)}>🎁 Combo</Button>
+            <Button variant="secondary" onClick={() => setShowCombo(true)}><Icono nombre="gift" size={16} /> Combo</Button>
             <Button onClick={() => { setEditing(null); setShowModal(true); }}>+ Producto</Button>
           </div>
         }
       />
 
       {stockBajos.length > 0 && (
-        <div className={styles.alerta}>
-          ⚠️ {stockBajos.length} producto{stockBajos.length !== 1 ? 's' : ''} con stock bajo: {stockBajos.map((p) => p.nombre).join(', ')}
+<div className={styles.alerta}>
+          <Icono nombre="alert" size={16} />
+          {stockBajos.length} producto{stockBajos.length !== 1 ? 's' : ''} con stock bajo: {stockBajos.map((p) => p.nombre).join(', ')}
         </div>
       )}
 
@@ -137,14 +140,13 @@ export default function ProductosPage() {
                   <div className={styles.productoInfo}>
                     <div className={styles.productoNombre}>{p.nombre}</div>
                     <div className={styles.productoPrecio}>${Number(p.precio).toLocaleString('es-AR')}</div>
-                    <div className={`${styles.stockBadge} ${p.stockBajo ? styles.stockBajo : ''}`}>
+<Pill tone={p.stockBajo ? 'red' : 'neutral'} className={styles.stockPill}>
                       Stock: {p.stock}{p.stockMinimo > 0 ? ` / mín ${p.stockMinimo}` : ''}
-                      {p.stockBajo && ' ⚠️'}
-                    </div>
+                    </Pill>
                   </div>
                   <div className={styles.productoActions}>
                     <Button variant="ghost" size="sm" onClick={() => { setEditing(p); setShowModal(true); }}>Editar</Button>
-                    <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete('productos', p.id)}>Eliminar</Button>
+                    <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete('productos', p.id)}>Eliminar</Button>
                   </div>
                 </Card>
               ))}
@@ -164,7 +166,7 @@ export default function ProductosPage() {
                     <div className={styles.comboServicios}>{c.servicios.map((s) => s.nombre).join(' + ')}</div>
                   </div>
                   <div className={styles.productoActions}>
-                    <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete('combos', c.id)}>Eliminar</Button>
+                    <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete('combos', c.id)}>Eliminar</Button>
                   </div>
                 </Card>
               ))}

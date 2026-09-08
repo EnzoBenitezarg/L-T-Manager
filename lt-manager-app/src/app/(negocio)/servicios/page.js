@@ -15,6 +15,12 @@ const RUBRO_META = {
   GIMNASIO: { label: 'Duración', unidad: 'días', icon: '💪', sugerencias: ['Mensual', 'Trimestral', 'Anual'] },
   COMERCIO: { label: 'Duración', unidad: 'días', icon: '🏪' },
   ALMACEN: { label: 'Duración', unidad: 'días', icon: '🛒', sugerencias: ['Delivery', 'Envío', 'Pedido'] },
+  CARNICERIA: { label: 'Corte', unidad: 'días', icon: '🥩', sugerencias: ['Vacío', 'Asado', 'Milanesa', 'Pollo'] },
+  VERDULERIA: { label: 'Producto', unidad: 'días', icon: '🥕', sugerencias: ['Tomate', 'Papa', 'Lechuga', 'Banana'] },
+  FERRETERIA: { label: 'Artículo', unidad: 'días', icon: '🔧', sugerencias: ['Clavos', 'Tornillos', 'Pintura', 'Cemento'] },
+  FARMACIA: { label: 'Producto', unidad: 'días', icon: '💊', sugerencias: ['Analgésico', 'Jabón', 'Protector solar', 'Alcohol'] },
+  RESTAURANTE: { label: 'Preparación', unidad: 'min', icon: '🍽️', sugerencias: ['Milanesa', 'Pizza', 'Hamburguesa', 'Ensalada'] },
+  LAVANDERIA: { label: 'Plazo', unidad: 'días', icon: '🧺', sugerencias: ['Lavado', 'Planchado', 'Lavado + Planchado'] },
 };
 
 function ServicioForm({ inicial, onSave, onCancel, loading, rubro, conDuracion }) {
@@ -129,7 +135,7 @@ export default function ServiciosPage() {
               </div>
               <div className={styles.servicioActions}>
                 <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>Editar</Button>
-                <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete(s.id)}>Eliminar</Button>
+                <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete(s.id)}>Eliminar</Button>
               </div>
             </Card>
           ))}

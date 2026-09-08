@@ -1,5 +1,5 @@
 .sidebar {
-  width: 220px;
+  width: var(--sidebar-w);
   min-height: 100vh;
   background: var(--c-surface);
   border-right: 1px solid var(--c-border-2);
@@ -9,6 +9,46 @@
   position: fixed;
   top: 0; left: 0; bottom: 0;
   z-index: 100;
+  transition: width 0.2s ease;
+}
+
+.sidebar.collapsed {
+  width: var(--sidebar-w-collapsed);
+  padding: var(--sp-5) var(--sp-2);
+}
+
+.sidebar.collapsed .brandText,
+.sidebar.collapsed .brandSub,
+.sidebar.collapsed .rubroBadge span,
+.sidebar.collapsed .demoBadge,
+.sidebar.collapsed .sidebarFooter,
+.sidebar.collapsed .navLabel {
+  display: none;
+}
+
+.sidebar.collapsed .brand {
+  justify-content: center;
+  padding: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.sidebar.collapsed .rubroBadge {
+  margin: 0 var(--sp-2) var(--sp-4);
+  padding: var(--sp-2);
+  justify-content: center;
+}
+
+.sidebar.collapsed .navItem {
+  justify-content: center;
+  padding: 0.6rem var(--sp-2);
+}
+
+.sidebar.collapsed .masBtn .navLabel {
+  display: none;
+}
+
+.sidebar.collapsed .toggleCollapse {
+  display: flex;
 }
 
 /* ─── Brand ─────────────────────────────────────── */
@@ -70,6 +110,24 @@
   flex-direction: column;
   gap: 2px;
   flex: 1;
+  overflow-y: auto;
+  max-height: 100%;
+  padding-bottom: var(--sp-6);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border) transparent;
+}
+
+.nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nav::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: var(--r-full);
 }
 
 .navItem {
@@ -78,12 +136,18 @@
   align-items: center;
   gap: var(--sp-3);
   padding: 0.6rem var(--sp-3);
+  min-height: 36px;
   border-radius: var(--r-md);
   color: var(--c-text-2);
   font-size: 0.875rem;
   font-weight: 600;
   transition: all var(--t-fast);
   text-decoration: none;
+}
+
+.navItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .navItem:hover {
@@ -116,6 +180,46 @@
 .navLabel {
   flex: 1;
   letter-spacing: 0.005em;
+  opacity: 1;
+  transition: opacity 0.15s ease, width 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .navLabel {
+  opacity: 0;
+  width: 0;
+}
+
+/* Toggle collapse button */
+.toggleCollapse {
+  display: none;
+  position: absolute;
+  bottom: var(--sp-4);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-2);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--t-fast);
+  z-index: 10;
+}
+
+.toggleCollapse:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.toggleCollapse:hover {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
 }
 
 /* ─── Rubro ─────────────────────────────────────── */
@@ -129,6 +233,10 @@
   font-weight: 600;
   color: var(--c-accent);
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
 }
 
 /* ─── Demo badge ────────────────────────────────── */
@@ -202,7 +310,7 @@
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: rgba(20, 18, 32, 0.5);
+  background: rgba(29, 27, 46, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,9 +354,13 @@
   border-radius: var(--r-md);
   color: var(--c-text-2);
   font-size: 1.05rem;
-  transition: background var(--t-fast);
+  transition: background var(--t-fast), color var(--t-fast);
 }
 .masClose:hover { background: var(--c-surface-2); color: var(--c-text); }
+.masClose:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
 
 .masNav {
   display: flex;
@@ -321,6 +433,11 @@
     border-radius: var(--r-md);
     min-height: 48px;
     justify-content: center;
+  }
+
+  .navItem:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   .navLabel { font-size: 0.72rem; font-weight: 600; display: block; color: var(--c-text-2); }

@@ -42,31 +42,17 @@
   transition: all var(--t-fast);
 }
 
+.tab:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .tabActive {
-  background: var(--c-accent);
-  color: white;
-  border-color: var(--c-accent);
-}
-
-.tipoSwitch {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.tipoBtn {
-  flex: 1;
-  padding: 0.9rem 1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  color: var(--c-text-2);
-  transition: all var(--t-fast);
-}
-
-.tipoActive {
   background: var(--c-accent);
   color: white;
   border-color: var(--c-accent);
@@ -85,27 +71,10 @@
   padding: 0.85rem 1.1rem;
 }
 
-.hTipo {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  flex-shrink: 0;
-}
-
-.tipoTurno {
-  background: var(--c-green-dim);
-}
-
-.tipoProducto {
-  background: var(--c-accent-dim);
-}
-
 .info {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .desc {
@@ -165,6 +134,11 @@
 
 .catItem:hover:not(:disabled) {
   border-color: var(--c-accent);
+}
+
+.catItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .catItem:disabled {
@@ -228,7 +202,6 @@
   gap: 0.4rem;
 }
 
-.form {}
 .formGroup {
   margin-bottom: 1rem;
 }
@@ -239,24 +212,6 @@
   font-weight: 500;
   margin-bottom: 0.25rem;
   color: var(--c-text-2);
-}
-
-.select {
-  width: 100%;
-  padding: 0.5625rem 0.75rem;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  font-size: 0.9375rem;
-  color: var(--c-text);
-  background: var(--c-surface);
-  outline: none;
-  transition: all var(--t-fast);
-  font-family: var(--font);
-}
-
-.select:focus {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
 
 .row {
@@ -277,7 +232,7 @@
   margin-top: 1rem;
 }
 
-/* â”€â”€ Express / Registrar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Registrar y Express */
 .toast {
   position: fixed;
   top: 1rem;
@@ -357,6 +312,17 @@
   transition: all var(--t-fast);
 }
 
+.expressMetodoBtn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+  background: var(--c-accent-dim);
+}
+
+.expressMetodoBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .expressMetodoBtnActive {
   background: var(--c-accent);
   border-color: var(--c-accent);
@@ -398,6 +364,7 @@
   display: flex;
   gap: 0.4rem;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .cobrarBtn {
@@ -414,6 +381,11 @@
 .cobrarBtn:hover { opacity: 0.9; }
 .cobrarBtn:disabled { opacity: 0.6; }
 
+.cobrarBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .debeBtn {
   padding: 0.45rem 0.8rem;
   border: 1px solid var(--c-border);
@@ -426,6 +398,11 @@
 .debeBtn:hover {
   border-color: var(--c-yellow);
   color: var(--c-yellow);
+}
+
+.debeBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .venderBtn {
@@ -443,6 +420,11 @@
 .venderBtn:hover {
   background: var(--c-accent);
   color: #fff;
+}
+
+.venderBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .expressHint {
@@ -495,6 +477,11 @@
 }
 .exprQtyBtn:hover:not(:disabled) { background: var(--c-accent-dim); }
 .exprQtyBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.exprQtyBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
 
 .exprQtyInput {
   width: 48px;
@@ -554,7 +541,12 @@
 .exprPagar:hover:not(:disabled) { background: var(--c-accent-hover); }
 .exprPagar:disabled { opacity: 0.5; cursor: not-allowed; }
 
-@media (max-width: 640px) {
+.exprPagar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 768px) {
   .exprBox {
     grid-template-columns: 1fr auto;
   }
@@ -569,20 +561,23 @@
   .exprQty {
     justify-self: end;
   }
-  .exprSelect { min-height: 48px; }
+  .exprSelect { min-height: 48px; min-width: 0; }
   .exprPagar { min-height: 48px; }
 }
 
 /* Touch-friendly en móvil */
 @media (max-width: 600px) {
   .tab,
-  .tipoBtn,
   .expressMetodoBtn,
   .cobrarBtn,
   .debeBtn,
   .catItem {
     min-height: 44px;
   }
+  .exprBox {
+    grid-template-columns: 1fr;
+  }
+  .exprTotal { grid-column: 1 / -1; }
   .expressMetodoBtn { padding: 0.5rem 0.9rem; }
   .expressItem {
     flex-wrap: wrap;

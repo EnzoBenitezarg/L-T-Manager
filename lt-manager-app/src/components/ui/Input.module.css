@@ -19,9 +19,9 @@
   width: 100%;
 }
 
-.input:focus {
+.input:focus-visible {
   border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-soft);
+  box-shadow: var(--focus-ring);
 }
 
 .input::placeholder { color: var(--c-text-3); }

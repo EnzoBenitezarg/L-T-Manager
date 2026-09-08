@@ -28,12 +28,11 @@
   font-weight: 700;
   color: var(--c-text);
   letter-spacing: -0.03em;
+  line-height: 1.1;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
 }
-
-.heroTitle { line-height: 1.1; }
 
 .heroSub {
   font-size: 0.78rem;
@@ -53,6 +52,10 @@
   display: block;
   height: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+.statLink > div {
+  height: 100%;
 }
 
 .statCard {
@@ -103,16 +106,16 @@
   gap: 2px;
 }
 
-.badgeUp { color: var(--c-green); background: var(--c-green-dim); }
+.badgeUp { color: #1d6b4a; background: var(--c-green-dim); }
 .badgeDown { color: var(--c-red); background: var(--c-red-dim); }
-.badgeFlat { color: var(--c-text-2); background: var(--c-surface-2); }
+.badgeFlat { color: var(--c-text-2); background: var(--c-surface-3); }
 
 .statValue {
   font-family: 'Plus Jakarta Sans', var(--font);
-  font-size: clamp(1.3rem, 6vw, 1.7rem);
+  font-size: clamp(1.15rem, 4.5vw, 1.7rem);
   font-weight: 700;
   color: var(--c-text);
-  line-height: 1;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -187,7 +190,7 @@
   margin-top: 0.2rem;
 }
 
-.chartStat { text-align: left; flex-shrink: 0; }
+.chartStat { text-align: left; flex-shrink: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (min-width: 640px) {
   .chartStat { text-align: right; }
@@ -206,14 +209,17 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--r-full);
   margin-top: 0.25rem;
+  white-space: nowrap;
 }
 
-.changeUp { color: var(--c-green); }
-.changeDown { color: var(--c-red); }
-.changeFlat { color: var(--c-text-3); }
+.changeUp { color: #1d6b4a; background: var(--c-green-dim); }
+.changeDown { color: var(--c-red); background: var(--c-red-dim); }
+.changeFlat { color: var(--c-text-2); background: var(--c-surface-3); }
 
 .chartMiniRow {
   display: grid;
@@ -537,8 +543,87 @@
   .page { gap: var(--sp-6); }
 }
 
+/* ─── Alertas ───────────────────────────────────── */
+.secAlertas {
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+}
+
+.listItemWarn .listCliente {
+  color: var(--c-red);
+}
+
+/* ─── Aviso de reservas online ─────────────────── */
+.avisoReservas {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  background: linear-gradient(135deg, #fdf6e3, #f3e9ff);
+  border: 1px solid #ecd9b0;
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-6);
+  flex-wrap: wrap;
+}
+
+.avisoIcon { font-size: 1.5rem; }
+
+.avisoTitulo { color: var(--c-text, #2b2233); font-size: 0.95rem; }
+
+.avisoDetalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  color: var(--c-text-2, #6a6180);
+  font-size: 0.82rem;
+}
+
+.avisoLink {
+  margin-left: auto;
+  color: var(--c-accent, #7c5cbf);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.avisoLink:hover { color: var(--c-accent-hover, #5f4499); }
+
+/* ─── Recordatorios ────────────────────────────── */
+.recBtns {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.recLink,
+.recMarcar {
+  min-height: 40px;
+  min-width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.recLink {
+  background: #e7f8ee;
+  color: #1f8f54;
+}
+
+.recMarcar {
+  background: var(--c-accent, #7c5cbf);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.recMarcar:disabled { opacity: 0.5; cursor: default; }
+
 /* ─── Desktop: layout asimétrico 7/5 ────────────── */
-@media (min-width: 1024px) {
+@media (min-width: 1100px) {
   .page {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--sp-6);
@@ -553,4 +638,19 @@
 
   .colIzq { grid-column: 1 / 2; }
   .colDer { grid-column: 2 / 3; }
+}
+
+/* ─── Laptop ≤1100px: una columna ───────────────── */
+@media (max-width: 1100px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .hero,
+  .statsGrid,
+  .onboardingCard,
+  .colIzq,
+  .colDer {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,8 +1,9 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'L&T Manager',
-  description: 'Sistema de gestión para tu negocio — clientes, turnos y pagos en un solo lugar.',
+  title: 'L&T Agendas',
+  description:
+    'Reservá turnos online y gestioná tu negocio en una sola app. Turnos, clientes, cobros y stock sin reemplazar tu WhatsApp.',
 };
 
 export default function RootLayout({ children }) {

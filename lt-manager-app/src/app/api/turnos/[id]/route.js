@@ -10,7 +10,7 @@ export async function PATCH(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { estado, fecha, clienteId, servicioId, duracionOverride, profesionalId, moverSerie } = body;
+    const { estado, fecha, clienteId, servicioId, duracionOverride, profesionalId, moverSerie, confirmado, senia, seniaMetodo, recordatorioEnviado } = body;
 
     const turno = await prisma.turno.findFirst({
       where: { id: Number(id), negocioId: negocio.id },
@@ -20,6 +20,19 @@ export async function PATCH(request, { params }) {
 
     const data = {};
     if (estado) data.estado = estado;
+    if (confirmado !== undefined) {
+      data.confirmado = !!confirmado;
+      data.confirmadoEn = confirmado ? new Date() : null;
+    }
+    if (senia !== undefined) {
+      const s = Math.max(0, Number(senia) || 0);
+      data.senia = s;
+      if (s === 0) data.seniaMetodo = null;
+      else if (seniaMetodo !== undefined) data.seniaMetodo = String(seniaMetodo);
+    } else if (seniaMetodo !== undefined) {
+      data.seniaMetodo = seniaMetodo || null;
+    }
+    if (recordatorioEnviado) data.recordatorioEnviadoEn = new Date();
 
     // Nuevo profesional (si se indica)
     let nProfesionalId = profesionalId !== undefined ? Number(profesionalId) : turno.profesionalId;

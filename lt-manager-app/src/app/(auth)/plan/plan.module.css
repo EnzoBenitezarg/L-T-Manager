@@ -1,0 +1,247 @@
+.page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4);
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: var(--sp-8);
+}
+
+.logoMark {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: var(--sh-md);
+}
+
+.title {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  margin: 0 0 var(--sp-2);
+}
+
+.subtitle {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  margin: 0;
+  max-width: 46ch;
+  margin-inline: auto;
+}
+
+.subtitle strong {
+  color: var(--c-accent);
+}
+
+/* ─── Tarjetas de planes ─── */
+.planes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-6);
+  border-radius: var(--r-xl);
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-border);
+  box-shadow: var(--sh-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--t-normal), box-shadow var(--t-normal), border-color var(--t-normal);
+}
+
+.plan:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-md);
+}
+
+.planActive {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.planDestacado {
+  border-color: var(--c-accent);
+}
+
+.planBadge {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-4);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.planNombre {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--c-text);
+}
+
+.planPrecio {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+  font-size: 2.1rem;
+  line-height: 1;
+  color: var(--c-text);
+}
+
+.planPeriodo {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.planTagline {
+  font-size: 0.86rem;
+  color: var(--c-text-2);
+}
+
+.planList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+}
+
+.planItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.9rem;
+  color: var(--c-text-2);
+}
+
+.planCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* ─── Acción ─── */
+.confirmar {
+  width: 100%;
+  padding: 0.85rem;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--sh-md);
+  transition: opacity var(--t-fast), transform var(--t-normal);
+}
+
+.confirmar:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.confirmar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.hint {
+  margin-top: var(--sp-3);
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--c-text-3);
+}
+
+.backLink {
+  display: block;
+  margin-top: var(--sp-6);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.backLink:hover {
+  color: var(--c-accent);
+}
+
+.error {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--c-red);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (min-width: 720px) {
+  .planes {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (min-width: 940px) {
+  .planes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 940px) {
+  .planes {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .planes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .planBadge {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: var(--sp-1);
+  }
+}

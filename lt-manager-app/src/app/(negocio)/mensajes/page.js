@@ -5,16 +5,17 @@ import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import Icono from '@/components/ui/Icono';
 import styles from './mensajes.module.css';
 
-const NEGOCIO_ESTIMADO = 'tu barbería';
+const NEGOCIO_ESTIMADO = 'tu negocio';
 const LS_TEMPLATES = 'lm_diff_templates';
 const LS_HISTORIAL = 'lm_diff_historial';
 
 const PLANTILLAS_BASE = [
-  { id: 'promo', nombre: '🎉 Promo', texto: '¡Hola {nombre}! 👋 Esta semana tenemos promo: 🪒 cortes a precio especial. ¿Te reservo? ¡Solo esta semana!' },
-  { id: 'recordatorio', nombre: '🔔 Recordatorio', texto: '¡Hola {nombre}! Te recuerdo tu turno 📅 el dia con nuestro equipo. ¡Te esperamos! 🙌' },
-  { id: 'cumple', nombre: '🎂 Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos lo mejor {negocio} y te regalamos un detalle en tu próxima visita. 🎁' },
+  { id: 'promo', nombre: '🎉 Promo', texto: '¡Hola {nombre}! 👋 Esta semana tenemos una promo especial en {negocio}. ¿Te reservo? ¡Solo por esta semana!' },
+  { id: 'recordatorio', nombre: '🔔 Recordatorio', texto: '¡Hola {nombre}! Te recuerdo tu turno 📅 el día {fecha} con nuestro equipo. ¡Te esperamos! 🙌' },
+  { id: 'cumple', nombre: '🎂 Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos lo mejor en {negocio} y te regalamos un detalle en tu próxima visita. 🎁' },
   { id: 'puntos', nombre: '⭐ Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos acumulados en {negocio}. ¡Canjealos en tu próxima visita! ✨' },
   { id: 'reactivacion', nombre: '💫 Reactivación', texto: '¡Hola {nombre}! Hace tiempo que no te vemos 😊 En {negocio} te preparamos una atención especial para tu vuelta. ¿Te anotás?' },
 ];
@@ -29,7 +30,7 @@ const PREFIJOS = [
   { token: '/puntos', nombre: 'Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos en {negocio}. ¡Pasá a canjearlos! ⭐' },
   { token: '/recordatorio', nombre: 'Recordatorio', texto: '¡Hola {nombre}! 📅 Te confirmamos tu turno en {negocio}. ¡Te esperamos en tu horario habitual! 🙌' },
   { token: '/confirmar', nombre: 'Confirmar', texto: '¡Hola {nombre}! ¿Podés confirmarme tu turno en {negocio}? ¡Gracias! 🙏' },
-  { token: '/cita', nombre: 'Agendar', texto: '¡Hola {nombre}! 💈 ¿Querés reservar tu turno en {negocio}? Te dejo nuestros horarios para que elijas.' },
+  { token: '/cita', nombre: 'Agendar', texto: '¡Hola {nombre}! 📅 ¿Querés reservar tu turno en {negocio}? Te dejo nuestros horarios para que elijas.' },
   { token: '/reagra', nombre: 'Reprogramar', texto: '¡Hola {nombre}! 📅 Necesito reprogramar tu turno en {negocio}. ¿Te conviene otro día? ¡Gracias por tu paciencia!' },
   { token: '/saludo', nombre: 'Saludo', texto: '¡Hola {nombre}! 👋 ¡Qué gusto saludarte desde {negocio}! ¿En qué te podemos ayudar hoy?' },
   { token: '/gracias', nombre: 'Gracias', texto: '¡Hola {nombre}! 🙏 ¡Gracias por confiar en {negocio}! Te esperamos pronto 😊' },
@@ -43,7 +44,7 @@ const PLACEHOLDERS = [
   { token: '{saludo}', label: 'Saludo', icon: '👋' },
   { token: '{cumple}', label: 'Cumple', icon: '🎂' },
   { token: '{fecha}', label: 'Fecha', icon: '📅' },
-  { token: '{negocio}', label: 'Negocio', icon: '💈' },
+  { token: '{negocio}', label: 'Negocio', icon: '🏪' },
 ];
 
 const ESTIMADO_SALUDO = () => {
@@ -343,7 +344,7 @@ export default function MensajesPage() {
               className={styles.textarea}
               value={mensaje}
               onChange={alCambiarMensaje}
-              placeholder={'¡Hola {nombre}! 👋 Tenemos promo especial en {negocio}. ¿Te reservo?'}
+              placeholder={'¡Hola {nombre}! 👋 Tenemos turnos disponibles en {negocio}. ¿Te reservo?'}
               rows={5}
             />
 
@@ -405,7 +406,7 @@ export default function MensajesPage() {
                       <span className={styles.clienteName}>{c.nombre}</span>
                       {c.etiquetas && <span className={styles.clienteTag}>{c.etiquetas}</span>}
                     </label>
-                    <button type="button" className={styles.sendOne} title="Abrir chat con este cliente" onClick={() => abrirIndividual(c)}>💬</button>
+                    <button type="button" className={styles.sendOne} title="Abrir chat con este cliente" onClick={() => abrirIndividual(c)}><Icono nombre="message" size={18} /></button>
                   </div>
                 ))}
                 {filtrados.length === 0 && <div className={styles.empty}>No hay clientes con teléfono que cumplan el filtro.</div>}
@@ -443,10 +444,10 @@ export default function MensajesPage() {
       <div className={styles.actionsBar}>
         <span className={styles.totalCount}>{totalLinks} listos para difundir</span>
         <div className={styles.actions}>
-          <Button variant="ghost" onClick={exportarLinks} disabled={!totalLinks}>💾 Archivo</Button>
-          <Button variant="secondary" onClick={copiarLinks} disabled={!totalLinks}>📋 Copiar</Button>
+          <Button variant="ghost" onClick={exportarLinks} disabled={!totalLinks}><Icono nombre="save" size={15} /> Archivo</Button>
+          <Button variant="secondary" onClick={copiarLinks} disabled={!totalLinks}><Icono nombre="copy" size={15} /> Copiar</Button>
           <Button variant="primary" onClick={empezarEnvio} disabled={!totalLinks}>
-            🚀 Empezar envío
+            <Icono nombre="zap" size={16} /> Empezar envío
           </Button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Markdown from '@/components/ui/Markdown';
+import Icono from '@/components/ui/Icono';
 import styles from './page.module.css';
 
 const CAPACIDADES = ['Metricas', 'Clientes', 'Servicios', 'Stock', 'Ingresos', 'WhatsApp'];
@@ -94,6 +95,7 @@ export default function AsistenteIA() {
   const inputRef = useRef(null);
   const [copiadoId, setCopiadoId] = useState(null);
   const [sugerencias, setSugerencias] = useState([]);
+  const [esMac, setEsMac] = useState(false);
 
   const conversacionActiva = useMemo(
     () => conversaciones.find((c) => c.id === idActiva) || null,
@@ -131,6 +133,13 @@ export default function AsistenteIA() {
     const nueva = { id, titulo: 'Nueva consulta', creado: ahoraMs(), mensajes: [] };
     setConversaciones([nueva]);
     setIdActiva(id);
+  }, []);
+
+  // Detectar plataforma para mostrar el atajo correcto
+  useEffect(() => {
+    if (typeof navigator !== 'undefined') {
+      setEsMac(/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent));
+    }
   }, []);
 
   // Cargar sugerencias dinamicas al montar
@@ -320,9 +329,9 @@ export default function AsistenteIA() {
               <span className={styles.btnNewIcon}>+</span>
               <span>Nueva consulta</span>
             </span>
-            <span className={styles.shortcut}>⌘N</span>
+            <span className={styles.shortcut}>{esMac ? '⌘ N' : 'Ctrl + N'}</span>
           </button>
-          <button className={styles.sideCloseBtn} onClick={() => setHistorialAbierto(false)} aria-label="Cerrar historial">✕</button>
+          <button className={styles.sideCloseBtn} onClick={() => setHistorialAbierto(false)} aria-label="Cerrar historial"><Icono nombre="x" size={16} /></button>
         </div>
 
         <div className={`${styles.card} ${styles.historyCard}`}>
@@ -371,7 +380,7 @@ export default function AsistenteIA() {
             </div>
             <div className={styles.workspaceHeaderInfo}>
               <div className={styles.workspaceHeaderTitles}>
-                <h2 className={styles.workspaceTitle}>Asistente IA De L&T</h2>
+                <h2 className={styles.workspaceTitle}>Asistente IA de L&T</h2>
               </div>
               <p className={styles.workspaceSub}>Analizando los datos de tu negocio</p>
             </div>
@@ -398,7 +407,7 @@ export default function AsistenteIA() {
                   <img src="/logo.jpg" alt="" className={styles.welcomeLogo} />
                 </span>
                 <div className={styles.welcomeBannerText}>
-                  <span className={styles.welcomeTitle}>Asistente IA De L&T</span>
+                  <span className={styles.welcomeTitle}>Asistente IA de L&T</span>
                 </div>
                 <p className={styles.welcomeText}>
                   Soy tu asistente inteligente. Puedo responder preguntas sobre tus clientes, servicios, productos e ingresos en tiempo real.
@@ -413,7 +422,7 @@ export default function AsistenteIA() {
 
               {sugerencias.length > 0 && (
                 <div className={styles.sugerenciasContainer}>
-                  <div className={styles.sugerenciasLabel}>Insights de tu negocio:</div>
+                  <div className={styles.sugerenciasLabel}>Ideas para tu negocio:</div>
                   {sugerencias.map((s) => (
                     <button
                       key={s.id}
@@ -481,7 +490,7 @@ export default function AsistenteIA() {
 
           {cargando && (
             <div className={`${styles.mensaje} ${styles.assistantMsg}`}>
-              <span className={styles.avatar}>✨</span>
+              <span className={styles.avatar}><Icono nombre="sparkles" size={14} /></span>
               <div className={styles.mensajeCol}>
                 <div className={`${styles.burbuja} ${styles.typingContent}`}>
                   <div className={styles.typing}>
@@ -538,11 +547,11 @@ export default function AsistenteIA() {
 function HistoryItem({ conv, activa, onSelect, onDelete }) {
   return (
     <div className={`${styles.historyItem} ${activa ? styles.historyItemActive : ''}`} onClick={() => onSelect(conv.id)} role="button" tabIndex={0}>
-      <span className={styles.historyItemIcon}>💬</span>
+      <span className={styles.historyItemIcon}><Icono nombre="message" size={14} /></span>
       <div className={styles.historyItemInfo}>
         <span className={styles.historyItemTitle}>{conv.titulo}</span>
         <span className={styles.historyItemMeta}>
-          {formatFechaRelativa(conv.creado || ahoraMs())} · {conv.mensajes?.length || 0} msgs
+          {formatFechaRelativa(conv.creado || ahoraMs())} · {conv.mensajes?.length || 0} mensajes
         </span>
       </div>
       <button
@@ -550,7 +559,7 @@ function HistoryItem({ conv, activa, onSelect, onDelete }) {
         onClick={(e) => { e.stopPropagation(); onDelete(conv.id); }}
         title="Eliminar conversación"
         aria-label="Eliminar conversación"
-      >✕</button>
+      ><Icono nombre="x" size={12} /></button>
     </div>
   );
 }

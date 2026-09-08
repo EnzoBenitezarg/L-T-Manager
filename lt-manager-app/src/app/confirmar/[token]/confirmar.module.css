@@ -1,0 +1,129 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: linear-gradient(160deg, var(--c-bg), var(--c-surface-2));
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
+  padding: var(--sp-8);
+  box-shadow: var(--sh-lg);
+  text-align: center;
+}
+
+.emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--sp-4);
+  border-radius: var(--r-full);
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+}
+
+.card h1 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0 0 var(--sp-3);
+  color: var(--c-text);
+}
+
+.card p {
+  color: var(--c-text-2);
+  line-height: 1.55;
+  margin: 0 0 var(--sp-4);
+}
+
+.card p b {
+  color: var(--c-text);
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  background: var(--c-surface-2);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  margin: var(--sp-3) 0 var(--sp-5);
+  font-size: 0.95rem;
+  color: var(--c-text);
+  text-align: left;
+}
+
+.ok {
+  color: var(--c-green);
+  font-weight: 600;
+}
+
+.botones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.btnBase {
+  display: inline-block;
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  box-sizing: border-box;
+  transition: opacity var(--t-fast), background var(--t-fast), transform var(--t-normal);
+}
+
+.btn {
+  composes: btnBase;
+  background: var(--c-accent);
+  color: #fff;
+  border: none;
+}
+
+.btn:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btnSecundario {
+  composes: btnBase;
+  background: var(--c-surface);
+  color: var(--c-red);
+  border: 1px solid var(--c-red-dim);
+}
+
+.btnSecundario:hover:not(:disabled) {
+  background: var(--c-red-dim);
+}
+
+.linkVolver {
+  display: block;
+  margin-top: var(--sp-5);
+  color: var(--c-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.linkVolver:hover {
+  text-decoration: underline;
+}

@@ -52,7 +52,7 @@ function segundaMitadDelMes() {
 
 function saludoSegunHora() {
   const h = new Date().getHours();
-  if (h < 12) return 'Buenos dias';
+  if (h < 12) return 'Buenos días';
   if (h < 20) return 'Buenas tardes';
   return 'Buenas noches';
 }
@@ -147,13 +147,13 @@ export async function GET() {
     if (deudores.length > 0) {
       const totalDeuda = deudores.reduce((acc, d) => acc + (d.servicio?.precio || 0), 0);
       const nombres = deudores.slice(0, 3).map((d) => d.cliente?.nombre).filter(Boolean).join(', ');
-      const extra = deudores.length > 3 ? ` y ${deudores.length - 3} mas` : '';
+      const extra = deudores.length > 3 ? ` y ${deudores.length - 3} más` : '';
       sugerencias.push({
         id: 'deudores',
         titulo: 'Clientes con deuda',
         descripcion: `${deudores.length} clientes te deben $${totalDeuda.toLocaleString('es-AR')}${nombres ? ': ' + nombres + extra : ''}.`,
         icono: 'Deuda',
-        accion: `redactame un mensaje para recordarles la deuda a ${nombres || 'los deudores'}`,
+        accion: `Redactame un mensaje para recordarles la deuda a ${nombres || 'los deudores'}`,
         prioridad: 1,
       });
     }
@@ -162,13 +162,13 @@ export async function GET() {
     const stockBajoFiltrado = stockBajo.filter((p) => p.stock <= p.stockMinimo);
     if (stockBajoFiltrado.length > 0) {
       const nombres = stockBajoFiltrado.slice(0, 3).map((p) => `${p.nombre} (${p.stock} uds)`).join(', ');
-      const extra = stockBajoFiltrado.length > 3 ? ` y ${stockBajoFiltrado.length - 3} mas` : '';
+      const extra = stockBajoFiltrado.length > 3 ? ` y ${stockBajoFiltrado.length - 3} más` : '';
       sugerencias.push({
         id: 'stock_bajo',
         titulo: 'Stock bajo',
-        descripcion: `${stockBajoFiltrado.length} producto${stockBajoFiltrado.length > 1 ? 's' : ''} neces${stockBajoFiltrado.length > 1 ? 'itan' : 'ita'} reposicion: ${nombres}${extra}.`,
+        descripcion: `${stockBajoFiltrado.length} producto${stockBajoFiltrado.length > 1 ? 's' : ''} neces${stockBajoFiltrado.length > 1 ? 'itan' : 'ita'} reposición: ${nombres}${extra}.`,
         icono: 'Stock',
-        accion: 'que productos necesito reponer?',
+        accion: '¿Qué productos necesito reponer?',
         prioridad: 2,
       });
     }
@@ -188,7 +188,7 @@ export async function GET() {
           titulo: 'Tendencia de ingresos',
           descripcion: `Tus ingresos de la segunda quincena ${tendencia} ${Math.abs(variacion)}% vs la primera (${pagosPrimeras > 0 ? '$' + pagosPrimeras.toLocaleString('es-AR') : 'sin datos'}).`,
           icono: 'Tendencia',
-          accion: 'por que crees que variaron mis ingresos este mes?',
+          accion: '¿Por qué creés que variaron mis ingresos este mes?',
           prioridad: 3,
         });
       }
@@ -205,10 +205,10 @@ export async function GET() {
           : `${info.total} turnos`;
       sugerencias.push({
         id: 'turnos_hoy',
-        titulo: `${saludo}, hoy tenes turnos`,
-        descripcion: `Tenes ${detalle} para hoy.`,
+        titulo: `${saludo}, hoy tenés turnos`,
+        descripcion: `Tenés ${detalle} para hoy.`,
         icono: 'Turnos',
-        accion: 'resumen de mis turnos de hoy',
+        accion: 'Resumen de mis turnos de hoy',
         prioridad: 4,
       });
     }
@@ -231,9 +231,9 @@ export async function GET() {
         sugerencias.push({
           id: 'servicio_top',
           titulo: 'Servicio estrella',
-          descripcion: `"${top[0]}" es tu servicio mas vendido este mes con $${top[1].toLocaleString('es-AR')} en cobros.`,
+          descripcion: `"${top[0]}" es tu servicio más vendido este mes con $${top[1].toLocaleString('es-AR')} en cobros.`,
           icono: 'Servicio',
-          accion: 'que servicios me conviene promocionar?',
+          accion: '¿Qué servicios me conviene promocionar?',
           prioridad: 5,
         });
       }
@@ -255,13 +255,13 @@ export async function GET() {
     }
     if (clientesInactivos.length > 0) {
       const nombres = clientesInactivos.slice(0, 2).map((c) => c.nombre).join(', ');
-      const extra = clientesInactivos.length > 2 ? ` y ${clientesInactivos.length - 2} mas` : '';
+      const extra = clientesInactivos.length > 2 ? ` y ${clientesInactivos.length - 2} más` : '';
       sugerencias.push({
         id: 'clientes_inactivos',
         titulo: 'Clientes que no vienen',
-        descripcion: `${clientesInactivos.length} clientes no tienen turnos hace mas de 30 dias: ${nombres}${extra}.`,
+        descripcion: `${clientesInactivos.length} clientes no tienen turnos hace más de 30 días: ${nombres}${extra}.`,
         icono: 'Clientes',
-        accion: 'armame un mensaje para reactivar clientes que no vienen',
+        accion: 'Armame un mensaje para reactivar clientes que no vienen',
         prioridad: 6,
       });
     }
@@ -284,9 +284,9 @@ export async function GET() {
       sugerencias.push({
         id: 'margen_bajo',
         titulo: 'Margen bajo',
-        descripcion: `${margenesBajos.length} producto${margenesBajos.length > 1 ? 's' : ''} con margen menor al 20%: ${nombres}. Con la inflacion actual, conviene revisar.`,
+        descripcion: `${margenesBajos.length} producto${margenesBajos.length > 1 ? 's' : ''} con margen menor al 20%: ${nombres}. Con la inflación actual, conviene revisar.`,
         icono: 'Margen',
-        accion: 'conviene subir precios por la inflacion?',
+        accion: '¿Conviene subir precios por la inflación?',
         prioridad: 7,
       });
     }
@@ -302,7 +302,7 @@ export async function GET() {
         titulo: 'Productos sin movimiento',
         descripcion: `${sinVender.length} producto${sinVender.length > 1 ? 's' : ''} nunca se vendieron: ${nombres}${sinVender.length > 3 ? '...' : ''}.`,
         icono: 'Productos',
-        accion: 'que hago con los productos que no se venden?',
+        accion: '¿Qué hago con los productos que no se venden?',
         prioridad: 8,
       });
     }
@@ -315,7 +315,7 @@ export async function GET() {
         titulo: 'Turnos cancelados',
         descripcion: `Tuviste ${cancelados.length} cancelaciones esta semana.`,
         icono: 'Cancelaciones',
-        accion: 'por que me cancelan tantos turnos?',
+        accion: '¿Por qué me cancelan tantos turnos?',
         prioridad: 9,
       });
     }
@@ -341,9 +341,9 @@ export async function GET() {
         sugerencias.push({
           id: 'comisiones',
           titulo: 'Comisiones del equipo',
-          descripcion: `${nombre} acumulo $${Math.round(monto).toLocaleString('es-AR')} en comisiones este mes.`,
+          descripcion: `${nombre} acumuló $${Math.round(monto).toLocaleString('es-AR')} en comisiones este mes.`,
           icono: 'Equipo',
-          accion: 'cuanto le debo a cada profesional?',
+          accion: '¿Cuánto le debo a cada profesional?',
           prioridad: 10,
         });
       }

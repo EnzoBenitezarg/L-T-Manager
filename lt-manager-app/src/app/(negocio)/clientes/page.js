@@ -6,14 +6,33 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
+import Icono from '@/components/ui/Icono';
+import Pill from '@/components/ui/Pill';
+import { camposFicha, ETIQUETAS_SUG, parsearFicha, puntosPorPeso } from '@/lib/ficha';
 import styles from './clientes.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 
+const RUBRO_LABEL = {
+  BARBERIA: 'Barbería',
+  ESTETICA: 'Estética',
+  GIMNASIO: 'Gimnasio',
+  LAVANDERIA: 'Lavandería',
+  RESTAURANTE: 'Restaurante',
+  COMERCIO: 'Comercio',
+  ALMACEN: 'Almacén',
+  CARNICERIA: 'Carnicería',
+  VERDULERIA: 'Verdulería',
+  FERRETERIA: 'Ferretería',
+  FARMACIA: 'Farmacia',
+};
+
+const ACTIVIDAD_ICONO = { TURNO: '🗓️', DEUDA: '⏳', ABONO: '💸', PRESUPUESTO: '📋', GIFTCARD: '🎁' };
+
 const MEM_ESTADO = {
-  AL_DIA: { label: 'Al día', cls: 'memAlDia', icon: '✅' },
-  POR_VENCER: { label: 'Por vencer', cls: 'memPorVencer', icon: '⏳' },
-  VENCIDO: { label: 'Vencido', cls: 'memVencido', icon: '⚠️' },
+  AL_DIA: { label: 'Al día', cls: 'memAlDia', tone: 'green', icono: 'check' },
+  POR_VENCER: { label: 'Por vencer', cls: 'memPorVencer', tone: 'yellow', icono: 'clock' },
+  VENCIDO: { label: 'Vencido', cls: 'memVencido', tone: 'red', icono: 'alertCircle' },
 };
 
 function ClienteForm({ inicial, onSave, onCancel, loading }) {
@@ -44,9 +63,271 @@ function ClienteForm({ inicial, onSave, onCancel, loading }) {
   );
 }
 
-function FichaCliente({ cliente, onClose }) {
+function PuntosModal({ clienteId, puntosActuales, modo, onClose, onGuardado }) {
+  const [valor, setValor] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const n = Math.floor(Number(valor));
+    if (!n || n <= 0) return;
+    const nuevo = modo === 'sumar' ? puntosActuales + n : Math.max(0, puntosActuales - n);
+    setSaving(true);
+    try {
+      await fetch(`/api/clientes/${clienteId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ puntos: nuevo }),
+      });
+      await onGuardado();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={modo === 'sumar' ? 'Sumar puntos' : 'Canjear puntos'} size="sm" onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        <p className={styles.puntosHint}>
+          {modo === 'sumar'
+            ? '¿Cuántos puntos le vas a sumar?'
+            : `Tiene ${puntosActuales} puntos. ¿Cuántos canjeás?`}
+        </p>
+        <Input
+          label="Puntos"
+          name="puntos"
+          type="number"
+          min="1"
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+          placeholder="Ej: 10"
+          required
+        />
+        <div className={styles.formActions}>
+          <Button variant="secondary" type="button" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function PuntosCard({ detail, puntosPeso, onRecargar }) {
+  const [modal, setModal] = useState(null);
+
+  return (
+    <>
+      <div className={styles.fichaSection}>
+        <div className={styles.fichaSectionTitle}>Fidelización (puntos)</div>
+        <div className={styles.puntosCard}>
+          <div>
+            <div className={styles.puntosValor}>{detail.puntos}</div>
+            <div className={styles.puntosLabel}>Ganas 1 punto por cada ${puntosPeso} gastados</div>
+          </div>
+          <div className={styles.puntosAcciones}>
+            <Button variant="secondary" size="sm" onClick={() => setModal('sumar')}>Sumar puntos</Button>
+            <Button variant="secondary" size="sm" onClick={() => setModal('canjear')}>Canjear</Button>
+          </div>
+        </div>
+      </div>
+      {modal && (
+        <PuntosModal
+          clienteId={detail.id}
+          puntosActuales={detail.puntos}
+          modo={modal}
+          onClose={() => setModal(null)}
+          onGuardado={onRecargar}
+        />
+      )}
+    </>
+  );
+}
+
+function FichaCamposSection({ detail, rubro, onRecargar }) {
+  const campos = camposFicha(rubro);
+  const parsed = parsearFicha(detail.notas);
+  const [datos, setDatos] = useState(() => {
+    const inicial = {};
+    for (const c of campos || []) inicial[c] = parsed.datos?.[c] || '';
+    return inicial;
+  });
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  if (!campos) return null;
+
+  const guardarFicha = async () => {
+    setSaving(true);
+    try {
+      await fetch(`/api/clientes/${detail.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ficha: { datos, nota: parsed.nota } }),
+      });
+      setMsg('✅ Ficha guardada');
+      setTimeout(() => setMsg(''), 2500);
+      await onRecargar();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className={styles.fichaSection}>
+      <div className={styles.fichaSectionTitle}>Ficha {RUBRO_LABEL[rubro] || rubro}</div>
+      <div className={styles.fichaCamposGrid}>
+        {campos.map((campo) => (
+          <Input
+            key={campo}
+            label={campo}
+            name={campo}
+            value={datos[campo] || ''}
+            onChange={(e) => setDatos({ ...datos, [campo]: e.target.value })}
+          />
+        ))}
+      </div>
+      <div className={styles.formActions}>
+        <Button size="sm" onClick={guardarFicha} disabled={saving}>
+          {saving ? 'Guardando...' : 'Guardar ficha'}
+        </Button>
+      </div>
+      {msg && <div className={styles.quickMsg}>{msg}</div>}
+    </div>
+  );
+}
+
+function EtiquetasSection({ detail, onRecargar }) {
+  const [etiquetas, setEtiquetas] = useState(
+    () => (detail.etiquetas || '').split(',').map((e) => e.trim()).filter(Boolean)
+  );
+  const [nueva, setNueva] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const agregar = () => {
+    const t = nueva.trim();
+    if (!t) return;
+    if (!etiquetas.some((x) => x.toLowerCase() === t.toLowerCase())) {
+      setEtiquetas([...etiquetas, t]);
+    }
+    setNueva('');
+  };
+
+  const quitar = (i) => setEtiquetas(etiquetas.filter((_, j) => j !== i));
+
+  const guardar = async () => {
+    setSaving(true);
+    try {
+      await fetch(`/api/clientes/${detail.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ etiquetas: etiquetas.join(', ') }),
+      });
+      setMsg('✅ Etiquetas guardadas');
+      setTimeout(() => setMsg(''), 2500);
+      await onRecargar();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sugerencias = ETIQUETAS_SUG.filter(
+    (s) => !etiquetas.some((x) => x.toLowerCase() === s.toLowerCase())
+  );
+
+  return (
+    <div className={styles.fichaSection}>
+      <div className={styles.fichaSectionTitle}>Etiquetas</div>
+      <div className={styles.tagRow}>
+        {etiquetas.length === 0 ? (
+          <span className={styles.fichaEmpty}>Sin etiquetas todavía.</span>
+        ) : (
+          etiquetas.map((e, i) => (
+            <span key={i} className={styles.tag}>
+              {e}
+              <button
+                type="button"
+                className={styles.etiquetaX}
+                onClick={() => quitar(i)}
+                aria-label={`Quitar ${e}`}
+              >
+                ×
+              </button>
+            </span>
+          ))
+        )}
+      </div>
+      <div className={styles.etiquetaInputRow}>
+        <Input
+          name="nuevaEtiqueta"
+          value={nueva}
+          onChange={(e) => setNueva(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              agregar();
+            }
+          }}
+          placeholder="Nueva etiqueta..."
+          className={styles.etiquetaInput}
+        />
+        <Button variant="secondary" size="sm" onClick={agregar} disabled={!nueva.trim()}>
+          Agregar
+        </Button>
+      </div>
+      {sugerencias.length > 0 && (
+        <div className={styles.tagRow}>
+          {sugerencias.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={styles.etiquetaSug}
+              onClick={() => setEtiquetas([...etiquetas, s])}
+            >
+              + {s}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={styles.formActions}>
+        <Button size="sm" onClick={guardar} disabled={saving}>
+          {saving ? 'Guardando...' : 'Guardar etiquetas'}
+        </Button>
+      </div>
+      {msg && <div className={styles.quickMsg}>{msg}</div>}
+    </div>
+  );
+}
+
+function HistorialSection({ actividad }) {
+  if (!actividad || actividad.length === 0) {
+    return <div className={styles.fichaEmpty}>Todavía no hay actividad registrada.</div>;
+  }
+  return (
+    <div className={styles.timeline}>
+      {actividad.map((ev, i) => (
+        <div key={i} className={styles.timelineItem}>
+          <div className={styles.historialIcon}>{ACTIVIDAD_ICONO[ev.tipo] || '•'}</div>
+          <div className={styles.timelineContent}>
+            <div className={styles.timelineServicio}>{ev.titulo}</div>
+            <div className={styles.timelineMeta}>{ev.detalle}</div>
+            <div className={styles.historialFecha}>{new Date(ev.fecha).toLocaleString('es-AR')}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const recargar = useCallback(async () => {
+    const r = await fetch(`/api/clientes/${cliente.id}`);
+    setDetail(await r.json());
+  }, [cliente.id]);
 
   useEffect(() => {
     fetch(`/api/clientes/${cliente.id}`)
@@ -57,6 +338,8 @@ function FichaCliente({ cliente, onClose }) {
   if (loading || !detail) {
     return <div className={styles.fichaLoading}>Cargando ficha...</div>;
   }
+
+  const fichaParseada = parsearFicha(detail.notas);
 
   const etiquetas = (detail.etiquetas || '')
     .split(',')
@@ -89,21 +372,21 @@ function FichaCliente({ cliente, onClose }) {
       </div>
 
       <div className={styles.fichaContact}>
-        {detail.dni && <div className={styles.fichaContactItem}>🪪 DNI {detail.dni}</div>}
+        {detail.dni && <div className={styles.fichaContactItem}><Icono nombre="user" size={14} /> DNI {detail.dni}</div>}
         {detail.telefono && (
-          <a href={`tel:${detail.telefono}`} className={styles.fichaContactItem}>📞 {detail.telefono}</a>
+          <a href={`tel:${detail.telefono}`} className={styles.fichaContactItem}><Icono nombre="phone" size={14} /> {detail.telefono}</a>
         )}
-        {detail.email && <div className={styles.fichaContactItem}>✉️ {detail.email}</div>}
+        {detail.email && <div className={styles.fichaContactItem}><Icono nombre="mail" size={14} /> {detail.email}</div>}
         {waMsg && (
           <a href={waMsg} target="_blank" rel="noopener noreferrer" className={styles.waBtn}>
-            💬 WhatsApp
+            <Icono nombre="whatsapp" size={15} /> WhatsApp
           </a>
         )}
       </div>
 
       {mem && (
         <div className={`${styles.memCard} ${styles[MEM_ESTADO[mem.estado]?.cls]}`}>
-          <div className={styles.memIcon}>{MEM_ESTADO[mem.estado]?.icon}</div>
+          <div className={styles.memIcon}><Icono nombre={MEM_ESTADO[mem.estado]?.icono} size={18} /></div>
           <div className={styles.memInfo}>
             <div className={styles.memTitulo}>{MEM_ESTADO[mem.estado]?.label}</div>
             <div className={styles.memDetalle}>
@@ -131,12 +414,21 @@ function FichaCliente({ cliente, onClose }) {
         </div>
       </div>
 
-      {detail.notas && (
+      {fichaParseada.nota && (
         <div className={styles.fichaNotas}>
           <div className={styles.fichaNotasTitle}>Notas</div>
-          <div className={styles.fichaNotasBody}>{detail.notas}</div>
+          <div className={styles.fichaNotasBody}>{fichaParseada.nota}</div>
         </div>
       )}
+
+      <PuntosCard detail={detail} puntosPeso={puntosPeso} onRecargar={recargar} />
+      <FichaCamposSection detail={detail} rubro={rubro} onRecargar={recargar} />
+      <EtiquetasSection detail={detail} onRecargar={recargar} />
+
+      <div className={styles.fichaSection}>
+        <div className={styles.fichaSectionTitle}>Historial</div>
+        <HistorialSection actividad={detail.actividad} />
+      </div>
 
       <div className={styles.fichaSection}>
         <div className={styles.fichaSectionTitle}>Historial de turnos</div>
@@ -167,7 +459,7 @@ function FichaCliente({ cliente, onClose }) {
                     rel="noopener noreferrer"
                     className={styles.timelineWa}
                   >
-                    💬
+                    <Icono nombre="whatsapp" size={15} />
                   </a>
                 )}
               </div>
@@ -186,6 +478,7 @@ function FichaCliente({ cliente, onClose }) {
 export default function ClientesPage() {
   const [clientes, setClientes] = useState([]);
   const [rubro, setRubro] = useState('BARBERIA');
+  const [puntosPeso, setPuntosPeso] = useState(100);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
@@ -222,6 +515,7 @@ export default function ClientesPage() {
     try {
       const nD = await nRes.json();
       if (nD.negocio?.rubro) setRubro(nD.negocio.rubro);
+      setPuntosPeso(puntosPorPeso(nD.negocio?.config));
     } catch {}
     setLoading(false);
   }, []);
@@ -337,7 +631,7 @@ export default function ClientesPage() {
         subtitle={`${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}
         action={
           <div className={styles.headerActions}>
-            <Button variant="secondary" onClick={() => setShowImport(true)}>⬆️ Importar</Button>
+            <Button variant="secondary" onClick={() => setShowImport(true)}><Icono nombre="upload" size={16} /> Importar</Button>
             <Button onClick={openNew}>+ Nuevo cliente</Button>
           </div>
         }
@@ -345,14 +639,14 @@ export default function ClientesPage() {
 
       {/* Alta rápida */}
       <div className={styles.quickToggleRow}>
-        <span className={styles.quickToggleLabel}>Agregado rápido</span>
+        <span className={styles.quickToggleLabel}>Alta rápida</span>
         <button
           type="button"
           className={`${styles.quickToggleBtn} ${quickOn ? styles.quickToggleOn : ''}`}
           onClick={() => setQuickOn(!quickOn)}
           title={quickOn ? 'Desactivar agregado rápido' : 'Activar agregado rápido'}
         >
-          {quickOn ? '⚡ ON' : '⚡ OFF'}
+          {quickOn ? (<><Icono nombre="zap" size={14} /> ON</>) : (<><Icono nombre="zap" size={14} /> OFF</>)}
         </button>
       </div>
       {quickOn && (
@@ -418,9 +712,9 @@ export default function ClientesPage() {
                   <div className={styles.clienteInfo}>
                     <div className={styles.clienteName}>{c.nombre}</div>
                     {esGim && mem && (
-                      <span className={`${styles.memBadge} ${styles[MEM_ESTADO[mem.estado]?.cls]}`}>
-                        {MEM_ESTADO[mem.estado]?.icon} {MEM_ESTADO[mem.estado]?.label}
-                      </span>
+                      <Pill tone={MEM_ESTADO[mem.estado]?.tone} className={styles.memBadge}>
+                        {MEM_ESTADO[mem.estado]?.label}
+                      </Pill>
                     )}
                     {!esGim && etiquetas.length > 0 && (
                       <div className={styles.tagRow}>
@@ -432,11 +726,11 @@ export default function ClientesPage() {
                     )}
                   </div>
                 </div>
-                {c.dni && <div className={styles.clienteDetail}>🪪 DNI {c.dni}</div>}
+                {c.dni && <div className={styles.clienteDetail}><Icono nombre="user" size={14} /> DNI {c.dni}</div>}
                 {c.telefono && (
-                  <a href={`tel:${c.telefono}`} className={styles.clienteDetail}>📞 {c.telefono}</a>
+                  <a href={`tel:${c.telefono}`} className={styles.clienteDetail}><Icono nombre="phone" size={14} /> {c.telefono}</a>
                 )}
-                {c.email && <div className={styles.clienteDetail}>✉️ {c.email}</div>}
+                {c.email && <div className={styles.clienteDetail}><Icono nombre="mail" size={14} /> {c.email}</div>}
                 {esGim && mem && (
                   <div className={styles.clienteMem}>
                     {mem.servicio} · vence {mem.diasParaVencer >= 0 ? `en ${mem.diasParaVencer}d` : `hace ${Math.abs(mem.diasParaVencer)}d`}
@@ -472,7 +766,7 @@ export default function ClientesPage() {
 
       {fichaCliente && (
         <Modal title="Ficha del cliente" size="lg" onClose={() => setFichaCliente(null)}>
-          <FichaCliente cliente={fichaCliente} onClose={() => setFichaCliente(null)} />
+          <FichaCliente cliente={fichaCliente} rubro={rubro} puntosPeso={puntosPeso} onClose={() => setFichaCliente(null)} />
         </Modal>
       )}
 
@@ -503,7 +797,7 @@ export default function ClientesPage() {
                 </select>
               </div>
             </div>
-            <p className={styles.cuotaHint}>La cuota marca el fin del periodo según la duración del plan (ej: Mensual = 30 días).</p>
+            <p className={styles.cuotaHint}>La cuota marca el fin del período según la duración del plan (ej: Mensual = 30 días).</p>
             <div className={styles.formActions}>
               <Button variant="secondary" type="button" onClick={() => setCuotaCliente(null)}>Cancelar</Button>
               <Button type="submit" disabled={cuotaSaving || !cuotaForm.servicioId}>
@@ -546,7 +840,7 @@ Carla López 351 555 1234`}</pre>
                 </div>
                 {importResult.nuevos.length > 0 && (
                   <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}>✅ {importResult.nuevos.length} importados</div>
+                    <div className={styles.importBlockTitle}><Icono nombre="check" size={14} /> {importResult.nuevos.length} importados</div>
                     {importResult.nuevos.map((c) => (
                       <div key={c.id} className={styles.importItem}>{c.nombre}</div>
                     ))}
@@ -554,7 +848,7 @@ Carla López 351 555 1234`}</pre>
                 )}
                 {importResult.existentes.length > 0 && (
                   <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}>⚠️ {importResult.existentes.length} ya existían</div>
+                    <div className={styles.importBlockTitle}><Icono nombre="alert" size={14} /> {importResult.existentes.length} ya existían</div>
                     {importResult.existentes.map((c, i) => (
                       <div key={i} className={styles.importItem}>{c.nombre} — {c.razon}</div>
                     ))}
@@ -562,7 +856,7 @@ Carla López 351 555 1234`}</pre>
                 )}
                 {importResult.invalidos.length > 0 && (
                   <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}>❌ {importResult.invalidos.length} sin teléfono</div>
+                    <div className={styles.importBlockTitle}><Icono nombre="x" size={14} /> {importResult.invalidos.length} sin teléfono</div>
                     {importResult.invalidos.map((c, i) => (
                       <div key={i} className={styles.importItem}>{c.nombre} — {c.razon}</div>
                     ))}

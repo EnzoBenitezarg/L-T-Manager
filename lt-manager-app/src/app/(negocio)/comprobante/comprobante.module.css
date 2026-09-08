@@ -1,0 +1,220 @@
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  animation: fadeIn var(--t-normal) forwards;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.comprobante {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.75rem 2rem;
+  border-bottom: 2px dashed var(--c-border);
+  background: var(--c-surface-2);
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.logoFallback {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.negocioNombre {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--c-text);
+  letter-spacing: -0.02em;
+}
+
+.titulo {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-2);
+  margin-top: 0.2rem;
+}
+
+.encabezadoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid var(--c-border-2);
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.encabezadoDato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.encabezadoLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-2);
+}
+
+.encabezadoValor {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.estadoPill {
+  background: var(--c-green);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--r-full);
+  letter-spacing: 0.03em;
+}
+
+.cuerpo {
+  padding: 0 2rem 1.5rem;
+}
+
+.fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--c-border-2);
+  font-size: 0.95rem;
+}
+
+.fila label {
+  color: var(--c-text-2);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.fila strong {
+  text-align: right;
+  color: var(--c-text);
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.servicioFecha {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--c-text-2);
+  margin-top: 0.2rem;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 1.1rem 1.5rem;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.total label {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.totalMonto {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--c-accent);
+}
+
+.pie {
+  text-align: center;
+  padding: 1.5rem 2rem 2rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  font-size: 0.95rem;
+}
+
+@media print {
+  :global(.noPrint) {
+    display: none !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .comprobante,
+  .comprobante * {
+    visibility: visible;
+  }
+
+  .comprobante {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .cabecera {
+    padding: 1.25rem 1.25rem;
+  }
+
+  .encabezadoRow {
+    padding: 1rem 1.25rem;
+  }
+
+  .cuerpo {
+    padding: 0 1.25rem 1.25rem;
+  }
+
+  .pie {
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+}

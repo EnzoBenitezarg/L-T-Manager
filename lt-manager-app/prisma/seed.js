@@ -106,11 +106,11 @@ async function main() {
     await limpiarUsuario(usuario);
     usuario = await prisma.usuario.update({
       where: { id: usuario.id },
-      data: { nombre: 'Demo L&T', plan: 'EMPRESA' },
+      data: { nombre: 'Demo L&T', plan: 'EMPRESA', planConfirmado: true },
     });
   } else {
     usuario = await prisma.usuario.create({
-      data: { nombre: 'Demo L&T', email: DEMO_EMAIL, password, plan: 'EMPRESA' },
+      data: { nombre: 'Demo L&T', email: DEMO_EMAIL, password, plan: 'EMPRESA', planConfirmado: true },
     });
   }
 
@@ -118,6 +118,7 @@ async function main() {
     data: {
       nombre: NEGOCIO_NOMBRE,
       rubro: NEGOCIO_RUBRO,
+      publico: true, // habilita las reservas online en /reservar/[id]
       modulos: JSON.stringify(MODULOS),
       usuarioId: usuario.id,
     },
@@ -427,11 +428,62 @@ async function main() {
     await prisma.horario.create({ data: { ...h, negocioId: nid } });
   }
 
+  // ── Cuenta de cliente demo (portal /cuenta) ─────────────────
+  // cliente@ltmanager.com / demo1234 · 2 reservas futuras pendientes
+  const CLIENTE_DEMO_EMAIL = 'cliente@ltmanager.com';
+  let clienteUsuario = await prisma.usuario.findUnique({ where: { email: CLIENTE_DEMO_EMAIL } });
+  const clientePwd = await bcrypt.hash(DEMO_PASSWORD, 10);
+  if (!clienteUsuario) {
+    clienteUsuario = await prisma.usuario.create({
+      data: {
+        nombre: 'Cliente Demo',
+        email: CLIENTE_DEMO_EMAIL,
+        password: clientePwd,
+        tipo: 'CLIENTE',
+        plan: 'STARTER',
+      },
+    });
+  } else {
+    await prisma.usuario.update({
+      where: { id: clienteUsuario.id },
+      data: { nombre: 'Cliente Demo', password: clientePwd, tipo: 'CLIENTE', plan: 'STARTER' },
+    });
+  }
+
+  const fichaCliente = await prisma.cliente.create({
+    data: {
+      nombre: 'Cliente Demo',
+      telefono: '1155123456',
+      email: CLIENTE_DEMO_EMAIL,
+      negocioId: nid,
+      usuarioId: clienteUsuario.id,
+    },
+  });
+  await prisma.turno.create({
+    data: {
+      clienteId: fichaCliente.id,
+      servicioId: servicios[0].id, // Corte de cabello
+      fecha: diaFecha(1, 10, 30),
+      estado: 'PENDIENTE',
+      negocioId: nid,
+    },
+  });
+  await prisma.turno.create({
+    data: {
+      clienteId: fichaCliente.id,
+      servicioId: servicios[1].id, // Corte + barba
+      fecha: diaFecha(3, 16, 0),
+      estado: 'PENDIENTE',
+      negocioId: nid,
+    },
+  });
+
   console.log(`✅ Seed listo:`);
   console.log(`   Cuenta: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
-  console.log(`   Negocio: ${NEGOCIO_NOMBRE}`);
+  console.log(`   Negocio: ${NEGOCIO_NOMBRE} · Reservas online: /reservar/${nid}`);
   console.log(`   Equipo: dueño + ${profesionales.length} profesionales (juan@/miguel@barberiademo.com)`);
   console.log(`   Clientes: ${clientes.length} · Turnos: ${turnosCreados.length} (${pagos.length} cobrados) · Productos: ${productos.length}`);
+  console.log(`   Cliente demo: ${CLIENTE_DEMO_EMAIL} / ${DEMO_PASSWORD} (2 reservas futuras)`);
   console.log(`   Demo extras: deuda con abono, 2 promos, 1 gift card, 1 presupuesto, 1 compra`);
 }
 

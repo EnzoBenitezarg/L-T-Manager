@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import Icono from '@/components/ui/Icono';
 import styles from './Sidebar.module.css';
-import { itemsDelNegocio, RUBROS } from '@/lib/navegacion';
+import { itemsDelNegocio, RUBROS, rubroIcono } from '@/lib/navegacion';
 import { itemsDelNegocioFiltrados, esAdmin, ROL_ETIQUETA } from '@/lib/permisos';
 
 function useMobile() {
@@ -19,6 +20,18 @@ function useMobile() {
   return esMobile;
 }
 
+function useLaptopChica() {
+  const [esLaptopChica, setEsLaptopChica] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 769px) and (max-width: 1100px)');
+    const update = () => setEsLaptopChica(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return esLaptopChica;
+}
+
 export default function Sidebar({ negocio, usuario, miembro }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -26,7 +39,26 @@ export default function Sidebar({ negocio, usuario, miembro }) {
   const rubro = RUBROS.find((r) => r.key === negocio?.rubro);
   const esEmpleado = !!miembro && !esAdmin(miembro);
   const esMobile = useMobile();
+  const esLaptopChica = useLaptopChica();
   const [masAbierto, setMasAbierto] = useState(false);
+  const [colapsado, setColapsado] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const guardado = localStorage.getItem('sidebarColapsado');
+      if (guardado !== null) return JSON.parse(guardado);
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (esLaptopChica) {
+      setColapsado(true);
+    }
+  }, [esLaptopChica]);
+
+  useEffect(() => {
+    localStorage.setItem('sidebarColapsado', JSON.stringify(colapsado));
+    document.documentElement.style.setProperty('--sidebar-w', colapsado ? '64px' : '220px');
+  }, [colapsado]);
 
   // En mobile: 5 módulos a la vista, el resto en "Más"
   const MAX_VISIBLES = 6;
@@ -60,32 +92,35 @@ export default function Sidebar({ negocio, usuario, miembro }) {
   }
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={`${styles.sidebar} ${colapsado && !esMobile ? styles.collapsed : ''}`}>
       {/* Brand */}
       <div className={styles.brand}>
         <div className={styles.brandMark}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.jpg" alt="" className={styles.brandLogo} />
         </div>
-        <div className={styles.brandText}>
-          <span className={styles.brandName}>L&T Manager</span>
-          <span className={styles.brandSub}>{negocio?.nombre}</span>
-        </div>
+        {!colapsado && !esMobile && (
+          <div className={styles.brandText}>
+            <span className={styles.brandName}>L&T Manager</span>
+            <span className={styles.brandSub}>{negocio?.nombre}</span>
+          </div>
+        )}
       </div>
 
       {/* Rubro */}
       <div className={styles.rubroBadge}>
-        {rubro?.emoji} {rubro?.label}
+        <Icono nombre={rubroIcono(rubro?.key)} size={14} />
+        {!colapsado && !esMobile && <span>{rubro?.label}</span>}
       </div>
 
       {/* Usuario actual + cuenta demo */}
-      {esEmpleado && miembro && (
+      {!colapsado && !esMobile && esEmpleado && miembro && (
         <div className={styles.demoBadge}>
           <span className={styles.demoPill}>{ROL_ETIQUETA[miembro.rol] || 'Empleado'}</span>
           <span className={styles.demoHint}>{usuario?.nombre}</span>
         </div>
       )}
-      {usuario?.email === 'demo@ltmanager.com' && (
+      {!colapsado && !esMobile && usuario?.email === 'demo@ltmanager.com' && (
         <div className={styles.demoBadge}>
           <span className={styles.demoPill}>DEMO</span>
           <span className={styles.demoHint}>datos de ejemplo</span>
@@ -100,23 +135,39 @@ export default function Sidebar({ negocio, usuario, miembro }) {
             <svg className={styles.navIcon} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
             </svg>
-            <span className={styles.navLabel}>Más</span>
+            {!colapsado && <span className={styles.navLabel}>Más</span>}
           </button>
         )}
       </nav>
 
-      {/* Footer */}
-      <div className={styles.sidebarFooter}>
-        {!esEmpleado && (
-          <Link href="/home" className={styles.negociosLink}>
-            Mis negocios
-          </Link>
-        )}
-        <div className={styles.planBadge}>Plan {usuario?.plan}</div>
-        <button onClick={handleLogout} className={styles.logoutBtn}>
-          Cerrar sesión
+      {/* Toggle colapsar (solo desktop/laptop) */}
+      {!esMobile && (
+        <button
+          className={styles.toggleCollapse}
+          onClick={() => setColapsado(!colapsado)}
+          aria-label={colapsado ? 'Expandir sidebar' : 'Colapsar sidebar'}
+          title={colapsado ? 'Expandir' : 'Colapsar'}
+        >
+          <svg className={styles.navIcon} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+            <path strokeLinecap="round" strokeLinejoin="round" d={colapsado ? 'M9 5l7 7-7 7' : 'M15 19l-7-7 7-7'} />
+          </svg>
         </button>
-      </div>
+      )}
+
+      {/* Footer */}
+      {!colapsado && !esMobile && (
+        <div className={styles.sidebarFooter}>
+          {!esEmpleado && (
+            <Link href="/home" className={styles.negociosLink}>
+              Mis negocios
+            </Link>
+          )}
+          <div className={styles.planBadge}>Plan {usuario?.plan}</div>
+          <button onClick={handleLogout} className={styles.logoutBtn}>
+            Cerrar sesión
+          </button>
+        </div>
+      )}
 
       {/* Menú "Más" (mobile) */}
       {masAbierto && (
@@ -124,7 +175,7 @@ export default function Sidebar({ negocio, usuario, miembro }) {
           <div className={styles.masPanel} onClick={(e) => e.stopPropagation()}>
             <div className={styles.masHeader}>
               <span className={styles.masTitle}>Todas las secciones</span>
-              <button className={styles.masClose} onClick={() => setMasAbierto(false)} aria-label="Cerrar">✕</button>
+              <button className={styles.masClose} onClick={() => setMasAbierto(false)} aria-label="Cerrar"><Icono nombre="x" /></button>
             </div>
             <nav className={styles.masNav}>
               {masItems.map(renderNavItem)}

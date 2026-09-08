@@ -21,6 +21,7 @@ export async function GET() {
         color: m.color,
         porcentajeComision: m.porcentajeComision,
         activo: m.activo,
+        modulosPermitidos: m.modulosPermitidos,
         nombre: m.usuario.nombre,
         email: m.usuario.email,
       }))
@@ -46,6 +47,7 @@ export async function POST(request) {
     const rol = Object.keys(ROLES).includes(body.rol) ? body.rol : ROLES.EMPLEADO;
     const color = /^#[0-9a-fA-F]{6}$/.test(String(body.color || '')) ? body.color : '#c97b2f';
     const porcentajeComision = Math.max(0, Math.min(100, Number(body.porcentajeComision) || 0));
+    const modulosPermitidos = Array.isArray(body.modulosPermitidos) ? JSON.stringify(body.modulosPermitidos) : null;
 
     if (rol === ROLES.DUENIO) {
       return NextResponse.json({ error: 'El rol de dueño no se puede asignar' }, { status: 400 });
@@ -60,8 +62,18 @@ export async function POST(request) {
         return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
       }
       usuarioEmpleado = await prisma.usuario.create({
-        data: { nombre: nombre || email.split('@')[0], email, password: await hashPassword(password) },
+        data: {
+          nombre: nombre || email.split('@')[0],
+          email,
+          password: await hashPassword(password),
+          tipo: 'EMPLEADO',
+        },
       });
+    } else if (usuarioEmpleado.tipo === 'CLIENTE') {
+      return NextResponse.json(
+        { error: 'Ese email se registró como cliente y no puede sumarse al equipo. Pedile que cree una cuenta de trabajador.' },
+        { status: 400 }
+      );
     }
 
     const yaEsMiembro = await prisma.miembro.findFirst({
@@ -76,10 +88,19 @@ export async function POST(request) {
         rol,
         color,
         porcentajeComision,
+        modulosPermitidos,
         usuarioId: usuarioEmpleado.id,
         negocioId: negocio.id,
       },
       include: { usuario: { select: { nombre: true, email: true } } },
+    });
+    await prisma.auditoria.create({
+      data: {
+        accion: 'ALTA_MIEMBRO',
+        detalle: `Se agregó a ${usuarioEmpleado.email} con rol ${rol}`,
+        negocioId: negocio.id,
+        usuarioId: usuario.id,
+      },
     });
     return NextResponse.json(
       {

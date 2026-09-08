@@ -18,7 +18,7 @@ export async function POST(request) {
     }
 
     await crearSesion(usuario.id);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, tipo: usuario.tipo, planConfirmado: usuario.planConfirmado });
   } catch (error) {
     return NextResponse.json({ error: 'Error al iniciar sesión' }, { status: 500 });
   }

@@ -4,6 +4,10 @@ import prisma from '@/lib/prisma';
 import { getNegocioActivo } from '@/lib/auth';
 import { validarTurno } from '@/lib/turnos';
 
+function generarToken() {
+  return crypto.randomBytes(8).toString('hex');
+}
+
 // GET /api/turnos — listar todos del negocio activo, opcionalmente filtrar por fecha
 export async function GET(request) {
   const negocio = await getNegocioActivo();
@@ -45,7 +49,7 @@ export async function POST(request) {
   if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
   try {
     const body = await request.json();
-    const { clienteId, servicioId, fecha, duracionOverride, profesionalId, repetir } = body;
+    const { clienteId, servicioId, fecha, duracionOverride, profesionalId, repetir, senia, seniaMetodo } = body;
 
     if (!clienteId || !servicioId || !fecha) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
@@ -116,6 +120,7 @@ export async function POST(request) {
               duracionOverride: duracionOverride ? Number(duracionOverride) : null,
               profesionalId: profesional?.id ?? null,
               serieId,
+              tokenConfirmacion: generarToken(),
               negocioId: negocio.id,
             },
             include: { cliente: true, servicio: true },
@@ -144,6 +149,9 @@ export async function POST(request) {
         estado: 'PENDIENTE',
         duracionOverride: duracionOverride ? Number(duracionOverride) : null,
         profesionalId: profesional?.id ?? null,
+        tokenConfirmacion: generarToken(),
+        senia: Math.max(0, Number(senia) || 0),
+        seniaMetodo: Number(senia) > 0 ? String(seniaMetodo || 'EFECTIVO') : null,
         negocioId: negocio.id,
       },
       include: { cliente: true, servicio: true },

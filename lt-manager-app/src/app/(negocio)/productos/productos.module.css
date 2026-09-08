@@ -23,6 +23,9 @@
   font-size: 0.9rem;
   font-weight: 600;
   margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .sectionTitle {
@@ -44,12 +47,19 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
+  min-width: 0;
+}
+
+.productoInfo {
+  flex: 1;
+  min-width: 0;
 }
 
 .productoNombre {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--c-text);
+  overflow-wrap: anywhere;
 }
 
 .productoPrecio {
@@ -59,31 +69,24 @@
   margin-top: 0.15rem;
 }
 
-.stockBadge {
-  font-size: 0.78rem;
-  color: var(--c-text-2);
+.stockPill {
   margin-top: 0.3rem;
-}
-
-.stockBajo {
-  color: var(--c-red);
-  font-weight: 600;
 }
 
 .comboServicios {
   font-size: 0.8rem;
   color: var(--c-text-2);
   margin-top: 0.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .productoActions {
   display: flex;
   gap: 0.3rem;
   flex-shrink: 0;
-}
-
-.deleteBtn {
-  color: var(--c-red) !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .empty {
@@ -93,7 +96,12 @@
   font-size: 0.95rem;
 }
 
-.form {}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
 .formActions {
   display: flex;
   justify-content: flex-end;

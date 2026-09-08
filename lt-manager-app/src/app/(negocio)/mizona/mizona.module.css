@@ -1,0 +1,99 @@
+.page {
+  max-width: 900px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.comisionesCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.cardTitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--c-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.comisionesTotal {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--c-accent);
+  line-height: 1.1;
+}
+
+.comisionesCant {
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+}
+
+.sectionTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 0.75rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.turnoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+}
+
+.pasado {
+  opacity: 0.55;
+}
+
+.cliente {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.servicio {
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+}
+
+.fecha {
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+  overflow-wrap: anywhere;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.confirmado {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--c-green);
+}
+
+.empty {
+  text-align: center;
+  color: var(--c-text-2);
+  padding: 2.5rem 0;
+  font-size: 0.95rem;
+}

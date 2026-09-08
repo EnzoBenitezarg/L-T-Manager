@@ -7,6 +7,7 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import { METODO_ETIQUETA } from '@/lib/formato';
+import Icono from '@/components/ui/Icono';
 import styles from './gastos.module.css';
 
 function toDateString(date) {
@@ -28,6 +29,11 @@ export default function GastosPage() {
   const [conteoReal, setConteoReal] = useState('');
   const [cajaHistorial, setCajaHistorial] = useState([]);
   const [cajaSaved, setCajaSaved] = useState('');
+  const [tab, setTab] = useState('gastos');
+  const [recs, setRecs] = useState([]);
+  const [recMeta, setRecMeta] = useState(null);
+  const [recForm, setRecForm] = useState({ concepto: '', monto: '', categoria: '', diaMes: '' });
+  const [recSaving, setRecSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
     const [gRes, pRes, cRes] = await Promise.all([fetch('/api/gastos'), fetch('/api/cobros'), fetch('/api/caja')]);
@@ -44,6 +50,15 @@ export default function GastosPage() {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  const fetchRecs = useCallback(async () => {
+    const r = await fetch('/api/gastos/recurrentes');
+    const d = await r.json();
+    setRecs(d.items || []);
+    setRecMeta({ diaHoy: d.diaHoy, mesActual: d.mesActual, proximaAplicacion: d.proximaAplicacion });
+  }, []);
+
+  useEffect(() => { fetchRecs(); }, [fetchRecs]);
 
   const guardarCaja = async ({ apertura, conteoReal }) => {
     const payload = {};
@@ -95,6 +110,25 @@ export default function GastosPage() {
     await fetchData();
   };
 
+  const handleSaveRec = async (e) => {
+    e.preventDefault();
+    setRecSaving(true);
+    await fetch('/api/gastos/recurrentes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...recForm, monto: Number(recForm.monto), diaMes: Number(recForm.diaMes) }),
+    });
+    await fetchRecs();
+    setRecSaving(false);
+    setRecForm({ concepto: '', monto: '', categoria: '', diaMes: '' });
+  };
+
+  const handleDeleteRec = async (id) => {
+    if (!confirm('¿Eliminar este recurrente?')) return;
+    await fetch(`/api/gastos/recurrentes/${id}`, { method: 'DELETE' });
+    await fetchRecs();
+  };
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -103,9 +137,20 @@ export default function GastosPage() {
         action={<Button onClick={() => setShowModal(true)}>+ Nuevo gasto</Button>}
       />
 
+      <div className={styles.tabs}>
+        <button className={`${styles.tab} ${tab === 'gastos' ? styles.tabActive : ''}`} onClick={() => setTab('gastos')}>
+          Gastos
+        </button>
+        <button className={`${styles.tab} ${tab === 'recurrentes' ? styles.tabActive : ''}`} onClick={() => setTab('recurrentes')}>
+          <Icono nombre="refresh" size={15} /> Recurrentes
+        </button>
+      </div>
+
+      {tab === 'gastos' && (
+        <>
       {/* Caja diaria */}
       <Card className={styles.caja}>
-        <div className={styles.cajaTitle}>💰 Caja del día</div>
+        <div className={styles.cajaTitle}><Icono nombre="cash" size={16} /> Caja del día</div>
         <div className={styles.cajaGrid}>
           <div className={styles.cajaStat}>
             <div className={styles.cajaLabel}>Ingresos de hoy</div>
@@ -141,7 +186,7 @@ export default function GastosPage() {
                 );
               })}
               {resumen.propinas > 0 && (
-                <span className={styles.metodoChip}>➕ Propinas · ${resumen.propinas.toLocaleString('es-AR')}</span>
+                <span className={styles.metodoChip}><Icono nombre="plus" size={14} /> Propinas · ${resumen.propinas.toLocaleString('es-AR')}</span>
               )}
             </div>
           </div>
@@ -164,7 +209,7 @@ export default function GastosPage() {
 
       {cajaHistorial.length > 0 && (
         <Card className={styles.cajaHistorial}>
-          <div className={styles.cajaTitle}>📅 Historial de caja (últimos días)</div>
+          <div className={styles.cajaTitle}><Icono nombre="calendar" size={16} /> Historial de caja (últimos días)</div>
           <div className={styles.cajaHistList}>
             {cajaHistorial.map((c) => (
               <div key={c.id} className={styles.cajaHistItem}>
@@ -218,6 +263,62 @@ export default function GastosPage() {
             </div>
           </form>
         </Modal>
+      )}
+        </>
+      )}
+
+      {tab === 'recurrentes' && (
+        <div className={styles.recShell}>
+          <Card className={styles.recCard}>
+            <div className={styles.recTitle}><Icono nombre="refresh" size={16} /> Gastos recurrentes</div>
+            <p className={styles.recHint}>
+              Definís un gasto fijo y el sistema lo registra solo, una vez por mes, el día indicado.
+            </p>
+            {recMeta && (
+              <div className={styles.recMeta}>
+                <span>Día de hoy: <strong>{recMeta.diaHoy}</strong></span>
+                <span>Mes actual: <strong>{recMeta.mesActual}</strong></span>
+                <span>Próxima aplicación: <strong>{recMeta.proximaAplicacion || '—'}</strong></span>
+              </div>
+            )}
+            {recs.length === 0 ? (
+              <div className={styles.empty}>Todavía no definiste gastos recurrentes.</div>
+            ) : (
+              <div className={styles.recList}>
+                {recs.map((it) => (
+                  <div key={it.id} className={styles.recItem}>
+                    <div className={styles.recInfo}>
+                      <div className={styles.recConcepto}>{it.concepto}</div>
+                      <div className={styles.recSub}>
+                        {it.categoria && <span>{it.categoria}</span>}
+                        <span>Se registra el día {it.diaMes} de cada mes</span>
+                      </div>
+                    </div>
+                    <div className={styles.recRight}>
+                      <div className={styles.recMonto}>${Number(it.monto).toLocaleString('es-AR')}</div>
+                      <button className={styles.recDelete} onClick={() => handleDeleteRec(it.id)} aria-label="Eliminar recurrente">
+                        <Icono nombre="trash" size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className={styles.recCard}>
+            <div className={styles.recTitle}>Nuevo recurrente</div>
+            <form onSubmit={handleSaveRec} className={styles.form}>
+              <Input label="Concepto *" value={recForm.concepto} onChange={(e) => setRecForm({ ...recForm, concepto: e.target.value })} required placeholder="Ej: Alquiler local" />
+              <Input label="Monto ($) *" type="number" min="0" step="0.01" value={recForm.monto} onChange={(e) => setRecForm({ ...recForm, monto: e.target.value })} required />
+              <Input label="Categoría (opcional)" value={recForm.categoria} onChange={(e) => setRecForm({ ...recForm, categoria: e.target.value })} placeholder="Ej: Alquiler, Servicios" />
+              <Input label="Día del mes (1-28) *" type="number" min="1" max="28" step="1" value={recForm.diaMes} onChange={(e) => setRecForm({ ...recForm, diaMes: e.target.value })} required />
+              <div className={styles.formActions}>
+                <Button type="submit" disabled={recSaving}>{recSaving ? 'Guardando...' : 'Guardar recurrente'}</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
       )}
     </div>
   );

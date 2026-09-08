@@ -37,7 +37,7 @@ export async function GET() {
     inicioPeriodo30.setDate(inicioPeriodo30.getDate() - 29);
     inicioPeriodo30.setHours(0, 0, 0, 0);
 
-    const [totalClientes, totalServicios, totalProductos, turnosHoy, turnosPendientes, deudores, stockBajo, ventasHoyData, gastosHoy, pagos, ventas] = await Promise.all([
+    const [totalClientes, totalServicios, totalProductos, turnosHoy, turnosPendientes, turnosDeuda, deudasAbiertas, stockBajo, ventasHoyData, gastosHoy, pagos, ventas] = await Promise.all([
       prisma.cliente.count({ where: { negocioId: negocio.id } }),
       prisma.servicio.count({ where: { negocioId: negocio.id } }),
       prisma.producto.count({ where: { negocioId: negocio.id } }),
@@ -47,6 +47,11 @@ export async function GET() {
         where: { negocioId: negocio.id, estado: 'FALTA_PAGAR' },
         orderBy: { fecha: 'asc' },
         include: { cliente: true, servicio: true },
+      }),
+      prisma.deuda.findMany({
+        where: { negocioId: negocio.id, estado: 'ABIERTA' },
+        orderBy: { creadoEn: 'desc' },
+        include: { cliente: true, turno: { include: { servicio: true } } },
       }),
       prisma.producto.findMany({
         where: { negocioId: negocio.id, stockMinimo: { gt: 0 } },
@@ -106,6 +111,21 @@ export async function GET() {
 
     const esRetail = esRubroRetail(negocio.rubro);
 
+    const deudoresTurno = turnosDeuda.map((t) => t.id);
+    const deudores = [...turnosDeuda];
+    for (const d of deudasAbiertas) {
+      if (d.turnoId && deudoresTurno.includes(d.turnoId)) continue;
+      deudores.push({
+        id: `deuda-${d.id}`,
+        deudaId: d.id,
+        concepto: d.concepto,
+        saldo: d.saldo,
+        fecha: d.creadoEn,
+        cliente: { nombre: d.cliente?.nombre },
+        servicio: { nombre: d.turno?.servicio?.nombre || d.concepto },
+      });
+    }
+
     // Top según rubro: servicios (con turnos) vs productos (retail)
     const top = esRetail ? topProductos(ventas).slice(0, 5) : topServicios(pagos).slice(0, 5);
 
@@ -135,6 +155,50 @@ export async function GET() {
       include: { cliente: true, servicio: true },
     });
 
+    // Nuevas reservas online (origen WEB, últimas 48h, sin confirmar)
+    const hace48hs = new Date();
+    hace48hs.setHours(hace48hs.getHours() - 48);
+    const nuevasReservas = await prisma.turno.findMany({
+      where: {
+        negocioId: negocio.id,
+        origen: 'WEB',
+        estado: 'PENDIENTE',
+        confirmado: false,
+        fecha: { gte: hace48hs },
+      },
+      orderBy: { fecha: 'asc' },
+      take: 10,
+      include: { cliente: true, servicio: true },
+    });
+
+    // ─── Alertas: promos por vencer / vencidas y presupuestos pendientes ───
+    const en15dias = new Date();
+    en15dias.setDate(en15dias.getDate() + 15);
+    const hace2dias = new Date();
+    hace2dias.setDate(hace2dias.getDate() - 2);
+
+    const [promosPorVencer, promosVencidas, presupuestosPendientes] = await Promise.all([
+      prisma.promo.findMany({
+        where: { negocioId: negocio.id, activa: true, hasta: { gte: new Date(), lte: en15dias } },
+        orderBy: { hasta: 'asc' },
+        take: 10,
+      }),
+      prisma.promo.findMany({
+        where: { negocioId: negocio.id, activa: true, hasta: { lt: new Date() } },
+        orderBy: { hasta: 'asc' },
+      }),
+      prisma.presupuesto.findMany({
+        where: {
+          negocioId: negocio.id,
+          estado: { in: ['NUEVO', 'ENVIADO'] },
+          creadoEn: { lt: hace2dias },
+        },
+        orderBy: { creadoEn: 'asc' },
+        take: 10,
+        include: { cliente: true },
+      }),
+    ]);
+
     return NextResponse.json({
       rubro: negocio.rubro,
       esRetail,
@@ -144,6 +208,7 @@ export async function GET() {
       turnosHoy,
       turnosPendientes,
       proximosTurnos,
+      nuevasReservas,
       deudores,
       stockBajo,
       ventasHoy: ventasHoyData,
@@ -161,6 +226,9 @@ export async function GET() {
       },
       series30: series30.map((d) => ({ label: d.fecha, value: d.total })),
       top,
+      promosPorVencer,
+      promosVencidas,
+      presupuestosPendientes,
     });
   } catch (error) {
     return NextResponse.json({ error: 'Error al obtener estadísticas' }, { status: 500 });

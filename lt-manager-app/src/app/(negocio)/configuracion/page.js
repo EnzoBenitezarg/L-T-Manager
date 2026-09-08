@@ -6,17 +6,11 @@ import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import Icono from '@/components/ui/Icono';
 import styles from './configuracion.module.css';
-import { MODULOS_FIJOS } from '@/lib/navegacion';
+import { MODULOS_FIJOS, RUBRO_DESC } from '@/lib/navegacion';
+import { parseConfig } from '@/lib/negocioConfig';
 import EquipoPanel from '@/components/negocio/EquipoPanel';
-
-const RUBRO_DESC = {
-  BARBERIA: 'Peluquería y arreglo de barba',
-  ESTETICA: 'Manicuría, depilación y belleza',
-  GIMNASIO: 'Entrenamiento y suplementos',
-  COMERCIO: 'Venta de productos y atención',
-  ALMACEN: 'Despensa y artículos varios',
-};
 
 const DIAS_EDIT = [
   { label: 'Lunes', dia: 1 },
@@ -28,11 +22,19 @@ const DIAS_EDIT = [
   { label: 'Domingo', dia: 0 },
 ];
 
+const ACCIONES_AUDITORIA = {
+  ALTA_MIEMBRO: 'Alta de miembro',
+  BAJA_MIEMBRO: 'Baja de miembro',
+  CAMBIO_PERMISOS: 'Cambio de permisos',
+};
+
 export default function ConfiguracionPage() {
   const router = useRouter();
   const [data, setData] = useState(null);
   const [nombre, setNombre] = useState('');
   const [rubro, setRubro] = useState('BARBERIA');
+  const [publico, setPublico] = useState(false);
+  const [copiado, setCopiado] = useState(false);
   const [modulos, setModulos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -43,13 +45,19 @@ export default function ConfiguracionPage() {
   const [horariosMsg, setHorariosMsg] = useState('');
   const [horariosError, setHorariosError] = useState('');
   const [tab, setTab] = useState('negocio');
+  const [auditoria, setAuditoria] = useState([]);
+  const [auditoriaLoading, setAuditoriaLoading] = useState(false);
+  const [colorMarca, setColorMarca] = useState('#7c5cff');
+  const [zona, setZona] = useState('');
+  const [sobreTexto, setSobreTexto] = useState('');
 
   const TABS = [
-    { key: 'negocio', label: 'Negocio', icon: '🏪' },
-    { key: 'horarios', label: 'Horarios', icon: '🕘' },
-    { key: 'equipo', label: 'Equipo', icon: '👥' },
-    { key: 'secciones', label: 'Secciones', icon: '🧩' },
-    { key: 'datos', label: 'Datos', icon: '💾' },
+    { key: 'negocio', label: 'Negocio', icon: 'store' },
+    { key: 'horarios', label: 'Horarios', icon: 'clock' },
+    { key: 'equipo', label: 'Equipo', icon: 'users' },
+    { key: 'secciones', label: 'Secciones', icon: 'settings' },
+    { key: 'auditoria', label: 'Auditoría', icon: 'receipt' },
+    { key: 'datos', label: 'Datos', icon: 'save' },
   ];
 
   const fetchData = useCallback(async () => {
@@ -59,11 +67,28 @@ export default function ConfiguracionPage() {
       setData(d);
       setNombre(d.negocio.nombre);
       setRubro(d.negocio.rubro);
+      setPublico(!!d.negocio.publico);
       setModulos(d.negocio.modulos || []);
+      const branding = parseConfig(d.negocio.config).branding;
+      setColorMarca(branding.color);
+      setZona(branding.zona);
+      setSobreTexto(branding.sobreTexto);
     }
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  useEffect(() => {
+    if (tab !== 'auditoria') return;
+    setAuditoriaLoading(true);
+    fetch('/api/auditoria')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => {
+        if (Array.isArray(rows)) setAuditoria(rows);
+        setAuditoriaLoading(false);
+      })
+      .catch(() => setAuditoriaLoading(false));
+  }, [tab]);
 
   useEffect(() => {
     fetch('/api/horarios')
@@ -159,7 +184,13 @@ export default function ConfiguracionPage() {
       const res = await fetch(`/api/negocios/${data.negocio.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, rubro, modulos }),
+        body: JSON.stringify({
+          nombre,
+          rubro,
+          modulos,
+          publico,
+          config: { branding: { color: colorMarca, zona, sobreTexto } },
+        }),
       });
       if (!res.ok) {
         const d = await res.json();
@@ -203,7 +234,7 @@ export default function ConfiguracionPage() {
             className={`${styles.tabBtn} ${tab === t.key ? styles.tabActive : ''}`}
             onClick={() => setTab(t.key)}
           >
-            <span className={styles.tabIcon}>{t.icon}</span>
+            <span className={styles.tabIcon}><Icono nombre={t.icon} size={16} /></span>
             <span>{t.label}</span>
           </button>
         ))}
@@ -216,6 +247,35 @@ export default function ConfiguracionPage() {
               <Card className={styles.seccion}>
                 <h2 className={styles.seccionTitle}>Datos del negocio</h2>
                 <Input label="Nombre del negocio" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+
+                <span className={styles.fieldLabel}>Color de marca</span>
+                <div className={styles.brandingRow}>
+                  <input
+                    type="color"
+                    className={styles.colorInput}
+                    value={colorMarca}
+                    onChange={(e) => setColorMarca(e.target.value)}
+                    aria-label="Color de marca"
+                  />
+                  <span className={styles.colorPreview}>{colorMarca}</span>
+                </div>
+
+                <span className={styles.fieldLabel}>Zona / barrio</span>
+                <input
+                  className={styles.textInput}
+                  value={zona}
+                  onChange={(e) => setZona(e.target.value)}
+                  placeholder="Ej: Palermo, Recoleta, Villa Crespo"
+                />
+
+                <span className={styles.fieldLabel}>Presentación pública (página de reservas)</span>
+                <textarea
+                  className={styles.textarea}
+                  value={sobreTexto}
+                  onChange={(e) => setSobreTexto(e.target.value)}
+                  rows={3}
+                  placeholder="Una breve presentación que ven tus clientes al reservar."
+                />
 
                 <span className={styles.fieldLabel}>Rubro</span>
                 <div className={styles.rubros}>
@@ -235,6 +295,51 @@ export default function ConfiguracionPage() {
                   ))}
                 </div>
                 <p className={styles.hint}>El rubro cambia cómo se muestran los servicios y el flujo de ventas.</p>
+              </Card>
+
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>Reservas online</h2>
+                <div className={styles.publicoRow}>
+                  <div className={styles.publicoInfo}>
+                    <span className={styles.publicoLabel}>Activar página pública</span>
+                    <span className={styles.publicoDesc}>
+                      Redirigí a tus clientes a un link donde reservan turnos solos, sin cuenta.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={publico}
+                    className={`${styles.switch} ${publico ? styles.switchOn : ''}`}
+                    onClick={() => setPublico(!publico)}
+                  >
+                    <span className={styles.switchKnob} />
+                  </button>
+                </div>
+
+                {publico && (
+                  <div className={styles.publicoLinkBox}>
+                    <span className={styles.publicoDesc}>Compartí este link con tus clientes:</span>
+                    <div className={styles.publicoLinkRow}>
+                      <code className={styles.publicoLink}>
+                        /reservar/{data.negocio.id}
+                      </code>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          const url = `${window.location.origin}/reservar/${data.negocio.id}`;
+                          navigator.clipboard.writeText(url);
+                          setCopiado(true);
+                          setTimeout(() => setCopiado(false), 1800);
+                        }}
+                      >
+                        {copiado ? '✓ Copiado' : 'Copiar'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </Card>
 
               <div className={styles.actions}>
@@ -350,6 +455,33 @@ export default function ConfiguracionPage() {
             </Card>
           )}
 
+          {tab === 'auditoria' && (
+            <Card className={styles.seccion}>
+              <h2 className={styles.seccionTitle}>Auditoría del negocio</h2>
+              <p className={styles.hint}>
+                Registro de los últimos movimientos del equipo: altas, bajas y cambios de permisos.
+              </p>
+              {auditoriaLoading ? (
+                <div className={styles.hint}>Cargando...</div>
+              ) : auditoria.length === 0 ? (
+                <div className={styles.empty}>Todavía no hay eventos registrados.</div>
+              ) : (
+                <div className={styles.auditoria}>
+                  {auditoria.map((a) => (
+                    <div key={a.id} className={styles.auditoriaRow}>
+                      <div className={styles.auditoriaMeta}>
+                        <span className={styles.auditoriaAccion}>{ACCIONES_AUDITORIA[a.accion] || a.accion}</span>
+                        <span className={styles.auditoriaFecha}>{new Date(a.creadoEn).toLocaleString('es-AR')}</span>
+                      </div>
+                      {a.detalle && <div className={styles.auditoriaDetalle}>{a.detalle}</div>}
+                      <div className={styles.auditoriaUsuario}>{a.usuario?.email || 'Sistema'}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
           {tab === 'datos' && (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Respaldo y exportación</h2>
@@ -368,7 +500,7 @@ export default function ConfiguracionPage() {
                   { sec: 'todo', label: 'Todo (completo)' },
                 ].map((e) => (
                   <a key={e.sec} className={styles.exportBtn} href={`/api/exportar?seccion=${e.sec}`} download>
-                    <span className={styles.exportIcon}>⬇️</span>
+                    <span className={styles.exportIcon}><Icono nombre="download" size={16} /></span>
                     <span>{e.label}</span>
                   </a>
                 ))}

@@ -6,17 +6,12 @@
 
 .main {
   flex: 1;
-  margin-left: 220px;
+  margin-left: var(--sidebar-w);
   min-height: 100vh;
-  width: min(100% - var(--sp-8), 1240px);
-  margin-right: auto;
+  min-width: 0;
+  max-width: 1320px;
   padding: var(--sp-8);
-}
-
-@supports not (width: min(1px, 100%)) {
-  .main {
-    max-width: 1180px;
-  }
+  transition: margin-left 0.2s ease;
 }
 
 @media (max-width: 768px) {

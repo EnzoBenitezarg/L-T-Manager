@@ -4,25 +4,32 @@ import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
 import BarChart from '@/components/ui/BarChart';
+import Icono from '@/components/ui/Icono';
 import styles from './reportes.module.css';
 
 const TABS = [
-  { key: 'ventas', label: '📈 Ventas 30 días' },
-  { key: 'servicios', label: '✂️ Servicios' },
-  { key: 'productos', label: '🛍️ Productos' },
-  { key: 'comisiones', label: '🤝 Comisiones' },
+  { key: 'ventas', label: 'Ventas', icono: 'trendingUp' },
+  { key: 'servicios', label: 'Servicios', icono: 'scissors' },
+  { key: 'productos', label: 'Productos', icono: 'package' },
+  { key: 'comisiones', label: 'Comisiones', icono: 'users' },
 ];
 
 export default function ReportesPage() {
   const [tab, setTab] = useState('ventas');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [rangoActivo, setRangoActivo] = useState(false);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (d, h) => {
+    setLoading(true);
     try {
-      const res = await fetch('/api/reportes');
-      const d = await res.json();
-      if (res.ok) setData(d);
+      let url = '/api/reportes';
+      if (d && h) url += `?desde=${d}&hasta=${h}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if (res.ok) setData(json);
     } finally {
       setLoading(false);
     }
@@ -30,8 +37,24 @@ export default function ReportesPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  const aplicarRango = () => {
+    if (desde && hasta) {
+      setRangoActivo(true);
+      fetchData(desde, hasta);
+    }
+  };
+
+  const limpiarRango = () => {
+    setDesde('');
+    setHasta('');
+    setRangoActivo(false);
+    fetchData();
+  };
+
   const fechaCorta = (fecha) =>
     new Date(fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+
+  const diasTotales = data?.series30?.length || 30;
 
   let mejorDia = null;
   if (data) {
@@ -64,6 +87,23 @@ export default function ReportesPage() {
     <div className={styles.page}>
       <PageHeader title="Reportes" subtitle="Entendé cómo le va a tu negocio de un vistazo" />
 
+      <div className={styles.rangoBar}>
+        <div className={styles.rangoInputs}>
+          <label className={styles.rangoLabel}>
+            <span>Desde</span>
+            <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className={styles.rangoInput} />
+          </label>
+          <label className={styles.rangoLabel}>
+            <span>Hasta</span>
+            <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className={styles.rangoInput} />
+          </label>
+          <button className={styles.rangoBtn} onClick={aplicarRango} disabled={!desde || !hasta}>Aplicar</button>
+          {rangoActivo && (
+            <button className={styles.rangoBtnLimpiar} onClick={limpiarRango}>Últimos 30 días</button>
+          )}
+        </div>
+      </div>
+
       <div className={styles.tabs}>
         {TABS.map((t) => (
           <button
@@ -71,6 +111,7 @@ export default function ReportesPage() {
             className={`${styles.tab} ${tab === t.key ? styles.tabActive : ''}`}
             onClick={() => setTab(t.key)}
           >
+            <Icono nombre={t.icono} size={15} />
             {t.label}
           </button>
         ))}
@@ -84,16 +125,16 @@ export default function ReportesPage() {
         <>
           <div className={styles.chips}>
             <Card className={styles.chip}>
-              <span className={styles.chipLabel}>Ingresos 30 días</span>
+              <span className={styles.chipLabel}>{rangoActivo ? 'Ingresos del período' : 'Ingresos 30 días'}</span>
               <span className={styles.chipValue}>${data.stats.total.toLocaleString('es-AR')}</span>
             </Card>
             <Card className={styles.chip}>
-              <span className={styles.chipLabel}>Promedio diario</span>
+              <span className={styles.chipLabel}>{rangoActivo ? 'Promedio diario del período' : 'Promedio diario'}</span>
               <span className={styles.chipValue}>${Math.round(data.stats.promedio).toLocaleString('es-AR')}</span>
             </Card>
             <Card className={styles.chip}>
               <span className={styles.chipLabel}>Días con ventas</span>
-              <span className={styles.chipValue}>{data.stats.conVentas} de 30</span>
+              <span className={styles.chipValue}>{data.stats.conVentas} de {diasTotales}</span>
             </Card>
             <Card className={styles.chip}>
               <span className={styles.chipLabel}>Mejor día</span>
@@ -103,10 +144,10 @@ export default function ReportesPage() {
             </Card>
           </div>
           <Card className={styles.chartCard}>
-            <div className={styles.chartTitle}>Ingresos de los últimos 30 días</div>
+            <div className={styles.chartTitle}>{rangoActivo ? 'Ingresos del período' : 'Ingresos de los últimos 30 días'}</div>
             {data.stats.total === 0 ? (
               <div className={styles.empty} style={{ padding: '2.5rem 0' }}>
-                Todavía no hay ventas registradas.
+                Todavía no hay ventas registradas en este período.
               </div>
             ) : (
               <BarChart data={data.series30} height={240} />

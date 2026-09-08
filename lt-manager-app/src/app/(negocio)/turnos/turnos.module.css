@@ -8,27 +8,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
-}
-
-.title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--c-text);
-  letter-spacing: -0.03em;
-}
-
-.subtitle {
-  font-size: 0.9rem;
-  color: var(--c-text-2);
-  margin-top: 0.25rem;
-}
-
 /* Date Navigator */
 .dateNav {
   display: flex;
@@ -39,6 +18,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
   padding: 0.75rem 1rem;
+  flex: 1;
 }
 
 .dateBtn {
@@ -59,6 +39,11 @@
 
 .dateBtn:hover {
   background: var(--c-bg);
+}
+
+.dateBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .dateDisplay {
@@ -98,6 +83,11 @@
 .todayBtn:hover {
   color: var(--c-accent);
   border-color: var(--c-accent);
+}
+
+.todayBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* Turnos list */
@@ -162,15 +152,51 @@
 .estadoBadge {
   font-size: 0.75rem;
   font-weight: 600;
-  color: white;
   padding: 0.2rem 0.6rem;
   border-radius: var(--r-full);
+}
+
+.estPendiente {
+  background: var(--c-yellow-dim);
+  color: #8a5d10;
+}
+
+.estCompletado {
+  background: var(--c-green-dim);
+  color: #1d6b4a;
+}
+
+.estCancelado {
+  background: var(--c-red-dim);
+  color: var(--c-red);
+}
+
+.estNoShow {
+  background: var(--c-red-dim);
+  color: var(--c-red);
 }
 
 .turnoActions {
   display: flex;
   gap: 0.25rem;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.linkBtn {
+  background: transparent;
+  color: var(--c-accent);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--r-sm);
+}
+
+.linkBtn:hover {
+  background: var(--c-accent-dim);
+}
+
+.linkBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .waLink {
@@ -189,28 +215,9 @@
   background: var(--c-accent-dim);
 }
 
-.cancelBtn {
-  color: var(--c-yellow) !important;
-}
-
-.debeBtn {
-  color: var(--c-yellow) !important;
-}
-
-.cobroBtn {
-  color: var(--c-green) !important;
-}
-
-.moveBtn {
-  color: var(--c-accent) !important;
-}
-
-.deleteBtn {
-  color: var(--c-red) !important;
-}
-
-.deleteBtn:hover {
-  background-color: rgba(239, 68, 68, 0.1) !important;
+.waLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .conflicto {
@@ -285,12 +292,6 @@
   font-size: 0.72rem;
 }
 
-.agenda {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
 .crearClienteBox {
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
@@ -334,64 +335,6 @@
   margin-top: 0.5rem;
 }
 
-/* Modal */
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  animation: fadeIn 0.15s ease;
-}
-
-.modal {
-  background: var(--c-surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-lg);
-  width: 100%;
-  max-width: 450px;
-  padding: 1.5rem;
-  animation: slideUp 0.2s ease;
-}
-
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.modalHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-
-.modalTitle {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.modalClose {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  color: var(--c-text-2);
-  padding: 0.25rem;
-  border-radius: var(--r-sm);
-  transition: all var(--t-fast);
-}
-
-.modalClose:hover {
-  background: var(--c-bg);
-  color: var(--c-text);
-}
-
-.form {}
-
 .formGroup {
   margin-bottom: 1rem;
 }
@@ -417,9 +360,9 @@
   font-family: var(--font);
 }
 
-.select:focus {
+.select:focus-visible {
   border-color: var(--c-accent);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  box-shadow: var(--focus-ring);
 }
 
 .formActions {
@@ -475,6 +418,11 @@
   background: var(--c-surface-2);
 }
 
+.viewBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .viewIcon {
   font-size: 1rem;
   line-height: 1;
@@ -489,10 +437,6 @@
 .viewActive:hover {
   background: var(--c-accent-hover);
   color: white;
-}
-
-.dateNav {
-  flex: 1;
 }
 
 /* Lista de espera bar */
@@ -516,6 +460,11 @@
 .esperaBarBtn:hover {
   background: var(--c-accent);
   color: white;
+}
+
+.esperaBarBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* Vista semanal */
@@ -614,6 +563,11 @@
 .semanaAgregar:hover {
   border-color: var(--c-accent);
   color: var(--c-accent);
+}
+
+.semanaAgregar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .dayContent {
@@ -774,6 +728,11 @@
   background: var(--c-accent-dim);
 }
 
+.calendarCell:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .calendarHoy {
   border-color: var(--c-accent);
   background: var(--c-accent-dim);
@@ -796,6 +755,7 @@
   align-items: center;
   gap: 0.25rem;
   min-height: 1.1rem;
+  flex-wrap: wrap;
 }
 
 .calendarCount {
@@ -824,9 +784,35 @@
   .calendarCount { font-size: 0.62rem; padding: 0.05rem 0.3rem; min-width: 1.2rem; }
 }
 
+/* Base para desktop (>1024px) */
+.semanaGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.6rem;
+}
+
+/* Tablet / laptops compactas (769px a 1024px): scroll horizontal para columnas legibles */
+@media (max-width: 1024px) {
+  .semanaGrid {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: var(--sp-2);
+  }
+  .semanaDia {
+    min-width: 130px;
+    flex-shrink: 0;
+  }
+}
+
+/* Mobile (<= 768px): 1 columna apilada */
 @media (max-width: 768px) {
   .semanaGrid {
+    display: grid;
     grid-template-columns: 1fr;
+    overflow-x: visible;
+  }
+  .semanaDia {
+    min-width: 0;
   }
 }
 

@@ -1,15 +1,19 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
+import Icono from '@/components/ui/Icono';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
 import styles from './cobros.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
+const METODOS_ABONO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MERCADO_PAGO'];
+const MODO_ICONO = { EFECTIVO: 'cash', TARJETA: 'card', TRANSFERENCIA: 'bank', MERCADO_PAGO: 'bank' };
 
 function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
   const [form, setForm] = useState({ turnoId: '', monto: '', metodo: 'EFECTIVO', propina: '', descuento: '' });
@@ -18,7 +22,11 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
   const handleTurnoChange = (tId) => {
     const turno = turnosPendientes.find((x) => x.id === Number(tId));
     setSelectedTurno(turno);
-    setForm({ ...form, turnoId: tId, monto: turno?.servicio?.precio || '' });
+    setForm({
+      ...form,
+      turnoId: tId,
+      monto: turno ? String(Math.max(0, (turno.servicio?.precio || 0) - (turno.senia || 0))) : '',
+    });
   };
 
   const handleSubmit = (e) => {
@@ -90,7 +98,7 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
       )}
 
       <div className={styles.formActions}>
-        <Button variant="secondary" onClick={handleNoCobrar} type="button" disabled={!selectedTurno}>Debe plata</Button>
+        <Button variant="secondary" onClick={handleNoCobrar} type="button" disabled={!selectedTurno}>Marcar como debe</Button>
         <Button type="submit" disabled={loading || !form.turnoId}>{loading ? 'Registrando...' : 'Registrar cobro'}</Button>
       </div>
     </form>
@@ -99,6 +107,113 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
   function handleNoCobrar() {
     onSave({ ...form, noCobrar: true });
   }
+}
+
+function AbonoForm({ deuda, onSave, onCancel, loading }) {
+  const [monto, setMonto] = useState('');
+  const [metodo, setMetodo] = useState('EFECTIVO');
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(deuda.id, Number(monto), metodo);
+      }}
+      className={styles.form}
+    >
+      <div className={styles.formGroup}>
+        <label className={styles.label}>Cliente</label>
+        <div className={styles.desc}>{deuda.cliente?.nombre} — {deuda.turno?.servicio?.nombre || deuda.concepto}</div>
+        <div className={styles.meta}>
+          Saldo: ${Number(deuda.saldo).toLocaleString('es-AR')} de ${Number(deuda.total).toLocaleString('es-AR')}
+        </div>
+      </div>
+      <div className={styles.formGroup}>
+        <Input
+          label="Monto a abonar ($) *"
+          name="monto"
+          type="number"
+          min="0.01"
+          step="0.01"
+          max={deuda.saldo}
+          value={monto}
+          onChange={(e) => setMonto(e.target.value)}
+          placeholder={String(deuda.saldo)}
+          required
+          autoFocus
+        />
+      </div>
+      <div className={styles.formGroup}>
+        <label className={styles.label} htmlFor="metodoAbono">Método *</label>
+        <select id="metodoAbono" name="metodoAbono" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={styles.select}>
+          {METODOS_ABONO.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+      </div>
+      <div className={styles.formActions}>
+        <Button variant="secondary" type="button" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" disabled={loading || !monto || Number(monto) <= 0}>
+          {loading ? 'Guardando...' : 'Registrar abono'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function NuevaDeudaForm({ clientes, onSave, onCancel, loading }) {
+  const [form, setForm] = useState({ clienteId: '', concepto: '', total: '' });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(Number(form.clienteId), form.concepto, Number(form.total));
+      }}
+      className={styles.form}
+    >
+      <div className={styles.formGroup}>
+        <label className={styles.label}>Cliente *</label>
+        <SelectBusqueda
+          options={clientes.map((c) => ({ id: c.id, nombre: c.nombre, telefono: c.telefono }))}
+          valueKey="id"
+          labelKey="nombre"
+          secondary="telefono"
+          placeholder="Seleccionar cliente..."
+          searchPlaceholder="🔍 Buscar cliente..."
+          onSelect={(v) => setForm({ ...form, clienteId: v })}
+        />
+      </div>
+      <div className={styles.formGroup}>
+        <Input
+          label="Concepto *"
+          name="concepto"
+          value={form.concepto}
+          onChange={(e) => setForm({ ...form, concepto: e.target.value })}
+          placeholder="Ej: Venta fiada, servicio, etc."
+          required
+        />
+      </div>
+      <div className={styles.formGroup}>
+        <Input
+          label="Total ($) *"
+          name="total"
+          type="number"
+          min="0.01"
+          step="0.01"
+          value={form.total}
+          onChange={(e) => setForm({ ...form, total: e.target.value })}
+          required
+        />
+      </div>
+      <div className={styles.formActions}>
+        <Button variant="secondary" type="button" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" disabled={loading || !form.clienteId || !form.concepto || !form.total}>
+          {loading ? 'Guardando...' : 'Crear deuda'}
+        </Button>
+      </div>
+    </form>
+  );
 }
 
 export default function CobrosPage() {
@@ -112,6 +227,12 @@ export default function CobrosPage() {
   const [cobrandoId, setCobrandoId] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
+  const [deudas, setDeudas] = useState([]);
+  const [totalPendiente, setTotalPendiente] = useState(0);
+  const [clientes, setClientes] = useState([]);
+  const [showAbonar, setShowAbonar] = useState(false);
+  const [abonarDeuda, setAbonarDeuda] = useState(null);
+  const [showNuevaDeuda, setShowNuevaDeuda] = useState(false);
 
   const fetchPagos = useCallback(async () => {
     const res = await fetch('/api/cobros');
@@ -126,10 +247,24 @@ export default function CobrosPage() {
     setDeudores(all.filter((t) => t.estado === 'FALTA_PAGAR'));
   }, []);
 
+  const fetchDeudas = useCallback(async () => {
+    const res = await fetch('/api/deudas');
+    const data = await res.json();
+    setDeudas(Array.isArray(data.deudas) ? data.deudas : []);
+    setTotalPendiente(Number(data.totalPendiente) || 0);
+  }, []);
+
+  const fetchClientes = useCallback(async () => {
+    const res = await fetch('/api/clientes');
+    setClientes(await res.json());
+  }, []);
+
   useEffect(() => {
     fetchPagos();
     fetchTurnos();
-  }, [fetchPagos, fetchTurnos]);
+    fetchDeudas();
+    fetchClientes();
+  }, [fetchPagos, fetchTurnos, fetchDeudas, fetchClientes]);
 
   const handleSave = async (form) => {
     setSaving(true);
@@ -148,6 +283,7 @@ export default function CobrosPage() {
     }
     await fetchPagos();
     await fetchTurnos();
+    await fetchDeudas();
     setSaving(false);
     setShowModal(false);
   };
@@ -159,6 +295,62 @@ export default function CobrosPage() {
       body: JSON.stringify({ turnoId, accion }),
     });
     await fetchTurnos();
+    await fetchDeudas();
+  };
+
+  const abonar = async (deudaId, monto, metodo) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/deudas/${deudaId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monto, metodo }),
+      });
+      if (!res.ok) throw new Error('error');
+      showMensaje('✅ Abono registrado');
+      await fetchDeudas();
+      setShowAbonar(false);
+      setAbonarDeuda(null);
+    } catch {
+      showMensaje('❌ No se pudo registrar el abono');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cobrarDeuda = async (d) => {
+    if (!confirm(`¿Cobrar la deuda completa de ${d.cliente?.nombre}?`)) return;
+    try {
+      const res = await fetch(`/api/deudas/${d.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'PAGAR' }),
+      });
+      if (!res.ok) throw new Error('error');
+      showMensaje('✅ Deuda cobrada completa');
+      await fetchDeudas();
+    } catch {
+      showMensaje('❌ No se pudo cobrar la deuda');
+    }
+  };
+
+  const crearDeuda = async (clienteId, concepto, total) => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/deudas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clienteId, concepto, total }),
+      });
+      if (!res.ok) throw new Error('error');
+      showMensaje('✅ Deuda creada');
+      setShowNuevaDeuda(false);
+      await fetchDeudas();
+    } catch {
+      showMensaje('❌ No se pudo crear la deuda');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const showMensaje = (texto) => {
@@ -166,18 +358,18 @@ export default function CobrosPage() {
     setTimeout(() => setMensaje(''), 2500);
   };
 
-  // Cobro express: 1 click, monto = precio, método seleccionado
+  // Cobro rápido: 1 click, monto = precio - seña, método seleccionado
   const cobrarExpress = async (t, metodo = expressMetodo) => {
     setCobrandoId(t.id);
     try {
+      const saldo = Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0));
       const res = await fetch('/api/cobros', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ turnoId: t.id, monto: t.servicio?.precio || 0, metodo, propina: 0, descuento: 0 }),
+        body: JSON.stringify({ turnoId: t.id, monto: saldo, metodo, propina: 0, descuento: 0 }),
       });
       if (!res.ok) throw new Error('error');
-      const etiqueta = metodo === 'EFECTIVO' ? '💰' : metodo === 'TARJETA' ? '💳' : '🏦';
-      showMensaje(`✅ ${etiqueta} Cobrado $${Number(t.servicio?.precio || 0).toLocaleString('es-AR')} — ${t.cliente?.nombre} (${metodo})`);
+      showMensaje(<><Icono nombre={MODO_ICONO[metodo] || 'cash'} size={15} /> Cobrado ${saldo.toLocaleString('es-AR')} — {t.cliente?.nombre} ({metodo})</>);
       await fetchPagos();
       await fetchTurnos();
     } catch {
@@ -190,12 +382,13 @@ export default function CobrosPage() {
   const totalServicios = pagos.reduce((acc, p) => acc + Number(p.monto), 0);
   const totalPropinas = pagos.reduce((acc, p) => acc + Number(p.propina || 0), 0);
   const totalDescuentos = pagos.reduce((acc, p) => acc + Number(p.descuento || 0), 0);
+  const deudasAbiertas = deudas.filter((d) => d.estado === 'ABIERTA');
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Cobros"
-        subtitle=""
+        subtitle="Registrá cobros de turnos y seguí a los clientes que quedaron debiendo."
         action={<Button onClick={() => setShowModal(true)}>+ Registrar Cobro</Button>}
       />
 
@@ -221,6 +414,48 @@ export default function CobrosPage() {
       </div>
 
       {mensaje && <div className={styles.toast}>{mensaje}</div>}
+
+      <div className={styles.ccSection}>
+        <div className={styles.ccHeader}>
+          <div>
+            <div className={styles.ccTitle}><Icono nombre="fileText" size={16} /> Deudores / Cuenta corriente</div>
+            <div className={styles.ccSub}>
+              {deudasAbiertas.length} deuda{deudasAbiertas.length === 1 ? '' : 's'} abierta{deudasAbiertas.length === 1 ? '' : 's'} · Total pendiente: ${totalPendiente.toLocaleString('es-AR')}
+            </div>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setShowNuevaDeuda(true)}>+ Nueva deuda</Button>
+        </div>
+
+        {deudasAbiertas.length === 0 ? (
+          <div className={styles.empty}>No hay deudas abiertas. ¡Bien! 🎉</div>
+        ) : (
+          <div className={styles.list}>
+            {deudasAbiertas.map((d) => (
+              <Card key={d.id} className={styles.card}>
+                <div className={styles.info}>
+                  <div className={styles.desc}>{d.cliente?.nombre} — {d.turno?.servicio?.nombre || d.concepto}</div>
+                  <div className={styles.meta}>
+                    {new Date(d.creadoEn).toLocaleDateString('es-AR')} · Saldo: ${Number(d.saldo).toLocaleString('es-AR')} de ${Number(d.total).toLocaleString('es-AR')}
+                  </div>
+                  {d.abonos?.length > 0 && (
+                    <div className={styles.chips}>
+                      {d.abonos.map((a) => (
+                        <span key={a.id} className={styles.chip}>
+                          Abono ${Number(a.monto).toLocaleString('es-AR')} · {new Date(a.fecha).toLocaleDateString('es-AR')}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className={styles.deudaBtns}>
+                  <Button variant="secondary" size="sm" onClick={() => { setAbonarDeuda(d); setShowAbonar(true); }}>Abonar</Button>
+                  <Button size="sm" onClick={() => cobrarDeuda(d)}>Cobrar todo</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className={styles.tabs}>
         <button className={`${styles.tab} ${tab === 'cobros' ? styles.tabActive : ''}`} onClick={() => setTab('cobros')}>
@@ -258,7 +493,7 @@ export default function CobrosPage() {
           {turnosPendientes.length > 0 && (
             <div className={styles.expressSection}>
               <div className={styles.expressTitle}>
-                <span>⚡ Por cobrar</span>
+                <span className={styles.expressTitleLabel}><Icono nombre="zap" size={16} /> Por cobrar</span>
                 <span className={styles.expressCount}>{turnosPendientes.length}</span>
               </div>
               <div className={styles.expressMetodos}>
@@ -270,7 +505,7 @@ export default function CobrosPage() {
                     className={`${styles.expressMetodoBtn} ${expressMetodo === m ? styles.expressMetodoBtnActive : ''}`}
                     onClick={() => setExpressMetodo(m)}
                   >
-                    {m === 'EFECTIVO' ? '💰' : m === 'TARJETA' ? '💳' : '🏦'} {m}
+                    <Icono nombre={MODO_ICONO[m]} size={14} /> {m}
                   </button>
                 ))}
               </div>
@@ -281,6 +516,7 @@ export default function CobrosPage() {
                       <div className={styles.desc}>{t.cliente?.nombre} — {t.servicio?.nombre}</div>
                       <div className={styles.meta}>
                         {new Date(t.fecha).toLocaleDateString('es-AR')} {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
+                        {t.senia > 0 && ` · Seña: $${Number(t.senia).toLocaleString('es-AR')} → resta $${Math.max(0, (t.servicio?.precio || 0) - t.senia).toLocaleString('es-AR')}`}
                       </div>
                     </div>
                     <div className={styles.expressBtns}>
@@ -288,7 +524,7 @@ export default function CobrosPage() {
                         {cobrandoId === t.id ? '...' : `Cobrar (${expressMetodo})`}
                       </button>
                       <button className={styles.debeBtn} onClick={() => handleDeuda(t.id, 'FALTA_PAGAR')} disabled={cobrandoId === t.id}>
-                        Debe
+                        Marcar debe
                       </button>
                     </div>
                   </Card>
@@ -303,7 +539,7 @@ export default function CobrosPage() {
             <div className={styles.list}>
               {pagos.map((p) => (
                 <Card key={p.id} className={styles.card}>
-                  <div className={styles.icon}>💰</div>
+                  <div className={styles.icon}><Icono nombre="cash" size={24} /></div>
                   <div className={styles.info}>
                     <div className={styles.monto}>${Number(p.monto).toLocaleString('es-AR')}</div>
                     <div className={styles.desc}>
@@ -313,6 +549,9 @@ export default function CobrosPage() {
                       {new Date(p.fecha).toLocaleDateString('es-AR')} • {p.metodo}
                       {p.propina > 0 && ` • Propina: $${Number(p.propina).toLocaleString('es-AR')}`}
                     </div>
+                  </div>
+                  <div className={styles.pagoBtns}>
+                    <Link href={`/comprobante/${p.id}`} className={styles.comprobanteBtn}><Icono nombre="receipt" size={15} /> Comprobante</Link>
                   </div>
                 </Card>
               ))}
@@ -327,6 +566,28 @@ export default function CobrosPage() {
             turnosPendientes={turnosPendientes}
             onSave={handleSave}
             onCancel={() => setShowModal(false)}
+            loading={saving}
+          />
+        </Modal>
+      )}
+
+      {showAbonar && abonarDeuda && (
+        <Modal title="Registrar abono" onClose={() => setShowAbonar(false)}>
+          <AbonoForm
+            deuda={abonarDeuda}
+            onSave={abonar}
+            onCancel={() => setShowAbonar(false)}
+            loading={saving}
+          />
+        </Modal>
+      )}
+
+      {showNuevaDeuda && (
+        <Modal title="Nueva deuda" onClose={() => setShowNuevaDeuda(false)}>
+          <NuevaDeudaForm
+            clientes={clientes}
+            onSave={crearDeuda}
+            onCancel={() => setShowNuevaDeuda(false)}
             loading={saving}
           />
         </Modal>

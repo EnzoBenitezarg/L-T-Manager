@@ -208,8 +208,8 @@ SECCIONES Y CÓMO SE USA CADA UNA:
 - Clientes (/clientes): alta, edición y lista de clientes (nombre, teléfono, email, notas, etiquetas). Desde acá se ve la ficha de cada cliente.
 - Servicios (/servicios): para crear los servicios que ofrece el negocio, con su precio y duración en minutos. Son la base para los turnos.
 - Productos (/productos): alta de productos con precio, costo y stock (y un stock mínimo de alerta). Se usan en las ventas.
-- Cobros (/cobros): registro y seguimiento de cobros de turnos y deudas ("Debe plata"). Acá se marcan clientes morosos y se registran abonos.
-- Ventas (/ventas): concentra el cobro de turnos y la venta de productos. Dentro hay "Cobro express" (cobra un turno pendiente con un click, eligiendo método de pago) y "Venta express de productos" (elegís producto y cantidad, se cobra solo y descuenta stock). También hay una pestaña "Historial" con todos los ingresos.
+- Cobros (/cobros): registro y seguimiento de cobros de turnos y deudas. Acá se marcan clientes morosos ("Marcar como debe") y se registran abonos.
+- Ventas (/ventas): concentra el cobro de turnos y la venta de productos. Dentro hay "Cobro rápido" (cobra un turno pendiente con un click, eligiendo método de pago) y "Venta rápida de productos" (elegís producto y cantidad, se cobra y descuenta stock automáticamente). También hay una pestaña "Historial" con todos los ingresos.
 - Gastos (/gastos): registro de los gastos del negocio (concepto, monto, categoría, fecha).
 - Reportes (/reportes): métricas y resúmenes (ingresos, gastos, márgenes, top de servicios y productos).
 - Mensajes (/mensajes): enviar mensajes a los clientes (recordatorios, promociones).
@@ -219,8 +219,8 @@ SECCIONES Y CÓMO SE USA CADA UNA:
 CONSEJOS SOBRE CÓMO HACER ACCIONES EN LA WEB (si el usuario te pregunta cómo hacer algo, guiálo con estos pasos):
 - Para cambiar el rubro, el horario, sumar profesionales o activar/desactivar secciones → Configuración.
 - Para agregar un cliente → sección Clientes, botón de nuevo cliente.
-- Para cobrar un turno rápido → Ventas, bloque "Cobro express", botón "Cobrar".
-- Para registrar una venta de productos sin vueltas → Ventas, "Venta express de productos".
+- Para cobrar un turno rápido → Ventas, bloque "Cobro rápido", botón "Cobrar".
+- Para registrar una venta de productos sin vueltas → Ventas, "Venta rápida de productos".
 - Para exportar datos (respaldo/Excel) → Configuración, pestaña "Datos".
 - Si no ve una sección en la barra lateral, puede estar desactivada → Configuración, "Secciones".`;
 

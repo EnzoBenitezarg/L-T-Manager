@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario, setNegocioActivo, getMiembroActivo, negociosDelUsuario } from '@/lib/auth';
 import { esAdminDeNegocio } from '@/lib/permisos';
+import { parseConfig, serializarConfig } from '@/lib/negocioConfig';
 
 // ¿El usuario tiene acceso al negocio (como dueño o como miembro del equipo)?
 function accede(usuario, negocioId) {
@@ -42,11 +43,21 @@ export async function PATCH(request, { params }) {
     }
 
     const body = await request.json();
-    const { nombre, rubro, modulos } = body;
+    const { nombre, rubro, modulos, publico, config } = body;
     const data = {};
     if (nombre != null) data.nombre = nombre.trim();
     if (rubro != null) data.rubro = rubro;
     if (modulos != null) data.modulos = JSON.stringify(modulos);
+    if (publico != null) data.publico = Boolean(publico);
+    if (config != null) {
+      const actual = parseConfig(negocio.config);
+      const entrada = config && typeof config === 'object' ? config : {};
+      const branding =
+        entrada.branding && typeof entrada.branding === 'object'
+          ? { ...actual.branding, ...entrada.branding }
+          : actual.branding;
+      data.config = serializarConfig({ ...actual, ...entrada, branding });
+    }
 
     const negocioActualizado = await prisma.negocio.update({
       where: { id: Number(id) },

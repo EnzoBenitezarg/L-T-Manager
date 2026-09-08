@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getNegocioActivo } from '@/lib/auth';
+import { puntosPorPeso } from '@/lib/ficha';
 
 // GET /api/cobros — listar pagos
 export async function GET() {
@@ -46,7 +47,10 @@ export async function POST(request) {
     const comision = pct > 0 ? Number(((montoNum * pct) / 100).toFixed(2)) : 0;
 
     // Registrar pago y actualizar turno a completado si no lo estaba
-    const [pago] = await prisma.$transaction([
+    const ratio = puntosPorPeso(negocio.config);
+    const puntos = montoNum > 0 ? Math.floor(montoNum / ratio) : 0;
+
+    const operaciones = [
       prisma.pago.create({
         data: {
           turnoId: Number(turnoId),
@@ -64,7 +68,18 @@ export async function POST(request) {
         where: { id: Number(turnoId) },
         data: { estado: 'COMPLETADO' },
       }),
-    ]);
+    ];
+
+    if (puntos > 0) {
+      operaciones.push(
+        prisma.cliente.update({
+          where: { id: turno.clienteId },
+          data: { puntos: { increment: puntos } },
+        })
+      );
+    }
+
+    const [pago] = await prisma.$transaction(operaciones);
 
     return NextResponse.json(pago, { status: 201 });
   } catch (error) {
@@ -85,12 +100,46 @@ export async function PATCH(request) {
     const { turnoId, accion } = body;
     if (!turnoId) return NextResponse.json({ error: 'Falta turno' }, { status: 400 });
 
-    const estado = accion === 'FALTA_PAGAR' ? 'FALTA_PAGAR' : 'PENDIENTE';
-    const turno = await prisma.turno.updateMany({
+    const turno = await prisma.turno.findFirst({
       where: { id: Number(turnoId), negocioId: negocio.id },
-      data: { estado },
+      include: { servicio: true },
     });
-    if (turno.count === 0) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
+    if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
+
+    const deuda = await prisma.deuda.findFirst({
+      where: { turnoId: turno.id, negocioId: negocio.id },
+    });
+
+    if (accion === 'FALTA_PAGAR') {
+      const operaciones = [
+        prisma.turno.update({ where: { id: turno.id }, data: { estado: 'FALTA_PAGAR' } }),
+      ];
+      if (!deuda && turno.servicio && turno.servicio.precio > 0) {
+        operaciones.push(
+          prisma.deuda.create({
+            data: {
+              negocioId: negocio.id,
+              clienteId: turno.clienteId,
+              concepto: turno.servicio.nombre,
+              total: turno.servicio.precio,
+              saldo: turno.servicio.precio,
+              turnoId: turno.id,
+            },
+          })
+        );
+      }
+      await prisma.$transaction(operaciones);
+    } else {
+      const operaciones = [
+        prisma.turno.update({ where: { id: turno.id }, data: { estado: 'PENDIENTE' } }),
+      ];
+      if (deuda) {
+        operaciones.push(
+          prisma.deuda.update({ where: { id: deuda.id }, data: { estado: 'PAGADA', saldo: 0 } })
+        );
+      }
+      await prisma.$transaction(operaciones);
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: 'Error al actualizar cobro' }, { status: 500 });

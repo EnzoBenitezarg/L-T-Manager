@@ -68,25 +68,36 @@
   color: var(--c-text);
 }
 
+.close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .body {
   padding: var(--sp-5) var(--sp-6) var(--sp-6);
 }
 
-/* Teléfonos: modal a pantalla completa (más simple de usar para +60) */
+/* Teléfonos: modales grandes a pantalla completa; compactos como tarjeta centrada */
 @media (max-width: 480px) {
   .overlay {
-    padding: 0;
-    align-items: flex-start;
+    padding: var(--sp-3);
+    align-items: center;
     background: rgba(28, 28, 30, 0.6);
   }
 
   .modal {
+    max-height: 90vh;
+    border-radius: var(--r-xl);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal.lg {
     height: 100%;
+    max-height: 100%;
     max-width: 100%;
     border-radius: 0;
     border: none;
-    display: flex;
-    flex-direction: column;
   }
 
   .body {

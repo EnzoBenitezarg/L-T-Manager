@@ -9,6 +9,23 @@ export const ROLES = {
   EMPLEADO: 'EMPLEADO',
 };
 
+// Tipo de cuenta del usuario (qué portal ve en la app)
+export const TIPOS = {
+  NEGOCIO: 'NEGOCIO', // dueño de uno o más negocios
+  EMPLEADO: 'EMPLEADO', // trabaja para negocios que lo sumaron por email
+  CLIENTE: 'CLIENTE', // reserva turnos en el portal público
+};
+
+export const TIPO_ETIQUETA = {
+  NEGOCIO: 'Cuenta de negocio',
+  EMPLEADO: 'Trabajador',
+  CLIENTE: 'Cliente',
+};
+
+export function esTipo(usuario, tipo) {
+  return !!usuario && usuario.tipo === tipo;
+}
+
 export const ROL_ETIQUETA = {
   DUENIO: 'Dueño',
   ADMIN: 'Encargado',
@@ -22,6 +39,22 @@ export function esAdmin(miembro) {
   return !!miembro && [ROLES.DUENIO, ROLES.ADMIN].includes(miembro.rol);
 }
 
+// ¿El miembro tiene una lista explícita de módulos permitidos?
+// modulosPermitidos se guarda como JSON string; null = usar el default según rol.
+export function modulosPermitidos(miembro) {
+  if (!miembro?.modulosPermitidos) return null;
+  if (Array.isArray(miembro.modulosPermitidos)) return miembro.modulosPermitidos;
+  if (typeof miembro.modulosPermitidos === 'string') {
+    try {
+      const arr = JSON.parse(miembro.modulosPermitidos);
+      return Array.isArray(arr) ? arr : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 // ¿Un usuario es administrador de este negocio?
 // Cierto si es el dueño de la cuenta (usuarioId) o un miembro con rol admin/dueño.
 export function esAdminDeNegocio(usuario, negocio, miembro) {
@@ -33,11 +66,15 @@ export function esAdminDeNegocio(usuario, negocio, miembro) {
 export function puedeModulo(miembro, key) {
   if (!miembro) return true; // dueño sin registro de miembro = acceso total
   if (esAdmin(miembro)) return true;
+  const permitidos = modulosPermitidos(miembro);
+  if (permitidos) return permitidos.includes(key);
   return !MODULOS_PRIVADOS.includes(key);
 }
 
 // Filtra los items del negocio según el rol del miembro activo
 export function itemsDelNegocioFiltrados(items, miembro) {
   if (!miembro || esAdmin(miembro)) return items;
+  const permitidos = modulosPermitidos(miembro);
+  if (permitidos) return items.filter((i) => permitidos.includes(i.key));
   return items.filter((i) => !MODULOS_PRIVADOS.includes(i.key));
 }

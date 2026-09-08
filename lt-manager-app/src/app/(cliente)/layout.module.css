@@ -1,0 +1,127 @@
+.shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
+    var(--c-bg);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(246, 245, 251, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.logoMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-md);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+  font-size: 1.3rem;
+  box-shadow: var(--sh-md);
+}
+
+.brandName {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.navLink {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-full);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.navLink:hover {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+}
+
+.primaryLink {
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--sh-md);
+  transition: background var(--t-fast), transform var(--t-normal);
+}
+
+.primaryLink:hover {
+  background: var(--c-accent-hover);
+  transform: translateY(-1px);
+}
+
+.logout {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--t-fast), color var(--t-fast);
+}
+
+.logout:hover {
+  border-color: var(--c-red);
+  color: var(--c-red);
+}
+
+.logout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .brandName,
+  .navLink {
+    display: none;
+  }
+}
+
+.main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4);
+  width: 100%;
+}

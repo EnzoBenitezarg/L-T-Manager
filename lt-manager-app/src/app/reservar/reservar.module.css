@@ -1,0 +1,643 @@
+/* ─── Reservas online públicas ─── */
+.hub {
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4);
+  width: 100%;
+  background:
+    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
+    var(--c-bg);
+}
+
+.backHome {
+  display: inline-block;
+  margin-bottom: var(--sp-6);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 40px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
+}
+.backHome:hover { color: var(--c-accent); border-color: var(--c-accent); }
+
+.hubHeader h1 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  margin: 0 0 var(--sp-2);
+}
+
+.hubHeader p {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  max-width: 54ch;
+  margin: 0 0 var(--sp-8);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-3);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+}
+
+.filtroInput,
+.filtroSelect {
+  flex: 1;
+  min-width: 180px;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.95rem;
+}
+
+.filtroInput:focus,
+.filtroSelect:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-sm);
+  transition: box-shadow var(--t-normal), border-color var(--t-fast), transform var(--t-normal);
+}
+
+.card:hover {
+  box-shadow: var(--sh-md);
+  border-color: rgba(109, 90, 224, 0.4);
+  transform: translateY(-2px);
+}
+
+.cardEmoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  font-size: 1.6rem;
+}
+
+.cardImg {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  object-fit: cover;
+  background: var(--c-surface-2);
+}
+
+.cardInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.cardNombre {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardRubro {
+  font-size: 0.82rem;
+  color: var(--c-text-2);
+}
+
+.cardCta {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--c-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .card {
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding: var(--sp-4);
+  }
+  .cardCta {
+    width: 100%;
+    text-align: right;
+    padding-top: var(--sp-2);
+    border-top: 1px solid var(--c-border-2);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+  padding: var(--sp-12) var(--sp-6);
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r-lg);
+}
+
+.emptyEmoji {
+  font-size: 2.6rem;
+}
+
+.empty h2 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.empty p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  max-width: 46ch;
+  margin: 0;
+}
+
+/* ─── Página de reserva de un negocio ─── */
+.page {
+  min-height: 100vh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-4) var(--sp-12);
+  width: 100%;
+  background:
+    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
+    var(--c-bg);
+}
+
+.negocioHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.negocioLogo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: var(--r-lg);
+  background: var(--c-accent-dim);
+  font-size: 1.9rem;
+}
+
+.negocioLogoImg {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: var(--r-lg);
+  object-fit: cover;
+}
+
+.negocioSobre {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  max-width: 54ch;
+  margin: calc(var(--sp-4) * -1) 0 var(--sp-6);
+  padding-top: var(--sp-2);
+}
+
+.negocioNombre {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.negocioRubro {
+  font-size: 0.88rem;
+  color: var(--c-text-2);
+}
+
+.step {
+  margin-bottom: var(--sp-6);
+}
+
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--c-text);
+  margin-bottom: var(--sp-3);
+}
+
+.stepNumbadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.servicios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.servicioBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-4);
+  text-align: left;
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-lg);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
+}
+
+.servicioBtn:hover {
+  border-color: rgba(109, 90, 224, 0.4);
+}
+
+.servicioBtnActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent-dim);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.servicioInfo {
+  min-width: 0;
+}
+
+.servicioNombre {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.servicioDesc {
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+}
+
+.servicioSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.servicioPrecio {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--c-accent);
+}
+
+.servicioDuracion {
+  font-size: 0.74rem;
+  color: var(--c-text-2);
+}
+
+.dias {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  padding-bottom: var(--sp-2);
+}
+
+.diaBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 66px;
+  padding: var(--sp-3) var(--sp-2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+
+.diaBtn:hover:not(:disabled) {
+  border-color: rgba(109, 90, 224, 0.5);
+}
+
+.diaBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.diaBtnActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px var(--c-accent-glow);
+}
+
+.diaSemana {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.diaNumero {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.diaCerrado {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--sp-2);
+}
+
+.slotBtn {
+  padding: var(--sp-2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.slotBtn:hover:not(:disabled) {
+  border-color: rgba(109, 90, 224, 0.5);
+}
+
+.slotBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slotBtnActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px var(--c-accent-glow);
+}
+
+.sinSlots {
+  padding: var(--sp-5);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r-lg);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.input {
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.95rem;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.resumen {
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-accent-dim);
+  color: var(--c-on-accent, #241b4d);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.resumen b {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+}
+
+.submit {
+  padding: var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px var(--c-accent-glow);
+  transition: background var(--t-fast), transform var(--t-normal);
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+  transform: translateY(-1px);
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-red-dim);
+  color: var(--c-red);
+  font-size: 0.85rem;
+}
+
+.señaCheck {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: 0.92rem;
+  color: var(--c-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.señaCheck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--c-accent);
+}
+
+.señaFila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 480px) {
+  .señaFila {
+    grid-template-columns: 1fr;
+  }
+}
+
+.successLinkBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 340px;
+}
+
+.successLinkLabel {
+  font-size: 0.82rem;
+  color: var(--c-text-2);
+}
+
+.successLink {
+  display: block;
+  padding: var(--sp-3);
+  background: var(--c-accent-dim);
+  border-radius: var(--r-md);
+  font-size: 0.8rem;
+  color: var(--c-accent);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  word-break: break-all;
+  text-decoration: none;
+}
+
+.successLink:hover { text-decoration: underline; }
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+  padding: var(--sp-10) var(--sp-6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-md);
+}
+
+.successEmoji {
+  font-size: 3rem;
+}
+
+.success h1 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.success p {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--c-text-2);
+  max-width: 52ch;
+  margin: 0;
+}
+
+.successDatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  max-width: 340px;
+  padding: var(--sp-4);
+  background: var(--c-accent-dim);
+  border-radius: var(--r-md);
+  font-size: 0.92rem;
+  color: var(--c-text);
+  text-align: left;
+}
+
+.successDatos b {
+  font-family: 'Baloo 2', var(--font);
+  font-weight: 800;
+}
+
+.successCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  justify-content: center;
+  margin-top: var(--sp-2);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

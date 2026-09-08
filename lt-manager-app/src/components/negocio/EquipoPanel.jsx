@@ -3,9 +3,23 @@
 import { useState, useEffect, useCallback } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import Modal from '@/components/ui/Modal';
+import Icono from '@/components/ui/Icono';
+import { MODULOS } from '@/lib/navegacion';
+import { esAdmin, ROL_ETIQUETA } from '@/lib/permisos';
 import styles from './EquipoPanel.module.css';
 
 const COLORES = ['#c97b2f', '#2a9d6f', '#3b82c4', '#8b5cf6', '#d4861a', '#c0392b', '#0e9aab'];
+
+function parsePermisos(str) {
+  if (!str) return null;
+  try {
+    const arr = JSON.parse(str);
+    return Array.isArray(arr) ? arr : null;
+  } catch {
+    return null;
+  }
+}
 
 const ROLES_OPCIONES = [
   { key: 'EMPLEADO', label: 'Empleado', desc: 'Opera agenda, cobros y clientes' },
@@ -21,6 +35,8 @@ export default function EquipoPanel() {
   const [form, setForm] = useState({
     nombre: '', email: '', password: '', rol: 'EMPLEADO', porcentajeComision: '0', color: COLORES[0],
   });
+  const [permisosPara, setPermisosPara] = useState(null);
+  const [seleccionados, setSeleccionados] = useState([]);
 
   const fetchMiembros = useCallback(async () => {
     setLoading(true);
@@ -103,6 +119,24 @@ export default function EquipoPanel() {
     setMiembros((prev) => prev.map((x) => (x.id === m.id ? { ...x, porcentajeComision: pct } : x)));
   };
 
+  const abrirPermisos = (m) => {
+    const actuales = parsePermisos(m.modulosPermitidos);
+    setSeleccionados(actuales || MODULOS.map((x) => x.key));
+    setPermisosPara(m);
+  };
+
+  const togglePermiso = (key) => {
+    setSeleccionados((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  };
+
+  const guardarPermisos = async () => {
+    const todos = MODULOS.map((x) => x.key);
+    const esTodo = seleccionados.length === todos.length;
+    const esNada = seleccionados.length === 0;
+    await handlePatch(permisosPara.id, { modulosPermitidos: esTodo || esNada ? null : seleccionados });
+    setPermisosPara(null);
+  };
+
   return (
     <div className={styles.panel}>
       <p className={styles.hint}>
@@ -124,6 +158,13 @@ export default function EquipoPanel() {
               <div className={styles.info}>
                 <div className={styles.nombre}>{m.nombre}</div>
                 <div className={styles.email}>{m.email}</div>
+                <div className={styles.alcance}>
+                  {parsePermisos(m.modulosPermitidos)
+                    ? `Alcance: ${parsePermisos(m.modulosPermitidos).length} módulos`
+                    : esAdmin(m)
+                      ? 'Acceso total'
+                      : 'Default según rol'}
+                </div>
               </div>
 
               {m.rol !== 'DUENIO' ? (
@@ -157,6 +198,7 @@ export default function EquipoPanel() {
               </div>
 
               <div className={styles.actions}>
+                <Button variant="ghostAccent" size="sm" className={styles.permisosBtn} title="Qué módulos puede ver" onClick={() => abrirPermisos(m)}>Permisos</Button>
                 <select
                   className={styles.selectColor}
                   value={m.color}
@@ -174,9 +216,9 @@ export default function EquipoPanel() {
                       title={m.activo ? 'Desactivar (no podrá entrar)' : 'Activar'}
                       onClick={() => handlePatch(m.id, { activo: !m.activo })}
                     >
-                      {m.activo ? '✓' : '✕'}
+                      {m.activo ? <Icono nombre="check" size={14} /> : <Icono nombre="x" size={14} />}
                     </button>
-                    <button className={styles.delete} title="Quitar del equipo" onClick={() => handleDelete(m.id, m.nombre)}>🗑</button>
+                    <Button variant="ghostRed" size="iconSm" className={styles.delete} title="Quitar del equipo" onClick={() => handleDelete(m.id, m.nombre)}><Icono nombre="trash" size={15} /></Button>
                   </>
                 ) : null}
               </div>
@@ -223,6 +265,31 @@ export default function EquipoPanel() {
             <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancelar</Button>
           </div>
         </form>
+      )}
+
+      {permisosPara && (
+        <Modal title={`Permisos de ${permisosPara.nombre}`} onClose={() => setPermisosPara(null)}>
+          <p className={styles.permisosHint}>
+            Rol: {ROL_ETIQUETA[permisosPara.rol] || permisosPara.rol}. Marcá solo los módulos que puede ver.
+            Si quedan todos marcados (o ninguno), se usa el default según su rol.
+          </p>
+          <div className={styles.permisosList}>
+            {MODULOS.map((mod) => (
+              <label key={mod.key} className={styles.permisoItem}>
+                <input
+                  type="checkbox"
+                  checked={seleccionados.includes(mod.key)}
+                  onChange={() => togglePermiso(mod.key)}
+                />
+                <span>{mod.label}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.permisosActions}>
+            <Button variant="ghost" size="sm" onClick={() => setPermisosPara(null)}>Cancelar</Button>
+            <Button size="sm" onClick={guardarPermisos}>Guardar permisos</Button>
+          </div>
+        </Modal>
       )}
     </div>
   );

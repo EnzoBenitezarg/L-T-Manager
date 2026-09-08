@@ -1,0 +1,289 @@
+.welcome {
+  margin-bottom: var(--sp-6);
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: var(--sp-4);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+.back:hover {
+  color: var(--c-accent);
+}
+
+.welcome h1 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  margin: 0 0 var(--sp-1);
+}
+
+.welcome p {
+  font-size: 0.92rem;
+  color: var(--c-text-2);
+  margin: 0;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: var(--sp-8) 0 var(--sp-4);
+}
+
+.sectionTitle:first-child {
+  margin-top: 0;
+}
+
+.sectionTitle h2 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.verTodas {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-accent);
+  white-space: nowrap;
+}
+.verTodas:hover {
+  text-decoration: underline;
+}
+
+/* ─── Card de reserva ─── */
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-sm);
+  transition: box-shadow var(--t-normal), border-color var(--t-fast);
+}
+
+.card:hover {
+  box-shadow: var(--sh-md);
+  border-color: var(--c-border-2);
+}
+
+.cardMain {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.cardFecha {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 92px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.cardDia {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.cardHora {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--c-text);
+}
+
+.cardInfo {
+  min-width: 0;
+}
+
+.cardTitulo {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardNegocio {
+  font-size: 0.82rem;
+  color: var(--c-text-2);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.cardPrecio {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--c-text);
+}
+
+.estadoBadge {
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cancelBtn {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--c-red);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-red);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.cancelBtn:hover {
+  background: var(--c-red-dim);
+}
+
+.cancelBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.miniError {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--c-red);
+  text-align: right;
+}
+
+/* ─── Estado vacío ─── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+  padding: var(--sp-12) var(--sp-6);
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r-lg);
+}
+
+.emptyEmoji {
+  font-size: 2.6rem;
+}
+
+.empty h2 {
+  font-family: 'Baloo 2', var(--font);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.empty p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  max-width: 46ch;
+  margin: 0;
+}
+
+.empty a,
+.empty button {
+  min-width: 220px;
+}
+
+.emptyStatic {
+  padding: var(--sp-6);
+  text-align: center;
+  color: var(--c-text-2);
+  font-size: 0.9rem;
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r-lg);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  box-shadow: var(--sh-md);
+  white-space: nowrap;
+  transition: background var(--t-fast), transform var(--t-normal);
+}
+.cta:hover {
+  background: var(--c-accent-hover);
+  transform: translateY(-1px);
+}
+
+.ctaGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-full);
+  border: 1.5px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition: border-color var(--t-fast), color var(--t-fast);
+}
+.ctaGhost:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+@media (max-width: 520px) {
+  .card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cardSide {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+}

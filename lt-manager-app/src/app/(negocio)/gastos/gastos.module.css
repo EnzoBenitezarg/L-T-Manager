@@ -82,6 +82,11 @@
   color: var(--c-text);
 }
 
+.metodoChip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .metodoChipOff {
   opacity: 0.45;
   font-weight: 500;
@@ -153,6 +158,7 @@
 .totalBar {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   background: var(--c-accent-dim);
   color: var(--c-text);
   border-radius: var(--r-md);
@@ -173,6 +179,11 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1.1rem;
+}
+
+.gastoInfo {
+  flex: 1;
+  min-width: 0;
 }
 
 .gastoConcepto {
@@ -208,6 +219,151 @@
   color: var(--c-red) !important;
 }
 
+.tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: 1rem;
+}
+
+.tab {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--r-md);
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  cursor: pointer;
+  transition: all var(--t-fast);
+}
+
+.tab:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tabActive {
+  background: var(--c-accent);
+  color: white;
+  border-color: var(--c-accent);
+}
+
+.recShell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.recCard {
+  padding: 1.25rem;
+}
+
+.recTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 0.5rem;
+}
+
+.recHint {
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+  line-height: 1.5;
+  margin: 0 0 1rem;
+}
+
+.recMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  background: var(--c-bg);
+  border-radius: var(--r-md);
+  padding: 0.7rem 1rem;
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+  margin-bottom: 1rem;
+}
+
+.recMeta strong {
+  color: var(--c-text);
+}
+
+.recList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.recItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.recConcepto {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.recInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.recSub {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--c-text-2);
+  margin-top: 0.2rem;
+}
+
+.recRight {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.recMonto {
+  font-weight: 700;
+  color: var(--c-red);
+}
+
+.recDelete {
+  background: none;
+  border: none;
+  color: var(--c-red);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+  border-radius: var(--r-sm);
+  min-height: 36px;
+  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recDelete:hover { background: rgba(220, 38, 38, 0.1); }
+
+.recDelete:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .empty {
   text-align: center;
   color: var(--c-text-2);
@@ -228,9 +384,16 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 600px) {
   .cajaGrid {
-    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .cajaInputRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cajaInputRow > div {
+    max-width: 100%;
   }
   .gastoCard {
     flex-wrap: wrap;
@@ -239,5 +402,11 @@
   .gastoRight {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 380px) {
+  .cajaGrid {
+    grid-template-columns: 1fr;
   }
 }

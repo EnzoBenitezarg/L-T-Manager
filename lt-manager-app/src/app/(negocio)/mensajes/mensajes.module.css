@@ -187,7 +187,8 @@
 .varBtn:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-accent-soft); }
 
 /* Filtros */
-.searchInput { margin-bottom: 0.6rem !important; }
+.searchInput { margin-bottom: 0.6rem; }
+
 .searchInput input { width: 100%; }
 
 .filtros {
@@ -361,7 +362,7 @@
   background: color-mix(in srgb, var(--c-surface) 92%, transparent);
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--c-border);
-  margin-left: 220px;
+  margin-left: var(--sidebar-w);
 }
 
 .totalCount {

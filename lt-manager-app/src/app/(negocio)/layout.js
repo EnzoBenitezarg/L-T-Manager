@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getUsuario, getNegocioActivo, getMiembroActivo } from '@/lib/auth';
+import { TIPOS } from '@/lib/permisos';
 import Sidebar from '@/components/layout/Sidebar';
 import styles from './layout.module.css';
 
@@ -8,6 +9,10 @@ export const dynamic = 'force-dynamic';
 export default async function NegocioLayout({ children }) {
   const usuario = await getUsuario();
   if (!usuario) redirect('/login');
+  // Las cuentas de cliente usan su propio portal, no el panel del negocio
+  if (usuario.tipo === TIPOS.CLIENTE) redirect('/cuenta');
+  // Sin plan elegido no se entra al panel: primero se elige el plan
+  if (usuario.tipo === TIPOS.NEGOCIO && !usuario.planConfirmado) redirect('/plan');
 
   const negocio = await getNegocioActivo();
   // Si no hay negocio (ni activo ni ninguno), ir al menú para elegir/crear

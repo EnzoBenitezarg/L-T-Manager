@@ -7,15 +7,17 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import Icono from '@/components/ui/Icono';
 import { aDatetimeLocal } from '@/lib/fecha';
 import styles from './turnos.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 
 const ESTADOS = {
-  PENDIENTE: { label: 'Pendiente', color: 'var(--c-yellow)' },
-  COMPLETADO: { label: 'Completado', color: 'var(--c-green)' },
-  CANCELADO: { label: 'Cancelado', color: 'var(--c-red)' },
+  PENDIENTE: { label: 'Pendiente', cls: 'estPendiente' },
+  COMPLETADO: { label: 'Completado', cls: 'estCompletado' },
+  CANCELADO: { label: 'Cancelado', cls: 'estCancelado' },
+  NO_SHOW: { label: 'No asistió', cls: 'estNoShow' },
 };
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -29,6 +31,53 @@ function calcularFin(inicio, duracion) {
   const d = new Date(inicio);
   d.setMinutes(d.getMinutes() + (duracion || 0));
   return d;
+}
+
+function aIcsUTC(d) {
+  return new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
+function escaparIcs(texto) {
+  return String(texto ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function descargarIcs(t) {
+  const inicio = new Date(t.fecha);
+  const duracionMin = t.duracionOverride ?? t.servicio?.duracion ?? 0;
+  const fin = new Date(inicio.getTime() + duracionMin * 60000);
+  const estadoLabel = (ESTADOS[t.estado] || ESTADOS.PENDIENTE).label;
+  const servicio = t.servicio?.nombre || 'Servicio';
+  const cliente = t.cliente?.nombre || 'Cliente';
+  const lineas = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//ltmanager//LT Manager//ES',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${t.id}-ltmanager@local`,
+    `DTSTAMP:${aIcsUTC(new Date())}`,
+    `DTSTART:${aIcsUTC(inicio)}`,
+    `DTEND:${aIcsUTC(fin)}`,
+    `SUMMARY:${escaparIcs(`Turno: ${servicio} — ${cliente}`)}`,
+    `DESCRIPTION:${escaparIcs(`${servicio}${t.profesional?.nombre ? ` · ${t.profesional.nombre}` : ''} · Estado: ${estadoLabel}`)}`,
+    'LOCATION:',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  const blob = new Blob([lineas.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `turno-${t.id}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 function ReprogramarForm({ turno, clientes, servicios, profesionales, onSave, onCancel, loading }) {
@@ -567,6 +616,26 @@ export default function TurnosPage() {
     await fetchTurnos(selectedDate);
   };
 
+  const handleMarcarConfirmado = async (id, confirmado) => {
+    await fetch(`/api/turnos/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmado }),
+    });
+    showMsg(confirmado ? '✅ Turno marcado como confirmado' : 'Confirmación revertida');
+    await fetchTurnos(selectedDate);
+  };
+
+  const copiarLink = async (t) => {
+    const link = `${window.location.origin}/confirmar/${t.tokenConfirmacion}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showMsg('🔗 Link de confirmación copiado');
+    } catch {
+      showMsg(`📋 Copialo: ${link}`);
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!confirm('¿Eliminar este turno?')) return;
     await fetch(`/api/turnos/${id}`, { method: 'DELETE' });
@@ -606,7 +675,7 @@ export default function TurnosPage() {
   // Abrir modal de cobro del turno (cobro publicado al finalizar)
   const abrirCobro = (t) => {
     setCobroTurno(t);
-    setCobroMonto(String(t.servicio?.precio || ''));
+    setCobroMonto(String(Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0))));
     setCobroMetodo('EFECTIVO');
     setCobroPropina('');
   };
@@ -746,7 +815,7 @@ export default function TurnosPage() {
             className={`${styles.viewBtn} ${view === 'dia' ? styles.viewActive : ''}`}
             onClick={() => setView('dia')}
           >
-            <span className={styles.viewIcon}>📅</span>
+            <span className={styles.viewIcon}><Icono nombre="calendar" size={16} /></span>
             <span>Día</span>
           </button>
           <button
@@ -755,7 +824,7 @@ export default function TurnosPage() {
             className={`${styles.viewBtn} ${view === 'semana' ? styles.viewActive : ''}`}
             onClick={() => setView('semana')}
           >
-            <span className={styles.viewIcon}>🗓️</span>
+            <span className={styles.viewIcon}><Icono nombre="calendarRange" size={16} /></span>
             <span>Semana</span>
           </button>
           <button
@@ -764,7 +833,7 @@ export default function TurnosPage() {
             className={`${styles.viewBtn} ${view === 'mes' ? styles.viewActive : ''}`}
             onClick={() => setView('mes')}
           >
-            <span className={styles.viewIcon}>📆</span>
+            <span className={styles.viewIcon}><Icono nombre="calendar" size={16} /></span>
             <span>Mes</span>
           </button>
         </div>
@@ -791,13 +860,13 @@ export default function TurnosPage() {
           </div>
         )}
 
-        <Button variant="secondary" size="sm" onClick={() => setShowBloqueo(true)}>🔒 Bloqueo</Button>
+        <Button variant="secondary" size="sm" onClick={() => setShowBloqueo(true)}><Icono nombre="lock" size={16} /> Bloqueo</Button>
       </div>
 
       {/* Lista de espera access */}
       <div className={styles.esperaBar}>
         <button className={styles.esperaBarBtn} onClick={() => setShowEspera(true)}>
-          📋 Lista de espera ({espera.length})
+          <Icono nombre="fileText" size={16} /> Lista de espera ({espera.length})
         </button>
       </div>
 
@@ -818,7 +887,7 @@ export default function TurnosPage() {
                 </div>
                 <div className={styles.semanaTurns}>
                   {bloqueosDia.length > 0 && (
-                    <div className={styles.semanaBloqueo}>🔒 No laborable</div>
+                    <div className={styles.semanaBloqueo}><Icono nombre="lock" size={12} /> No laborable</div>
                   )}
                   {turnosDia.length === 0 && !bloqueosDia.length ? (
                     <div className={styles.semanaVacio}>—</div>
@@ -855,7 +924,7 @@ export default function TurnosPage() {
                   <span className={styles.calendarNum}>{dia}</span>
                   <div className={styles.calendarDots}>
                     {turnosDia.length > 0 && <span className={styles.calendarCount}>{turnosDia.length}</span>}
-                    {bloqueado && <span className={styles.calendarLock}>🔒</span>}
+                    {bloqueado && <span className={styles.calendarLock}><Icono nombre="lock" size={12} /></span>}
                   </div>
                 </button>
               );
@@ -868,13 +937,13 @@ export default function TurnosPage() {
           {bloqueosDelDia(selectedDate).map((b) => (
             <Card key={b.id} className={styles.bloqueoCard}>
               <div className={styles.bloqueoInfo}>
-                <span className={styles.bloqueoIcon}>🔒</span>
+                <span className={styles.bloqueoIcon}><Icono nombre="lock" size={14} /></span>
                 <div>
                   <div className={styles.bloqueoTitulo}>{b.diaSemana != null ? `No laborable: ${DIAS[b.diaSemana]}` : b.horaInicio ? `Bloqueado de ${b.horaInicio} a ${b.horaFin}` : 'Día no laborable'}</div>
                   {b.motivo && <div className={styles.bloqueoMotivo}>{b.motivo}</div>}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDeleteBloqueo(b.id)}>Eliminar</Button>
+              <Button variant="ghostRed" size="sm" onClick={() => handleDeleteBloqueo(b.id)}>Eliminar</Button>
             </Card>
           ))}
 
@@ -904,45 +973,57 @@ export default function TurnosPage() {
                             {t.profesional?.nombre}
                           </span>
                         )}
-                        {t.serieId && <span className={styles.serieBadge}>🔁</span>}
+                        {t.serieId && <span className={styles.serieBadge}><Icono nombre="refresh" size={12} /></span>}
                       </div>
                       {t.cliente?.telefono && (
                         <a href={`tel:${t.cliente.telefono}`} className={styles.turnoTel}>
-                          📞 {t.cliente.telefono}
+                          <Icono nombre="phone" size={13} /> {t.cliente.telefono}
                         </a>
                       )}
                     </div>
                     <div className={styles.turnoRight}>
-                      <span className={styles.estadoBadge} style={{ backgroundColor: est.color }}>
-                        {est.label}
+                      <span className={`${styles.estadoBadge} ${styles[est.cls]}`}>
+                        {est.label}{t.confirmado && t.estado === 'PENDIENTE' ? ' · Confirmado ✓' : ''}
                       </span>
                       <div className={styles.turnoActions}>
                         {t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO' && (
-                          <Button variant="ghost" size="sm" className={styles.moveBtn} onClick={() => setMoverTurno(t)} title="Reprogramar turno">✏️<span className={styles.btnLabel}>Reagendar</span></Button>
+                          <Button variant="ghostAccent" size="iconSm" onClick={() => setMoverTurno(t)} title="Reprogramar turno"><Icono nombre="edit" size={16} /><span className={styles.btnLabel}>Reagendar</span></Button>
                         )}
                         {t.cliente?.telefono && (
                           <>
                             <a
-                              href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}, te confirmo tu turno de ${t.servicio?.nombre} para ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs.`)}`}
-                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Confirmar por WhatsApp">💬<span className={styles.btnLabel}>Confirmar</span></a>
+                              href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}, te confirmo tu turno de ${t.servicio?.nombre} para ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs${t.tokenConfirmacion ? `. Confirmá tu turno acá: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`)}`}
+                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Confirmar por WhatsApp"><Icono nombre="whatsapp" size={16} /><span className={styles.btnLabel}>Confirmar</span></a>
                             <a
                               href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}! Te recuerdo tu turno de ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs.`)}`}
-                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Recordar por WhatsApp">🔔<span className={styles.btnLabel}>Recordar</span></a>
+                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Recordar por WhatsApp"><Icono nombre="bell" size={16} /><span className={styles.btnLabel}>Recordar</span></a>
+                            {t.estado === 'PENDIENTE' && t.tokenConfirmacion && (
+                              <Button variant="ghostAccent" size="iconSm" className={styles.linkBtn} onClick={() => copiarLink(t)} title="Copiar link de confirmación"><Icono nombre="link" size={16} /><span className={styles.btnLabel}>Link</span></Button>
+                            )}
+                            {t.estado === 'PENDIENTE' && !t.confirmado && (
+                              <Button variant="ghostGreen" size="iconSm" onClick={() => handleMarcarConfirmado(t.id, true)} title="Marcar turno confirmado"><Icono nombre="check" size={16} /><span className={styles.btnLabel}>Confirma</span></Button>
+                            )}
                           </>
                         )}
-                        {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghost" size="sm" onClick={() => handleEstado(t.id, 'COMPLETADO')}>✓<span className={styles.btnLabel}>Hecho</span></Button>
+                        {t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO' && t.estado !== 'NO_SHOW' && (
+                          <Button variant="ghostYellow" size="iconSm" onClick={() => handleEstado(t.id, 'NO_SHOW')} title="El cliente no asistió"><Icono nombre="moon" size={16} /><span className={styles.btnLabel}>No show</span></Button>
                         )}
                         {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghost" size="sm" onClick={() => abrirCobro(t)} className={styles.cobroBtn} title="Completar y cobrar">💰<span className={styles.btnLabel}>Cobrar</span></Button>
+                          <Button variant="ghostGreen" size="iconSm" onClick={() => handleEstado(t.id, 'COMPLETADO')}><Icono nombre="check" size={16} /><span className={styles.btnLabel}>Hecho</span></Button>
                         )}
                         {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghost" size="sm" onClick={() => marcarDeudaDesdeTurno(t)} className={styles.debeBtn} title="Marcar como debe">⏳<span className={styles.btnLabel}>Debe</span></Button>
+                          <Button variant="ghostGreen" size="iconSm" onClick={() => abrirCobro(t)} title="Completar y cobrar"><Icono nombre="cash" size={16} /><span className={styles.btnLabel}>Cobrar</span></Button>
                         )}
                         {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghost" size="sm" className={styles.cancelBtn} onClick={() => handleEstado(t.id, 'CANCELADO')}>✕<span className={styles.btnLabel}>Cancelar</span></Button>
+                          <Button variant="ghostYellow" size="iconSm" onClick={() => marcarDeudaDesdeTurno(t)} title="Marcar como debe"><Icono nombre="clock" size={16} /><span className={styles.btnLabel}>Debe</span></Button>
                         )}
-                        <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete(t.id)}>🗑<span className={styles.btnLabel}>Borrar</span></Button>
+                        {t.estado === 'PENDIENTE' && (
+                          <Button variant="ghostYellow" size="iconSm" onClick={() => handleEstado(t.id, 'CANCELADO')}><Icono nombre="x" size={16} /><span className={styles.btnLabel}>Cancelar</span></Button>
+                        )}
+                        {t.estado !== 'NO_SHOW' && (
+                          <Button variant="ghostAccent" size="iconSm" onClick={() => descargarIcs(t)} title="Descargar .ics"><Icono nombre="calendar" size={16} /><span className={styles.btnLabel}>.ics</span></Button>
+                        )}
+                        <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete(t.id)}><Icono nombre="trash" size={16} /><span className={styles.btnLabel}>Borrar</span></Button>
                       </div>
                     </div>
                   </Card>
@@ -965,7 +1046,7 @@ export default function TurnosPage() {
                 href={`https://wa.me/${sugeridoEspera.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${sugeridoEspera.cliente.nombre}, se liberó un turno. ¿Te interesa?`)}`}
                 target="_blank" rel="noopener noreferrer"
               >
-                💬 Llamar por WhatsApp
+                <Icono nombre="whatsapp" size={16} /> Llamar por WhatsApp
               </a>
             )}
             <div className={styles.formActions} style={{ marginTop: '0.75rem' }}>
@@ -1056,7 +1137,7 @@ export default function TurnosPage() {
                 Marcar como debe
               </Button>
               <Button type="submit" disabled={cobroSaving || !cobroMonto}>
-                {cobroSaving ? 'Cobrando...' : '💰 Cobrar y completar'}
+                {cobroSaving ? 'Cobrando...' : (<><Icono nombre="cash" size={16} /> Cobrar y completar</>)}
               </Button>
             </div>
           </form>
@@ -1106,9 +1187,9 @@ function EsperaPanel({ clientes, espera, onAdd, onRemove }) {
                 {e.texto && <div className={styles.esperaTexto}>{e.texto}</div>}
               </div>
               {e.cliente?.telefono && (
-                <a className={styles.waLink} href={`https://wa.me/${e.cliente.telefono.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer">💬</a>
+                <a className={styles.waLink} href={`https://wa.me/${e.cliente.telefono.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer"><Icono nombre="whatsapp" size={16} /></a>
               )}
-              <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => onRemove(e.id)}>🗑</Button>
+              <Button variant="ghostRed" size="iconSm" onClick={() => onRemove(e.id)}><Icono nombre="trash" size={16} /></Button>
             </div>
           ))
         )}

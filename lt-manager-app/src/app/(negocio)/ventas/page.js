@@ -7,6 +7,8 @@ import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import Icono from '@/components/ui/Icono';
+import Pill from '@/components/ui/Pill';
 import styles from './ventas.module.css';
 import { esRubroRetail } from '@/lib/navegacion';
 
@@ -14,6 +16,7 @@ const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 
 export default function VentasPage() {
   const [productos, setProductos] = useState([]);
+  const [combos, setCombos] = useState([]);
   const [ventas, setVentas] = useState([]);
   const [pagos, setPagos] = useState([]);
   const [turnosSinCobrar, setTurnosSinCobrar] = useState([]);
@@ -40,14 +43,16 @@ export default function VentasPage() {
   };
 
   const fetchData = useCallback(async () => {
-    const [pRes, vRes, cRes, tRes, nRes] = await Promise.all([
+    const [pRes, vRes, cRes, tRes, nRes, cbRes] = await Promise.all([
       fetch('/api/productos'),
       fetch('/api/ventas'),
       fetch('/api/cobros'),
       fetch('/api/turnos'),
       fetch('/api/negocios/activo'),
+      fetch('/api/combos'),
     ]);
     setProductos(await pRes.json());
+    setCombos(await cbRes.json().catch(() => []));
     setVentas(await vRes.json());
     setPagos(await cRes.json());
     const todos = await tRes.json();
@@ -63,17 +68,18 @@ export default function VentasPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // ── COBRO EXPRESS: 1 click, efectivo, monto = precio ──
+  // ── COBRO RÁPIDO: 1 click, método elegido, monto = precio - seña ──
   const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
   const cobrarExpress = async (turno, metodo = expressMetodo) => {
     setCobrandoId(turno.id);
     try {
+      const saldo = Math.max(0, (turno.servicio?.precio || 0) - (turno.senia || 0));
       const res = await fetch('/api/cobros', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           turnoId: turno.id,
-          monto: turno.servicio?.precio || 0,
+          monto: saldo,
           metodo,
           propina: 0,
           descuento: 0,
@@ -81,7 +87,7 @@ export default function VentasPage() {
       });
       if (!res.ok) throw new Error('No se pudo cobrar');
       const etiqueta = metodo === 'EFECTIVO' ? '💰' : metodo === 'TARJETA' ? '💳' : '🏦';
-      showMensaje(`✅ ${etiqueta} Cobrado $${Number(turno.servicio?.precio || 0).toLocaleString('es-AR')} — ${turno.cliente?.nombre} (${metodo})`);
+      showMensaje(`✅ ${etiqueta} Cobrado $${saldo.toLocaleString('es-AR')} — ${turno.cliente?.nombre} (${metodo})`);
       await fetchData();
     } catch (e) {
       showMensaje('❌ No se pudo cobrar');
@@ -165,6 +171,25 @@ export default function VentasPage() {
       showMensaje(`❌ ${e?.message || 'No se pudo registrar'}`);
     } finally {
       setExprSaving(false);
+    }
+  };
+
+  const venderCombo = async (combo, metodo = 'EFECTIVO') => {
+    setCobrandoId(combo.id);
+    try {
+      const res = await fetch('/api/ventas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'COMBO', comboId: combo.id, metodo }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar');
+      showMensaje(`✅ Combo vendido: ${combo.nombre} por $${Number(combo.precio).toLocaleString('es-AR')} (${metodo})`);
+      await fetchData();
+    } catch (e) {
+      showMensaje(`❌ ${e?.message || 'No se pudo registrar'}`);
+    } finally {
+      setCobrandoId(null);
     }
   };
 
@@ -261,9 +286,9 @@ export default function VentasPage() {
           <div className={styles.list}>
             {historial.map((h) => (
               <Card key={h.id} className={styles.ventaCard}>
-                <div className={`${styles.hTipo} ${h.tipo === 'producto' ? styles.tipoProducto : styles.tipoTurno}`}>
-                  {h.tipo === 'turno' ? '✂️' : '🛍️'}
-                </div>
+                <Pill tone={h.tipo === 'turno' ? 'green' : 'accent'}>
+                  <Icono nombre={h.tipo === 'turno' ? 'scissors' : 'package'} size={16} />
+                </Pill>
                 <div className={styles.info}>
                   <div className={styles.desc}>{h.descripcion}</div>
                   <div className={styles.meta}>
@@ -282,7 +307,7 @@ export default function VentasPage() {
           {usaTurnos && (
             <section className={styles.expressSection}>
               <div className={styles.expressTitle}>
-                <span>⚡ Cobro express</span>
+                <span><Icono nombre="zap" size={16} /> Cobro rápido</span>
                 <span className={styles.expressCount}>{turnosSinCobrar.length} pendientes</span>
               </div>
               {turnosSinCobrar.length === 0 ? (
@@ -298,7 +323,7 @@ export default function VentasPage() {
                         className={`${styles.expressMetodoBtn} ${expressMetodo === m ? styles.expressMetodoBtnActive : ''}`}
                         onClick={() => setExpressMetodo(m)}
                       >
-                        {m === 'EFECTIVO' ? '💰' : m === 'TARJETA' ? '💳' : '🏦'} {m}
+                        <Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> {m}
                       </button>
                     ))}
                   </div>
@@ -317,7 +342,7 @@ export default function VentasPage() {
                             {cobrandoId === t.id ? '...' : `Cobrar (${expressMetodo})`}
                           </button>
                           <button className={styles.debeBtn} onClick={() => marcarDeudaExpress(t)} disabled={cobrandoId === t.id}>
-                            Debe
+                            Marcar debe
                           </button>
                         </div>
                       </Card>
@@ -328,14 +353,48 @@ export default function VentasPage() {
             </section>
           )}
 
+          {combos.length > 0 && (
+            <section className={styles.expressSection}>
+              <div className={styles.expressTitle}>
+                <span><Icono nombre="gift" size={16} /> Venta de combos</span>
+                <span className={styles.expressCount}>precio promocional</span>
+              </div>
+              <div className={styles.list}>
+                {combos.map((c) => (
+                  <Card key={c.id} className={styles.expressItem}>
+                    <div className={styles.expressInfo}>
+                      <div className={styles.expressNombre}>{c.nombre}</div>
+                      <div className={styles.expressServicio}>
+                        {c.servicios.map((s) => s.nombre).join(' + ')}
+                      </div>
+                    </div>
+                    <div className={styles.expressPrecio}>${Number(c.precio).toLocaleString('es-AR')}</div>
+                    <div className={styles.expressBtns}>
+                      {METODOS.map((m) => (
+                        <button
+                          key={m}
+                          className={styles.cobrarBtn}
+                          onClick={() => venderCombo(c, m)}
+                          disabled={cobrandoId === c.id}
+                        >
+                          {cobrandoId === c.id ? '...' : (<><Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> {m}</>)}
+                        </button>
+                      ))}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
           {tieneProductos && (
             <section className={styles.expressSection}>
               <div className={styles.expressTitle}>
-                <span>⚡ Venta express de productos</span>
-                <span className={styles.expressCount}>cobra sola</span>
+                <span><Icono nombre="zap" size={16} /> Venta rápida de productos</span>
+                <span className={styles.expressCount}>descuenta stock</span>
               </div>
               <p className={styles.expressHint}>
-                Elegí un producto y la cantidad; registrás la venta al toque y se cobra sola (se descuenta del stock).
+                Elegí un producto y la cantidad; la venta se registra al instante y el stock se descuenta solo.
               </p>
               <div className={styles.exprBox}>
                 <select
@@ -390,7 +449,7 @@ export default function VentasPage() {
                       onClick={() => venderExpress(m)}
                       disabled={!exprProducto || exprSaving}
                     >
-                      {exprSaving ? '...' : `${m === 'EFECTIVO' ? '💰' : m === 'TARJETA' ? '💳' : '🏦'} Vender ${m}`}
+                      {exprSaving ? '...' : (<><Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> Vender {m}</>)}
                     </button>
                   ))}
                 </div>
@@ -439,7 +498,7 @@ export default function VentasPage() {
               )}
               <div className={styles.formActions}>
                 <Button type="button" variant="ghost" onClick={() => { if (formCobro.turnoId) handleDeuda(formCobro.turnoId); }} disabled={!formCobro.turnoId || saving}>
-                  Debe plata
+                  Marcar como debe
                 </Button>
                 <Button type="submit" disabled={!formCobro.turnoId || saving}>{saving ? 'Guardando...' : 'Cobrar turno'}</Button>
               </div>

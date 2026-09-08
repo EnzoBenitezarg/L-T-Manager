@@ -12,14 +12,18 @@ datasource db {
 
 // ─── Usuarios y Negocios (SaaS) ─────────────────────────────────
 model Usuario {
-  id        Int       @id @default(autoincrement())
-  nombre    String
-  email     String    @unique
-  password  String    // hash bcrypt
-  plan      String    @default("STARTER") // STARTER, PYME, EMPRESA
-  creadoEn  DateTime  @default(now())
+  id            Int       @id @default(autoincrement())
+  nombre        String
+  email         String    @unique
+  password      String    // hash bcrypt
+  tipo          String    @default("NEGOCIO") // NEGOCIO, EMPLEADO, CLIENTE
+  plan          String    @default("STARTER") // STARTER, PYME, EMPRESA
+  planConfirmado Boolean  @default(false) // si el negocio ya eligió su plan
+  creadoEn      DateTime  @default(now())
   negocios  Negocio[]
   miembros  Miembro[]
+  clientes  Cliente[]
+  auditorias Auditoria[]
 }
 
 // Miembro del negocio (dueño, admin o empleado). Reúne:
@@ -31,6 +35,7 @@ model Miembro {
   color             String   @default("#c97b2f")  // color en la agenda visual
   porcentajeComision Float    @default(0)         // 0..100
   activo            Boolean  @default(true)
+  modulosPermitidos String?  // JSON array de módulos permitidos; null = default según rol
   creadoEn          DateTime @default(now())
 
   usuarioId Int
@@ -50,6 +55,7 @@ model Negocio {
   nombre      String
   rubro       String    @default("BARBERIA") // BARBERIA, ESTETICA, GIMNASIO, COMERCIO, ALMACEN
   logo        String?
+  publico     Boolean   @default(false) // habilita la página pública /reservar/[id]
   modulos     String?   // JSON con los módulos habilitados para la sidebar
   config      String?   // JSON con preferencias/opciones del negocio
   creadoEn    DateTime  @default(now())
@@ -76,6 +82,8 @@ model Negocio {
   presupuestos Presupuesto[]
   proveedores Proveedor[]
   compras     Compra[]
+  movimientosStock MovimientoStock[]
+  auditorias Auditoria[]
 }
 
 // ─── Entidades del negocio ─────────────────────────────────────
@@ -92,11 +100,17 @@ model Cliente {
   creadoEn  DateTime @default(now())
   negocioId Int
   negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  // Cuenta de cliente vinculada (usuario registrado como CLIENTE)
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
   turnos    Turno[]
   esperas   ListaEspera[]
   deudas    Deuda[]
   giftCards GiftCard[]
   presupuestos Presupuesto[]
+
+  @@unique([negocioId, usuarioId])
+  @@index([negocioId])
 }
 
 model Servicio {
@@ -114,7 +128,20 @@ model Servicio {
 model Turno {
   id         Int      @id @default(autoincrement())
   fecha      DateTime
-  estado     String   @default("PENDIENTE") // PENDIENTE, COMPLETADO, CANCELADO, FALTA_PAGAR
+  estado     String   @default("PENDIENTE") // PENDIENTE, COMPLETADO, CANCELADO, FALTA_PAGAR, NO_SHOW
+  origen     String   @default("PANEL")     // PANEL o WEB (reserva online)
+
+  // Confirmación del cliente
+  confirmado Boolean   @default(false)
+  confirmadoEn DateTime?
+  tokenConfirmacion String?
+
+  // Recordatorio por WhatsApp (24h antes)
+  recordatorioEnviadoEn DateTime?
+
+  // Seña / anticipo
+  senia      Float    @default(0)
+  seniaMetodo String?
 
   duracionOverride Int?  // Duración en minutos, si supera la del servicio
   serieId    String?  // si pertenece a una serie de turnos recurrentes
@@ -190,6 +217,7 @@ model Producto {
   negocio     Negocio  @relation(fields: [negocioId], references: [id])
   items       VentaItem[]
   compras     CompraItem[]
+  movimientos MovimientoStock[]
 }
 
 model Combo {
@@ -372,4 +400,35 @@ model CompraItem {
   nombre       String   // snapshot del producto
   cantidad     Int      @default(1)
   costoUnitario Float
+}
+
+// ─── Kardex: historial de movimientos de stock ──────────────────
+// cantidad negativa = salida (venta) · positiva = entrada (compra/ajuste)
+model MovimientoStock {
+  id             Int      @id @default(autoincrement())
+  tipo           String   // VENTA, COMPRA, AJUSTE
+  cantidad       Int      // firmada: -salidas / +entradas
+  stockResultante Int     // stock del producto después del movimiento
+  referencia     String?  // ej: "Venta #12", "Compra #3", "Ajuste manual"
+  fecha          DateTime @default(now())
+  negocioId      Int
+  negocio        Negocio  @relation(fields: [negocioId], references: [id])
+  productoId     Int
+  producto       Producto @relation(fields: [productoId], references: [id])
+
+  @@index([negocioId, productoId, fecha])
+}
+
+// ─── Auditoría de actividad del negocio ─────────────────────────
+model Auditoria {
+  id        Int      @id @default(autoincrement())
+  accion    String   // ej: 'ALTA_MIEMBRO', 'BAJA_MIEMBRO', 'CAMBIO_PERMISOS'
+  detalle   String?
+  creadoEn  DateTime @default(now())
+  negocioId Int
+  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([negocioId, creadoEn])
 }

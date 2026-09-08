@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario, setNegocioActivo, negociosDelUsuario } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
+import { TIPOS } from '@/lib/permisos';
 
 const LÍMITE_PLAN = { STARTER: 1, PYME: 3, EMPRESA: 100 };
 
@@ -25,6 +26,9 @@ export async function GET() {
 export async function POST(request) {
   const usuario = await getUsuario();
   if (!usuario) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
+  if (usuario.tipo === TIPOS.CLIENTE) {
+    return NextResponse.json({ error: 'Una cuenta de cliente no puede crear negocios' }, { status: 403 });
+  }
 
   try {
     const body = await request.json();
