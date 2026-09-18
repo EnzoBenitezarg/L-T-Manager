@@ -3,7 +3,10 @@ import prisma from '@/lib/prisma';
 import { getNegocioActivo } from '@/lib/auth';
 
 function esc(x) {
-  const s = x == null ? '' : String(x);
+  let s = x == null ? '' : String(x);
+  // CSV injection: si el dato arranca con un carácter que Excel/Sheets interpreta
+  // como fórmula (= + - @), se neutraliza anteponiendo una comilla simple.
+  if (/^[\s]*[=+@-]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 

@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 
 // En desarrollo local se permite un secreto por defecto para poder correr sin configurar nada.
 // En producción es obligatorio: sin SESSION_SECRET no se pueden firmar sesiones y falla de forma explícita.
+// Generado por primera vez en el arranque de desarrollo y persistido en .env por `npm run db:push`/dev.
 const SECRET =
   process.env.SESSION_SECRET ||
   (process.env.NODE_ENV === 'production' ? null : 'lT-manager-secret-local-dev-2026');

@@ -27,12 +27,10 @@
 /* Primary */
 .primary {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   padding: 0.5rem 1rem;
-  box-shadow: 0 1px 3px var(--c-accent-glow);
 }
-.primary:hover { background: var(--c-accent-hover); box-shadow: 0 2px 8px var(--c-accent-glow); transform: translateY(-1px); }
-.primary:active { transform: translateY(0); }
+.primary:hover { background: var(--c-accent-hover); }
 
 /* Secondary */
 .secondary {
@@ -54,39 +52,38 @@
 /* Danger (relleno suave rojo) */
 .danger {
   background: var(--c-red-dim);
-  color: var(--c-red);
+  color: var(--c-red-ink);
   padding: 0.5rem 1rem;
 }
-.danger:hover { background: #f3d6d2; }
+.danger:hover { filter: brightness(0.96); }
 
 /* Acciones ghost coloreadas (reemplazan los !important de estilo) */
 .ghostRed { color: var(--c-red); }
-.ghostRed:hover { background: var(--c-red-dim); color: var(--c-red); }
+.ghostRed:hover { background: var(--c-red-dim); color: var(--c-red-ink); }
 
-.ghostGreen { color: var(--c-green); }
-.ghostGreen:hover { background: var(--c-green-dim); color: var(--c-green); }
+.ghostGreen { color: var(--c-green-ink); }
+.ghostGreen:hover { background: var(--c-green-dim); color: var(--c-green-ink); }
 
-.ghostYellow { color: var(--c-yellow); }
-.ghostYellow:hover { background: var(--c-yellow-dim); color: var(--c-yellow); }
+.ghostYellow { color: var(--c-yellow-ink); }
+.ghostYellow:hover { background: var(--c-yellow-dim); color: var(--c-yellow-ink); }
 
 .ghostAccent { color: var(--c-accent); }
-.ghostAccent:hover { background: var(--c-accent-dim); color: var(--c-accent); }
+.ghostAccent:hover { background: var(--c-accent-dim); color: var(--c-accent-ink); }
 
 /* WhatsApp / enlaces externos */
 .wa {
-  background: #25d366;
-  color: #083c27;
+  background: var(--c-wa);
+  color: var(--c-wa-ink);
   font-weight: 600;
 }
-.wa:hover { background: #1db959; color: #052d1e; }
+.wa:hover { background: var(--c-wa-hover); color: var(--c-wa-ink); }
 
 /* Solid sucess */
 .success {
-  background: var(--c-green);
-  color: #fff;
-  box-shadow: 0 1px 3px rgba(31,143,84,0.3);
+  background: var(--c-green-solid);
+  color: var(--c-on-accent);
 }
-.success:hover { background: #27895f; }
+.success:hover { filter: brightness(0.94); }
 
 /* Sizes */
 .sm { font-size: 0.8125rem; padding: 0.35rem 0.75rem; }

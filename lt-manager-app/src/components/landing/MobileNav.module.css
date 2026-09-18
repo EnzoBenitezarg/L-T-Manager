@@ -11,7 +11,7 @@
   width: 44px;
   height: 44px;
   padding: 10px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
 }
@@ -39,9 +39,7 @@
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(29, 27, 46, 0.38);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: var(--c-overlay);
   animation: backdropFade var(--t-fast);
 }
 
@@ -57,22 +55,19 @@
   z-index: 60;
   width: min(84vw, 320px);
   padding: var(--sp-4);
-  border-radius: 24px;
-  background: rgba(253, 252, 255, 0.96);
-  backdrop-filter: blur(14px);
+  border-radius: var(--r-xl);
+  background: var(--c-surface);
   box-shadow: var(--sh-lg);
   border: 1px solid var(--c-border);
-  animation: panelIn var(--t-normal);
+  animation: panelIn var(--t-fast);
 }
 
 @keyframes panelIn {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -107,8 +102,9 @@
   display: block;
   text-align: center;
   padding: var(--sp-3);
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   font-weight: 700;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
 }
 
 .ghost {
@@ -116,10 +112,18 @@
   border: 1px solid var(--c-border);
 }
 
+.ghost:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
 .primary {
-  color: #fff;
+  color: var(--c-on-accent);
   background: var(--c-accent);
-  box-shadow: 0 6px 16px var(--c-accent-glow);
+}
+
+.primary:hover {
+  background: var(--c-accent-hover);
 }
 
 @media (min-width: 820px) {

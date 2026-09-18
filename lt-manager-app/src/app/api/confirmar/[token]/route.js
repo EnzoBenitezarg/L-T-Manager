@@ -37,7 +37,9 @@ export async function GET(request, { params }) {
   }
 }
 
-// POST /api/confirmar/[token] — { accion: 'confirmar' | 'cancelar' }
+// POST /api/confirmar/[token] — { accion: 'confirmar' | 'cancelar', telefono: '1234' }
+// Cancelar requiere verificar los últimos 4 dígitos del teléfono del turno, para
+// evitar que cualquiera que reciba el link (reenviado por WhatsApp) anule un turno ajeno.
 export async function POST(request, { params }) {
   try {
     const { token } = await params;
@@ -46,6 +48,7 @@ export async function POST(request, { params }) {
 
     const turno = await prisma.turno.findFirst({
       where: { tokenConfirmacion: String(token) },
+      include: { cliente: true },
     });
     if (!turno) {
       return NextResponse.json({ error: 'Link de turno no válido o expirado' }, { status: 404 });
@@ -56,6 +59,14 @@ export async function POST(request, { params }) {
     }
 
     if (accion === 'cancelar') {
+      const telefonoGuardado = String(turno.cliente?.telefono || '').replace(/\D/g, '');
+      const telefonoIngresado = String(body.telefono || '').replace(/\D/g, '');
+      if (!telefonoIngresado || telefonoIngresado.length < 4 || !telefonoGuardado.endsWith(telefonoIngresado)) {
+        return NextResponse.json(
+          { error: 'El teléfono no coincide con el de la reserva' },
+          { status: 403 }
+        );
+      }
       await prisma.turno.update({
         where: { id: turno.id },
         data: { estado: 'CANCELADO', confirmado: false, confirmadoEn: null },

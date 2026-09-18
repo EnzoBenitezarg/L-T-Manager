@@ -3,6 +3,7 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import AuthShell from '@/components/auth/AuthShell';
 import Icono from '@/components/ui/Icono';
 import styles from '../auth.module.css';
 import { RUBROS } from '@/lib/navegacion';
@@ -13,7 +14,7 @@ const TIPO_OPTIONS = [
     key: TIPOS.NEGOCIO,
     icono: 'store',
     titulo: 'Negocio',
-    texto: 'Administro mi negocio: turnos, caja y equipo.',
+    texto: 'Administro mi negocio: turnos, caja, clientes y equipo.',
   },
   {
     key: TIPOS.EMPLEADO,
@@ -33,6 +34,7 @@ function RegistroForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tipoInicial = TIPOS[searchParams.get('tipo')] || TIPOS.NEGOCIO;
+  const esGoogle = searchParams.get('google') === '1';
 
   const [tipo, setTipo] = useState(tipoInicial);
   const [nombre, setNombre] = useState('');
@@ -42,18 +44,56 @@ function RegistroForm() {
   const [rubro, setRubro] = useState('BARBERIA');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [terminos, setTerminos] = useState(false);
 
   const esNegocio = tipo === TIPOS.NEGOCIO;
+  const opcionActiva = TIPO_OPTIONS.find((t) => t.key === tipo);
+
+  async function entrarDemo() {
+    setError('');
+    setDemoLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'demo@ltmanager.com', password: 'demo1234' }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo entrar a la demo');
+        setDemoLoading(false);
+        return;
+      }
+      if (data.tipo === TIPOS.CLIENTE) {
+        router.push('/cuenta');
+      } else if (data.tipo === TIPOS.EMPLEADO) {
+        router.push('/home');
+      } else if (!data.planConfirmado) {
+        router.push('/plan');
+      } else {
+        router.push('/dashboard');
+      }
+      router.refresh();
+    } catch {
+      setError('Error de conexión');
+      setDemoLoading(false);
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/registro', {
+      const res = await fetch(esGoogle ? '/api/auth/google/completar' : '/api/auth/registro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, email, password, negocioNombre, rubro, tipo }),
+        body: JSON.stringify(
+          esGoogle
+            ? { tipo, negocioNombre, rubro, aceptoTerminos: terminos }
+            : { nombre, email, password, negocioNombre, rubro, tipo, aceptoTerminos: terminos }
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -76,120 +116,204 @@ function RegistroForm() {
   }
 
   return (
-    <div className={styles.center}>
-      <div className={styles.cardWide}>
-        <div className={styles.logo}>
-          <div className={styles.logoMark}>L</div>
-          <h1 className={styles.title}>Crear cuenta</h1>
-          <p className={styles.subtitle}>Elegí cómo vas a usar L&T Agendas</p>
-        </div>
+    <AuthShell
+      kicker="Creá tu cuenta"
+      titulo="Ordená tu negocio en una tarde."
+      texto="Creás la cuenta, cargás un servicio y mandás tu link. No hay nada que instalar."
+    >
+      <h1 className={styles.title}>
+        {esGoogle ? 'Terminá de crear tu cuenta' : 'Creá tu cuenta'}
+      </h1>
+      <p className={styles.subtitle}>
+        {esGoogle
+          ? 'Ingresaste con Google. Elegí cómo vas a usar L&T Agendas.'
+          : 'Elegí cómo la vas a usar y completá tus datos.'}
+      </p>
 
-        <div className={styles.tipos} role="radiogroup" aria-label="Tipo de cuenta">
-          {TIPO_OPTIONS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="radio"
-              aria-checked={tipo === t.key}
-              className={`${styles.tipoBtn} ${tipo === t.key ? styles.tipoBtnActive : ''}`}
-              onClick={() => setTipo(t.key)}
-            >
-              <span className={styles.tipoEmoji}><Icono nombre={t.icono} size={26} /></span>
-              <span className={styles.tipoBody}>
-                <span className={styles.tipoTitulo}>{t.titulo}</span>
-                <span className={styles.tipoTexto}>{t.texto}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.srOnly}>Tipo de cuenta</legend>
+          <div className={styles.segmented}>
+            {TIPO_OPTIONS.map((t) => (
+              <label key={t.key} className={styles.segmento}>
+                <input
+                  type="radio"
+                  name="tipo"
+                  value={t.key}
+                  checked={tipo === t.key}
+                  onChange={() => setTipo(t.key)}
+                  className={styles.srOnly}
+                />
+                <Icono nombre={t.icono} size={17} />
+                {t.titulo}
+              </label>
+            ))}
+          </div>
+          <p className={styles.segTexto}>{opcionActiva?.texto}</p>
+        </fieldset>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
+        {esGoogle && (
+          <div className={styles.googleNotice}>
+            <Icono nombre="check" size={16} /> Cuenta de Google confirmada: no hace falta
+            contraseña, solo completá tus datos.
+          </div>
+        )}
+
+        {!esGoogle && (
           <div className={styles.grid2}>
-            <label className={styles.label}>
-              Tu nombre
+            <div className={styles.campo}>
+              <label className={styles.labelInline} htmlFor="nombre">
+                Tu nombre
+              </label>
               <input
+                id="nombre"
                 className={styles.input}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Ej: Juan"
+                autoComplete="name"
                 required
               />
-            </label>
-            <label className={styles.label}>
-              Email
+            </div>
+            <div className={styles.campo}>
+              <label className={styles.labelInline} htmlFor="email">
+                Email
+              </label>
               <input
+                id="email"
                 type="email"
                 className={styles.input}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@email.com"
+                autoComplete="email"
                 required
               />
-            </label>
+            </div>
           </div>
+        )}
 
-          <label className={styles.label}>
-            Contraseña
+        {!esGoogle && (
+          <div className={styles.campo}>
+            <label className={styles.labelInline} htmlFor="password">
+              Contraseña
+            </label>
             <input
+              id="password"
               type="password"
               className={styles.input}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mínimo 6 caracteres"
+              autoComplete="new-password"
               minLength={6}
               required
             />
-          </label>
+            <p className={styles.hint}>Mínimo 6 caracteres.</p>
+          </div>
+        )}
 
-          {esNegocio && (
-            <>
-              <label className={styles.label}>
-                Nombre de tu negocio
-                <input
-                  className={styles.input}
-                  value={negocioNombre}
-                  onChange={(e) => setNegocioNombre(e.target.value)}
-                  placeholder="Ej: Barbería de Juan"
-                  required
-                />
-              </label>
+        {esNegocio && (
+          <div className={styles.campo}>
+            <label className={styles.labelInline} htmlFor="negocioNombre">
+              Nombre de tu negocio
+            </label>
+            <input
+              id="negocioNombre"
+              className={styles.input}
+              value={negocioNombre}
+              onChange={(e) => setNegocioNombre(e.target.value)}
+              placeholder="Ej: Barbería de Juan"
+              required
+            />
+          </div>
+        )}
 
-              <div className={styles.label}>Rubro del negocio</div>
-              <div className={styles.rubros}>
-                {RUBROS.map((r) => (
-                  <button
-                    key={r.key}
-                    type="button"
-                    className={`${styles.rubroBtn} ${rubro === r.key ? styles.rubroBtnActive : ''}`}
-                    onClick={() => setRubro(r.key)}
-                  >
-                    <span>{r.emoji}</span> {r.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+        {esNegocio && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Rubro del negocio</legend>
+            <div className={styles.rubroChips}>
+              {RUBROS.map((r) => (
+                <label key={r.key} className={styles.rubroChip}>
+                  <input
+                    type="radio"
+                    name="rubro"
+                    value={r.key}
+                    checked={rubro === r.key}
+                    onChange={() => setRubro(r.key)}
+                    className={styles.srOnly}
+                  />
+                  <Icono nombre={r.icono ?? 'store'} size={16} />
+                  {r.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
-          {esNegocio && (
-            <p className={styles.formHint}>
-              ¿Sos empleado o cliente? Elegí esa opción arriba y no te pediremos un negocio.
-            </p>
-          )}
+        <label className={styles.terminosRow}>
+          <input
+            type="checkbox"
+            checked={terminos}
+            onChange={(e) => setTerminos(e.target.checked)}
+          />
+          <span>
+            Acepto los{' '}
+            <Link
+              href="/legal/terminos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.switchLink}
+            >
+              Términos y Condiciones
+            </Link>{' '}
+            y la{' '}
+            <Link
+              href="/legal/privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.switchLink}
+            >
+              Política de Privacidad
+            </Link>
+            .
+          </span>
+        </label>
 
-          {error && <div className={styles.error}>{error}</div>}
+        {error && <div className={styles.error}>{error}</div>}
 
-          <button type="submit" className={styles.button} disabled={loading}>
-            {loading ? 'Creando...' : 'Crear cuenta'}
-          </button>
-        </form>
+        <button type="submit" className={styles.button} disabled={loading || !terminos}>
+          {loading ? 'Creando cuenta...' : 'Crear cuenta'}
+        </button>
+      </form>
 
-        <p className={styles.switchText}>
-          ¿Ya tenés cuenta? <Link href="/login" className={styles.switchLink}>Iniciar sesión</Link>
-        </p>
-
-        <Link href="/" className={styles.backLink}>← Volver al inicio</Link>
+      <div className={styles.demo}>
+        <div>
+          <p className={styles.demoTitle}>¿Querés verlo antes?</p>
+          <p className={styles.demoText}>
+            Entrá a una cuenta con turnos, cobros y clientes de ejemplo ya cargados.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.demoBtn}
+          onClick={entrarDemo}
+          disabled={loading || demoLoading}
+        >
+          <span>
+            <Icono nombre="eye" size={16} />
+            {demoLoading ? 'Entrando...' : 'Entrar a la demo'}
+          </span>
+        </button>
       </div>
-    </div>
+
+      <p className={styles.switchText}>
+        ¿Ya tenés cuenta?{' '}
+        <Link href="/login" className={styles.switchLink}>
+          Iniciar sesión
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
 

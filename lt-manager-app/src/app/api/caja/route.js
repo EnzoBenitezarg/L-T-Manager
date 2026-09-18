@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirAdmin } from '@/lib/apiSegura';
 
 // Fecha local (no UTC) como 'YYYY-MM-DD'
 function toLocalDateString(date) {
@@ -13,8 +13,9 @@ function toLocalDateString(date) {
 
 // GET /api/caja — caja del día (o la indicada) + historial + resumen por método de pago
 export async function GET(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const { searchParams } = new URL(request.url);
     const fechaParam = searchParams.get('fecha') || toLocalDateString(new Date());
@@ -87,8 +88,9 @@ export async function GET(request) {
 
 // POST /api/caja — guardar apertura y/o conteo real del día
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     const { fecha, apertura, conteoReal } = body;

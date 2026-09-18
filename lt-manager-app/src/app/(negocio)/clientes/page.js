@@ -1,14 +1,22 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import Icono from '@/components/ui/Icono';
 import Pill from '@/components/ui/Pill';
-import { camposFicha, ETIQUETAS_SUG, parsearFicha, puntosPorPeso } from '@/lib/ficha';
+import EmptyState from '@/components/ui/EmptyState';
+import Skeleton from '@/components/ui/Skeleton';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { toast } from '@/lib/toast';
+import { camposFicha, ETIQUETAS_SUG, parsearFicha } from '@/lib/ficha';
+import { getTier } from '@/lib/puntos';
+import { parseConfig } from '@/lib/negocioConfig';
+import TarjetaSelloCard from '@/components/negocio/TarjetaSelloCard';
 import styles from './clientes.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
@@ -27,7 +35,7 @@ const RUBRO_LABEL = {
   FARMACIA: 'Farmacia',
 };
 
-const ACTIVIDAD_ICONO = { TURNO: '🗓️', DEUDA: '⏳', ABONO: '💸', PRESUPUESTO: '📋', GIFTCARD: '🎁' };
+const ACTIVIDAD_ICONO = { TURNO: 'calendar', DEUDA: 'clock', ABONO: 'cash', PRESUPUESTO: 'fileText' };
 
 const MEM_ESTADO = {
   AL_DIA: { label: 'Al día', cls: 'memAlDia', tone: 'green', icono: 'check' },
@@ -113,23 +121,65 @@ function PuntosModal({ clienteId, puntosActuales, modo, onClose, onGuardado }) {
   );
 }
 
-function PuntosCard({ detail, puntosPeso, onRecargar }) {
+function PuntosCard({ detail, config, onRecargar }) {
   const [modal, setModal] = useState(null);
+
+  const activa = config?.fidelizacionActiva !== false;
+  const puntos = Number(detail.puntos) || 0;
+  const tier = getTier(puntos, config);
+  const puntosPeso = Number(config?.puntosPorPeso) || 100;
+  const valorPunto = Number(config?.valorPunto) || 0.5;
+  const movimientos = detail.movimientosPuntos || [];
+  const tierCls = { Bronce: styles.tierBronce, Plata: styles.tierPlata, Oro: styles.tierOro }[tier.nombre];
 
   return (
     <>
       <div className={styles.fichaSection}>
         <div className={styles.fichaSectionTitle}>Fidelización (puntos)</div>
-        <div className={styles.puntosCard}>
-          <div>
-            <div className={styles.puntosValor}>{detail.puntos}</div>
-            <div className={styles.puntosLabel}>Ganas 1 punto por cada ${puntosPeso} gastados</div>
-          </div>
-          <div className={styles.puntosAcciones}>
-            <Button variant="secondary" size="sm" onClick={() => setModal('sumar')}>Sumar puntos</Button>
-            <Button variant="secondary" size="sm" onClick={() => setModal('canjear')}>Canjear</Button>
-          </div>
-        </div>
+
+        {!activa ? (
+          <div className={styles.fichaEmpty}>La fidelización está desactivada en Configuración.</div>
+        ) : (
+          <>
+            <div className={styles.puntosCard}>
+              <div>
+                <span className={`${styles.tierBadge} ${tierCls}`}>{tier.nombre}</span>
+                <div className={styles.puntosValor}>{puntos}</div>
+                <div className={styles.puntosLabel}>
+                  Gana 1 punto por cada ${puntosPeso} · cada punto vale ${valorPunto}
+                </div>
+                {tier.siguienteTier && (
+                  <div className={styles.tierProgreso}>
+                    <div className={styles.tierProgresoBar}>
+                      <span className={styles.tierProgresoFill} style={{ width: `${tier.progresoPct}%` }} />
+                    </div>
+                    <div className={styles.tierProgresoTxt}>
+                      Faltan {tier.puntosFaltantes} pts para {tier.siguienteTier}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className={styles.puntosAcciones}>
+                <Button variant="secondary" size="sm" onClick={() => setModal('sumar')}>Sumar puntos</Button>
+                <Button variant="secondary" size="sm" onClick={() => setModal('canjear')}>Canjear</Button>
+              </div>
+            </div>
+
+            {movimientos.length > 0 && (
+              <div className={styles.movPuntos}>
+                {movimientos.slice(0, 6).map((m) => (
+                  <div key={m.id} className={styles.movPuntosRow}>
+                    <span className={`${styles.movPuntosChip} ${m.tipo === 'CANJE' ? styles.movPuntosNeg : styles.movPuntosPos}`}>
+                      {m.tipo === 'CANJE' ? '−' : '+'}{m.puntos}
+                    </span>
+                    <span className={styles.movPuntosDesc}>{m.descripcion || m.tipo}</span>
+                    <span className={styles.movPuntosFecha}>{new Date(m.creadoEn).toLocaleDateString('es-AR')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
       {modal && (
         <PuntosModal
@@ -144,6 +194,52 @@ function PuntosCard({ detail, puntosPeso, onRecargar }) {
   );
 }
 
+function TarjetasSelloSection({ detail, onRecargar }) {
+  const [loading, setLoading] = useState(false);
+  const progresos = detail.progresosSello || [];
+
+  const accion = async (progreso, tipo) => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/sellos/progreso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clienteId: detail.id, tarjetaId: progreso.tarjetaId, accion: tipo }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || 'No se pudo actualizar');
+      if (tipo === 'CANJEAR') {
+        toast.success(`Recompensa canjeada: ${progreso.tarjeta.recompensa}`);
+      } else if (d.completada) {
+        toast.success(`Tarjeta completa. Puede canjear: ${progreso.tarjeta.recompensa}`);
+      }
+      await onRecargar();
+    } catch (e) {
+      toast.error(e.message || 'No se pudo actualizar');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (progresos.length === 0) return null;
+
+  return (
+    <div className={styles.fichaSection}>
+      <div className={styles.fichaSectionTitle}>Tarjetas de sellos</div>
+      <div className={styles.tarjetasSello}>
+        {progresos.map((p) => (
+          <TarjetaSelloCard
+            key={p.id}
+            progreso={p}
+            loading={loading}
+            onAccion={(t) => accion(p, t)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FichaCamposSection({ detail, rubro, onRecargar }) {
   const campos = camposFicha(rubro);
   const parsed = parsearFicha(detail.notas);
@@ -153,7 +249,6 @@ function FichaCamposSection({ detail, rubro, onRecargar }) {
     return inicial;
   });
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
 
   if (!campos) return null;
 
@@ -165,8 +260,7 @@ function FichaCamposSection({ detail, rubro, onRecargar }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ficha: { datos, nota: parsed.nota } }),
       });
-      setMsg('✅ Ficha guardada');
-      setTimeout(() => setMsg(''), 2500);
+      toast.success('Ficha guardada');
       await onRecargar();
     } finally {
       setSaving(false);
@@ -192,7 +286,6 @@ function FichaCamposSection({ detail, rubro, onRecargar }) {
           {saving ? 'Guardando...' : 'Guardar ficha'}
         </Button>
       </div>
-      {msg && <div className={styles.quickMsg}>{msg}</div>}
     </div>
   );
 }
@@ -203,7 +296,6 @@ function EtiquetasSection({ detail, onRecargar }) {
   );
   const [nueva, setNueva] = useState('');
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState('');
 
   const agregar = () => {
     const t = nueva.trim();
@@ -224,8 +316,7 @@ function EtiquetasSection({ detail, onRecargar }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ etiquetas: etiquetas.join(', ') }),
       });
-      setMsg('✅ Etiquetas guardadas');
-      setTimeout(() => setMsg(''), 2500);
+      toast.success('Etiquetas guardadas');
       await onRecargar();
     } finally {
       setSaving(false);
@@ -295,7 +386,6 @@ function EtiquetasSection({ detail, onRecargar }) {
           {saving ? 'Guardando...' : 'Guardar etiquetas'}
         </Button>
       </div>
-      {msg && <div className={styles.quickMsg}>{msg}</div>}
     </div>
   );
 }
@@ -308,7 +398,9 @@ function HistorialSection({ actividad }) {
     <div className={styles.timeline}>
       {actividad.map((ev, i) => (
         <div key={i} className={styles.timelineItem}>
-          <div className={styles.historialIcon}>{ACTIVIDAD_ICONO[ev.tipo] || '•'}</div>
+          <div className={styles.timelineIcon} aria-hidden="true">
+            <Icono nombre={ACTIVIDAD_ICONO[ev.tipo] || 'info'} size={16} />
+          </div>
           <div className={styles.timelineContent}>
             <div className={styles.timelineServicio}>{ev.titulo}</div>
             <div className={styles.timelineMeta}>{ev.detalle}</div>
@@ -320,9 +412,11 @@ function HistorialSection({ actividad }) {
   );
 }
 
-function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
+function FichaCliente({ cliente, rubro, config, onClose }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [registrando, setRegistrando] = useState(false);
+  const [checkInMsg, setCheckInMsg] = useState('');
 
   const recargar = useCallback(async () => {
     const r = await fetch(`/api/clientes/${cliente.id}`);
@@ -335,8 +429,45 @@ function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
       .then((d) => { setDetail(d); setLoading(false); });
   }, [cliente.id]);
 
+  const registrarCheckIn = async () => {
+    setRegistrando(true);
+    setCheckInMsg('');
+    try {
+      const res = await fetch('/api/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clienteId: cliente.id }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setCheckInMsg(d.error || 'No se pudo registrar');
+      } else {
+        setCheckInMsg('Ingreso registrado');
+        await recargar();
+      }
+    } catch {
+      setCheckInMsg('Error de conexión');
+    } finally {
+      setRegistrando(false);
+    }
+  };
+
   if (loading || !detail) {
-    return <div className={styles.fichaLoading}>Cargando ficha...</div>;
+    return (
+      <div className={styles.fichaLoading} aria-hidden="true">
+        <div className={styles.fichaHeader}>
+          <Skeleton width="3.5rem" height="3.5rem" radius="var(--r-full)" />
+          <Skeleton width="10rem" height="1.1rem" />
+        </div>
+        <Skeleton height="3rem" radius="var(--r-md)" />
+        <div className={styles.fichaStats}>
+          <Skeleton height="4.25rem" radius="var(--r-md)" />
+          <Skeleton height="4.25rem" radius="var(--r-md)" />
+          <Skeleton height="4.25rem" radius="var(--r-md)" />
+        </div>
+        <Skeleton height="6rem" radius="var(--r-md)" />
+      </div>
+    );
   }
 
   const fichaParseada = parsearFicha(detail.notas);
@@ -399,6 +530,20 @@ function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
         </div>
       )}
 
+      {mem && (
+        <div className={styles.checkInBar}>
+          <Button type="button" size="sm" variant="secondary" disabled={registrando} onClick={registrarCheckIn}>
+            {registrando ? 'Registrando...' : 'Registrar ingreso'}
+          </Button>
+          {detail.checkIns?.[0] && (
+            <span className={styles.checkInUltimo}>
+              Último: {new Date(detail.checkIns[0].fecha).toLocaleDateString('es-AR')}
+            </span>
+          )}
+          {checkInMsg && <span className={styles.checkInMsg}>{checkInMsg}</span>}
+        </div>
+      )}
+
       <div className={styles.fichaStats}>
         <div className={styles.fichaStat}>
           <div className={styles.fichaStatValue}>{detail.turnos?.length || 0}</div>
@@ -421,7 +566,8 @@ function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
         </div>
       )}
 
-      <PuntosCard detail={detail} puntosPeso={puntosPeso} onRecargar={recargar} />
+      <PuntosCard detail={detail} config={config} onRecargar={recargar} />
+      <TarjetasSelloSection detail={detail} onRecargar={recargar} />
       <FichaCamposSection detail={detail} rubro={rubro} onRecargar={recargar} />
       <EtiquetasSection detail={detail} onRecargar={recargar} />
 
@@ -454,7 +600,7 @@ function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
                 </div>
                 {waLink && (
                   <a
-                    href={`https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent('Hola ' + detail.nombre + ', te recuerdo tu turno de ' + t.servicio?.nombre + ' el ' + new Date(t.fecha).toLocaleDateString('es-AR') + ' a las ' + new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + 'hs.')}`}
+                    href={`https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent('Hola ' + detail.nombre + ', te recuerdo tu turno de ' + (t.servicio?.nombre || 'tu turno') + ' el ' + new Date(t.fecha).toLocaleDateString('es-AR') + ' a las ' + new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + 'hs.')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.timelineWa}
@@ -478,7 +624,7 @@ function FichaCliente({ cliente, rubro, puntosPeso, onClose }) {
 export default function ClientesPage() {
   const [clientes, setClientes] = useState([]);
   const [rubro, setRubro] = useState('BARBERIA');
-  const [puntosPeso, setPuntosPeso] = useState(100);
+  const [configPuntos, setConfigPuntos] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
@@ -497,6 +643,9 @@ export default function ClientesPage() {
   const [quickTel, setQuickTel] = useState('');
   const [quickSaving, setQuickSaving] = useState(false);
   const [quickMsg, setQuickMsg] = useState('');
+  const [quickMsgError, setQuickMsgError] = useState(false);
+  const [clienteABorrar, setClienteABorrar] = useState(null);
+  const [borrando, setBorrando] = useState(false);
 
   // Cobro de cuota (gimnasio)
   const [cuotaCliente, setCuotaCliente] = useState(null);
@@ -515,7 +664,7 @@ export default function ClientesPage() {
     try {
       const nD = await nRes.json();
       if (nD.negocio?.rubro) setRubro(nD.negocio.rubro);
-      setPuntosPeso(puntosPorPeso(nD.negocio?.config));
+      setConfigPuntos(parseConfig(nD.negocio?.config));
     } catch {}
     setLoading(false);
   }, []);
@@ -543,10 +692,21 @@ export default function ClientesPage() {
     closeModal();
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este cliente?')) return;
-    await fetch(`/api/clientes/${id}`, { method: 'DELETE' });
-    await fetchClientes();
+  const handleDelete = async () => {
+    if (!clienteABorrar) return;
+    setBorrando(true);
+    try {
+      const res = await fetch(`/api/clientes/${clienteABorrar.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete');
+      toast.success(`${clienteABorrar.nombre} eliminado`);
+      setClienteABorrar(null);
+      if (fichaCliente?.id === clienteABorrar.id) setFichaCliente(null);
+      await fetchClientes();
+    } catch {
+      toast.error('No se pudo eliminar el cliente');
+    } finally {
+      setBorrando(false);
+    }
   };
 
   // Alta rápida: solo nombre + DNI + teléfono opcional
@@ -554,6 +714,7 @@ export default function ClientesPage() {
     e.preventDefault();
     if (!quickNombre.trim()) return;
     setQuickSaving(true);
+    setQuickMsgError(false);
     try {
       const res = await fetch('/api/clientes', {
         method: 'POST',
@@ -561,9 +722,11 @@ export default function ClientesPage() {
         body: JSON.stringify({ nombre: quickNombre.trim(), dni: quickDni.trim() || null, telefono: quickTel.trim() || null }),
       });
       if (!res.ok) {
-        setQuickMsg('❌ Hubo un error. Verificá que el nombre no esté repetido.');
+        setQuickMsgError(true);
+        setQuickMsg('No se pudo agregar. Verificá que el nombre no esté repetido.');
+        setTimeout(() => setQuickMsg(''), 4000);
       } else {
-        setQuickMsg(`✅ ${quickNombre.trim()} agregado`);
+        setQuickMsg(`${quickNombre.trim()} agregado`);
         setQuickNombre('');
         setQuickDni('');
         setQuickTel('');
@@ -571,7 +734,8 @@ export default function ClientesPage() {
       }
       await fetchClientes();
     } catch {
-      setQuickMsg('❌ Error de conexión');
+      setQuickMsgError(true);
+      setQuickMsg('Error de conexión');
     } finally {
       setQuickSaving(false);
     }
@@ -611,14 +775,15 @@ export default function ClientesPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        alert(d.error || 'No se pudo registrar la cuota');
+        toast.error(d.error || 'No se pudo registrar la cuota');
       } else {
+        toast.success(`Cuota registrada para ${cuotaCliente.nombre}`);
         setCuotaCliente(null);
         await fetchClientes();
         if (fichaCliente && fichaCliente.id === cuotaCliente.id) setFichaCliente(null);
       }
     } catch {
-      alert('Error de conexión');
+      toast.error('Error de conexión');
     } finally {
       setCuotaSaving(false);
     }
@@ -631,32 +796,60 @@ export default function ClientesPage() {
         subtitle={`${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}
         action={
           <div className={styles.headerActions}>
+            {esGim && (
+              <Link href="/clientes/membresias" className={styles.headerLink}>
+                <Icono nombre="dumbbell" size={16} /> Membresías
+              </Link>
+            )}
             <Button variant="secondary" onClick={() => setShowImport(true)}><Icono nombre="upload" size={16} /> Importar</Button>
-            <Button onClick={openNew}>+ Nuevo cliente</Button>
+            <Button onClick={openNew}><Icono nombre="plus" size={16} /> Nuevo cliente</Button>
           </div>
         }
       />
 
       {/* Alta rápida */}
-      <div className={styles.quickToggleRow}>
-        <span className={styles.quickToggleLabel}>Alta rápida</span>
+      <div className={styles.toolbar}>
+        <div className={styles.buscador}>
+          <Icono nombre="search" size={16} className={styles.buscadorIcono} />
+          <input
+            type="search"
+            className={styles.buscadorInput}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nombre, teléfono o etiqueta"
+            aria-label="Buscar clientes"
+          />
+          {search && (
+            <button
+              type="button"
+              className={styles.buscadorLimpiar}
+              onClick={() => setSearch('')}
+              aria-label="Limpiar búsqueda"
+            >
+              <Icono nombre="x" size={14} />
+            </button>
+          )}
+        </div>
         <button
           type="button"
-          className={`${styles.quickToggleBtn} ${quickOn ? styles.quickToggleOn : ''}`}
+          className={`${styles.atajo} ${quickOn ? styles.atajoOn : ''}`}
+          aria-pressed={quickOn}
           onClick={() => setQuickOn(!quickOn)}
-          title={quickOn ? 'Desactivar agregado rápido' : 'Activar agregado rápido'}
         >
-          {quickOn ? (<><Icono nombre="zap" size={14} /> ON</>) : (<><Icono nombre="zap" size={14} /> OFF</>)}
+          <Icono nombre={quickOn ? 'zap' : 'zapOff'} size={15} />
+          Alta rápida
         </button>
       </div>
+
       {quickOn && (
-        <>
+        <div className={styles.quickPanel}>
           <form onSubmit={handleQuickAdd} className={styles.quickBar}>
             <Input
               name="quickNombre"
               value={quickNombre}
               onChange={(e) => setQuickNombre(e.target.value)}
               placeholder="Nombre (ej: Pedro)"
+              aria-label="Nombre del cliente"
               className={styles.quickNombre}
               required
             />
@@ -665,6 +858,7 @@ export default function ClientesPage() {
               value={quickDni}
               onChange={(e) => setQuickDni(e.target.value)}
               placeholder="DNI"
+              aria-label="DNI"
               className={styles.quickDni}
             />
             <Input
@@ -672,85 +866,139 @@ export default function ClientesPage() {
               value={quickTel}
               onChange={(e) => setQuickTel(e.target.value)}
               placeholder="Teléfono"
+              aria-label="Teléfono"
               className={styles.quickTel}
             />
             <Button type="submit" disabled={quickSaving || !quickNombre.trim()}>
-              {quickSaving ? '...' : '+ Agregar'}
+              {quickSaving ? 'Agregando...' : 'Agregar'}
             </Button>
           </form>
-          {quickMsg && <div className={styles.quickMsg}>{quickMsg}</div>}
-        </>
+          {quickMsg && (
+            <p className={quickMsgError ? styles.quickMsgError : styles.quickMsg} role="status">
+              {quickMsg}
+            </p>
+          )}
+        </div>
       )}
 
-      <div className={styles.searchBar}>
-        <Input
-          name="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="🔍 Buscar por nombre, teléfono o etiqueta..."
-          className={styles.searchInput}
-        />
-      </div>
-
       {loading ? (
-        <div className={styles.empty}>Cargando...</div>
-      ) : filtered.length === 0 ? (
-        <div className={styles.empty}>
-          {search ? 'No se encontraron resultados.' : 'Todavía no hay clientes. ¡Agregá el primero!'}
+        <div className={styles.lista} aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className={styles.filaEsqueleto}>
+              <Skeleton width="40px" height="40px" radius="var(--r-full)" />
+              <span className={styles.esqueletoTexto}>
+                <Skeleton width="30%" height="0.8rem" />
+                <Skeleton width="55%" height="0.7rem" />
+              </span>
+            </div>
+          ))}
         </div>
+      ) : filtered.length === 0 ? (
+        search ? (
+          <EmptyState
+            icono="search"
+            titulo="Sin resultados"
+            detalle={`No encontramos clientes que coincidan con “${search}”. Probá con el nombre, el teléfono o una etiqueta.`}
+          >
+            <Button variant="secondary" onClick={() => setSearch('')}>Limpiar búsqueda</Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icono="users"
+            titulo="Todavía no hay clientes"
+            detalle="Cargá el primero con el nombre y listo: después le agendás turnos y ves su historial acá."
+          >
+            <Button onClick={openNew}><Icono nombre="plus" size={16} /> Nuevo cliente</Button>
+            <Button variant="secondary" onClick={() => setShowImport(true)}>
+              <Icono nombre="upload" size={16} /> Importar desde WhatsApp
+            </Button>
+          </EmptyState>
+        )
       ) : (
-        <div className={styles.grid}>
-          {filtered.map((c) => {
+        <>
+          {search && (
+            <p className={styles.listaResumen} role="status">
+              {filtered.length} de {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+            </p>
+          )}
+          <ul className={styles.lista}>
+            {filtered.map((c) => {
             const etiquetas = (c.etiquetas || '').split(',').map((e) => e.trim()).filter(Boolean);
             const mem = c.membresia;
+            const contacto = [
+              c.dni ? `DNI ${c.dni}` : null,
+              c.telefono || null,
+              c.email || null,
+            ].filter(Boolean);
+            const turnos = c._count?.turnos || 0;
+            const acciones = [
+              { id: 'ficha', label: 'Ver ficha', icono: 'eye', onClick: () => setFichaCliente(c) },
+              { id: 'editar', label: 'Editar', icono: 'edit', onClick: () => openEdit(c) },
+              ...(esGim
+                ? [{ id: 'cuota', label: 'Cobrar cuota', icono: 'cash', onClick: () => abrirCuota(c) }]
+                : []),
+              {
+                id: 'eliminar',
+                label: 'Eliminar',
+                icono: 'trash',
+                tono: 'danger',
+                onClick: () => setClienteABorrar(c),
+              },
+            ];
+
             return (
-              <Card key={c.id} className={styles.clienteCard}>
-                <div className={styles.clienteTop}>
-                  <div className={styles.clienteAvatar}>
+              <li key={c.id} className={styles.fila}>
+                <button
+                  type="button"
+                  className={styles.filaMain}
+                  onClick={() => setFichaCliente(c)}
+                >
+                  <span className={styles.avatar} aria-hidden="true">
                     {c.nombre.charAt(0).toUpperCase()}
-                  </div>
-                  <div className={styles.clienteInfo}>
-                    <div className={styles.clienteName}>{c.nombre}</div>
-                    {esGim && mem && (
-                      <Pill tone={MEM_ESTADO[mem.estado]?.tone} className={styles.memBadge}>
-                        {MEM_ESTADO[mem.estado]?.label}
-                      </Pill>
+                  </span>
+                  <span className={styles.filaTexto}>
+                    <span className={styles.filaLinea}>
+                      <span className={styles.filaNombre}>{c.nombre}</span>
+                      <span className={styles.filaTags}>
+                        {esGim && mem ? (
+                          <Pill tone={MEM_ESTADO[mem.estado]?.tone}>
+                            {MEM_ESTADO[mem.estado]?.label}
+                            {mem.servicio ? ` · ${mem.servicio}` : ''}
+                          </Pill>
+                        ) : (
+                          <>
+                            {etiquetas.slice(0, 2).map((e, i) => (
+                              <span key={i} className={styles.tag}>{e}</span>
+                            ))}
+                            {etiquetas.length > 2 && (
+                              <span className={styles.tagMas}>+{etiquetas.length - 2}</span>
+                            )}
+                          </>
+                        )}
+                        {esGim && mem && (
+                          <span className={styles.memVence}>
+                            {mem.diasParaVencer >= 0
+                              ? `vence en ${mem.diasParaVencer} día${mem.diasParaVencer !== 1 ? 's' : ''}`
+                              : `venció hace ${Math.abs(mem.diasParaVencer)} día${Math.abs(mem.diasParaVencer) !== 1 ? 's' : ''}`}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {contacto.length > 0 && (
+                      <span className={styles.filaSub}>{contacto.join(' · ')}</span>
                     )}
-                    {!esGim && etiquetas.length > 0 && (
-                      <div className={styles.tagRow}>
-                        {etiquetas.slice(0, 3).map((e, i) => (
-                          <span key={i} className={styles.tag}>{e}</span>
-                        ))}
-                        {etiquetas.length > 3 && <span className={styles.tag}>+{etiquetas.length - 3}</span>}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {c.dni && <div className={styles.clienteDetail}><Icono nombre="user" size={14} /> DNI {c.dni}</div>}
-                {c.telefono && (
-                  <a href={`tel:${c.telefono}`} className={styles.clienteDetail}><Icono nombre="phone" size={14} /> {c.telefono}</a>
-                )}
-                {c.email && <div className={styles.clienteDetail}><Icono nombre="mail" size={14} /> {c.email}</div>}
-                {esGim && mem && (
-                  <div className={styles.clienteMem}>
-                    {mem.servicio} · vence {mem.diasParaVencer >= 0 ? `en ${mem.diasParaVencer}d` : `hace ${Math.abs(mem.diasParaVencer)}d`}
-                  </div>
-                )}
-                <div className={styles.clienteTurnos}>
-                  {c._count?.turnos || 0} turno{(c._count?.turnos || 0) !== 1 ? 's' : ''}
-                </div>
-                <div className={styles.clienteActions}>
-                  <Button variant="ghost" size="sm" onClick={() => setFichaCliente(c)}>Ver ficha</Button>
-                  {esGim && (
-                    <Button variant="ghost" size="sm" onClick={() => abrirCuota(c)}>Cobrar cuota</Button>
-                  )}
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(c)}>Editar</Button>
-                  <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete(c.id)}>Eliminar</Button>
-                </div>
-              </Card>
+                  </span>
+                  <span className={`${styles.filaTurnos} ${turnos === 0 ? styles.filaTurnosCero : ''}`}>
+                    <Icono nombre="calendar" size={13} />
+                    {turnos} {turnos === 1 ? 'turno' : 'turnos'}
+                  </span>
+                </button>
+                <MenuAcciones items={acciones} label={`Acciones de ${c.nombre}`} />
+              </li>
             );
           })}
-        </div>
+          </ul>
+        </>
       )}
 
       {showModal && (
@@ -766,7 +1014,7 @@ export default function ClientesPage() {
 
       {fichaCliente && (
         <Modal title="Ficha del cliente" size="lg" onClose={() => setFichaCliente(null)}>
-          <FichaCliente cliente={fichaCliente} rubro={rubro} puntosPeso={puntosPeso} onClose={() => setFichaCliente(null)} />
+          <FichaCliente cliente={fichaCliente} rubro={rubro} config={configPuntos} onClose={() => setFichaCliente(null)} />
         </Modal>
       )}
 
@@ -872,6 +1120,18 @@ Carla López 351 555 1234`}</pre>
           </div>
         </Modal>
       )}
+
+      <ConfirmDialog
+        isOpen={!!clienteABorrar}
+        onClose={() => setClienteABorrar(null)}
+        onConfirm={handleDelete}
+        title="Eliminar cliente"
+        nombreEntidad={clienteABorrar?.nombre}
+        description="Se borran sus datos de contacto y sus turnos asociados. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar"
+        variant="danger"
+        loading={borrando}
+      />
     </div>
   );
 }

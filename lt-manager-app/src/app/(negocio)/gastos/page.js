@@ -1,14 +1,17 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { METODO_ETIQUETA } from '@/lib/formato';
+import { METODO_ETIQUETA, formatearMonto } from '@/lib/formato';
 import Icono from '@/components/ui/Icono';
 import styles from './gastos.module.css';
+
+const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
 
 function toDateString(date) {
   const d = new Date(date);
@@ -93,6 +96,15 @@ export default function GastosPage() {
 
   const totalGastos = gastos.reduce((acc, g) => acc + Number(g.monto), 0);
   const esperadoCaja = (Number(inicial) || 0) + ingresosHoy - gastosHoyFinal;
+
+  const porCategoria = gastos.reduce((acc, g) => {
+    if (g.categoria) acc[g.categoria] = (acc[g.categoria] || 0) + Number(g.monto);
+    return acc;
+  }, {});
+  const gastosPorCategoria = Object.entries(porCategoria)
+    .map(([nombre, valor]) => ({ label: nombre, value: Math.round(valor * 100) / 100 }))
+    .sort((a, b) => b.value - a.value);
+  const totalPorCat = gastosPorCategoria.reduce((a, b) => a + b.value, 0);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -228,6 +240,19 @@ export default function GastosPage() {
         <span>Total gastos registrados:</span>
         <strong>${totalGastos.toLocaleString('es-AR')}</strong>
       </div>
+
+      {gastosPorCategoria.length > 0 && (
+        <Card className={styles.gastosDonut}>
+          <div className={styles.cajaTitle}><Icono nombre="tag" size={16} /> Gastos por categoría</div>
+          <Grafico
+            type="donut"
+            data={gastosPorCategoria}
+            height={210}
+            formatearValor={formatearMonto}
+            centro={{ valor: formatearMonto(totalPorCat), etiqueta: 'Total' }}
+          />
+        </Card>
+      )}
 
       {loading ? (
         <div className={styles.empty}>Cargando...</div>

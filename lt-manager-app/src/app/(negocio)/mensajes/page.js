@@ -6,36 +6,43 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Icono from '@/components/ui/Icono';
+import TabBar from '@/components/ui/TabBar';
+import BuzonAutomatico from './BuzonAutomatico';
 import styles from './mensajes.module.css';
+
+const TABS = [
+  { key: 'manual', label: 'Manual', icono: 'send' },
+  { key: 'auto', label: 'Automático', icono: 'zap' },
+];
 
 const NEGOCIO_ESTIMADO = 'tu negocio';
 const LS_TEMPLATES = 'lm_diff_templates';
 const LS_HISTORIAL = 'lm_diff_historial';
 
 const PLANTILLAS_BASE = [
-  { id: 'promo', nombre: '🎉 Promo', texto: '¡Hola {nombre}! 👋 Esta semana tenemos una promo especial en {negocio}. ¿Te reservo? ¡Solo por esta semana!' },
-  { id: 'recordatorio', nombre: '🔔 Recordatorio', texto: '¡Hola {nombre}! Te recuerdo tu turno 📅 el día {fecha} con nuestro equipo. ¡Te esperamos! 🙌' },
-  { id: 'cumple', nombre: '🎂 Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos lo mejor en {negocio} y te regalamos un detalle en tu próxima visita. 🎁' },
-  { id: 'puntos', nombre: '⭐ Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos acumulados en {negocio}. ¡Canjealos en tu próxima visita! ✨' },
-  { id: 'reactivacion', nombre: '💫 Reactivación', texto: '¡Hola {nombre}! Hace tiempo que no te vemos 😊 En {negocio} te preparamos una atención especial para tu vuelta. ¿Te anotás?' },
+  { id: 'promo', nombre: '🎉 Promo', texto: '¡Hola {nombre}! 👋 Te escribimos de {negocio}: esta semana tenemos una promo especial para vos. ¿Te reservo un turno?' },
+  { id: 'recordatorio', nombre: '🔔 Recordatorio', texto: '¡Hola {nombre}! Te recordamos que tenés un turno en {negocio}. Si no podés venir, avisanos y lo reprogramamos. ¡Gracias!' },
+  { id: 'cumple', nombre: '🎂 Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos un gran día y te regalamos un detalle en tu próxima visita a {negocio}. 🎁' },
+  { id: 'puntos', nombre: '⭐ Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos acumulados en {negocio}. ¡Pasá a canjearlos en tu próxima visita! ✨' },
+  { id: 'reactivacion', nombre: '💫 Reactivación', texto: '¡Hola {nombre}! Hace rato que no te vemos 😊 En {negocio} te esperamos con una atención especial para tu vuelta. ¿Te anotás?' },
 ];
 
 const PREFIJOS = [
-  { token: '/promo', nombre: 'Promo', texto: '¡Hola {nombre}! 👋 Esta semana hay promo especial en {negocio}: 🪒 ¡Aprovechá! ¿Te reservo?' },
+  { token: '/promo', nombre: 'Promo', texto: '¡Hola {nombre}! 👋 Te escribimos de {negocio}: esta semana tenés una promo especial esperándote. ¿Te reservo un turno?' },
   { token: '/corte', nombre: 'Corte', texto: '¡Hola {nombre}! 💈 Tenemos cortes disponibles en {negocio}. ¿Te reservo un horario?' },
-  { token: '/barba', nombre: 'Barba', texto: '¡Hola {nombre}! 🪒 Pasá por {negocio} y dale forma a tu barba con nosotros. ¿Cuándo venís?' },
+  { token: '/barba', nombre: 'Barba', texto: '¡Hola {nombre}! 🪒 Pasá por {negocio} y dale forma a tu barba. ¿Cuándo venís?' },
   { token: '/duo', nombre: 'Corte+barba', texto: '¡Hola {nombre}! ✨ Combo corte + barba en {negocio} a precio especial. ¿Te anotás esta semana?' },
-  { token: '/navi', nombre: 'Navidad', texto: '¡Hola {nombre}! 🎄 ¡Felices fiestas de parte de {negocio}! Te esperamos para que quedes impecable.' },
+  { token: '/navi', nombre: 'Navidad', texto: '¡Hola {nombre}! 🎄 Te deseamos muy felices fiestas de parte de {negocio}. Te esperamos para que quedes impecable.' },
   { token: '/cumple', nombre: 'Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos lo mejor y te esperamos en {negocio} para celebrarlo. 🎁' },
   { token: '/puntos', nombre: 'Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos en {negocio}. ¡Pasá a canjearlos! ⭐' },
-  { token: '/recordatorio', nombre: 'Recordatorio', texto: '¡Hola {nombre}! 📅 Te confirmamos tu turno en {negocio}. ¡Te esperamos en tu horario habitual! 🙌' },
+  { token: '/recordatorio', nombre: 'Recordatorio', texto: '¡Hola {nombre}! 📅 Te confirmamos tu turno en {negocio}. Si no podés venir, avisanos y lo reprogramamos. ¡Gracias!' },
   { token: '/confirmar', nombre: 'Confirmar', texto: '¡Hola {nombre}! ¿Podés confirmarme tu turno en {negocio}? ¡Gracias! 🙏' },
-  { token: '/cita', nombre: 'Agendar', texto: '¡Hola {nombre}! 📅 ¿Querés reservar tu turno en {negocio}? Te dejo nuestros horarios para que elijas.' },
+  { token: '/cita', nombre: 'Agendar', texto: '¡Hola {nombre}! 📅 ¿Querés reservar tu turno en {negocio}? Te paso los horarios disponibles para que elijas.' },
   { token: '/reagra', nombre: 'Reprogramar', texto: '¡Hola {nombre}! 📅 Necesito reprogramar tu turno en {negocio}. ¿Te conviene otro día? ¡Gracias por tu paciencia!' },
-  { token: '/saludo', nombre: 'Saludo', texto: '¡Hola {nombre}! 👋 ¡Qué gusto saludarte desde {negocio}! ¿En qué te podemos ayudar hoy?' },
+  { token: '/saludo', nombre: 'Saludo', texto: '¡Hola {nombre}! 👋 ¿Cómo estás? Te escribimos de {negocio}. ¿En qué te podemos ayudar?' },
   { token: '/gracias', nombre: 'Gracias', texto: '¡Hola {nombre}! 🙏 ¡Gracias por confiar en {negocio}! Te esperamos pronto 😊' },
-  { token: '/nuevo', nombre: 'Bienvenida', texto: '¡Hola {nombre}! 👋 ¡Bienvenido a {negocio}! Pudimos registrar tu teléfono, cualquier cosa nos escribís. 😊' },
-  { token: '/suerte', nombre: 'Reactivar', texto: '¡Hola {nombre}! 😊 En {negocio} queremos que vuelvas: esta semana tenés una atención especial esperándote. ¿Te reservo?' },
+  { token: '/nuevo', nombre: 'Bienvenida', texto: '¡Hola {nombre}! 👋 ¡Bienvenido a {negocio}! Ya te tenemos registrado, cualquier cosa nos escribís. 😊' },
+  { token: '/suerte', nombre: 'Reactivar', texto: '¡Hola {nombre}! 😊 En {negocio} queremos que vuelvas: esta semana te tenemos una atención especial. ¿Te reservo?' },
 ];
 
 const PLACEHOLDERS = [
@@ -67,7 +74,7 @@ function compilar(texto, extra) {
   return texto
     .replace(/\{saludo\}/g, ESTIMADO_SALUDO())
     .replace(/\{nombre\}/g, extra?.nombre || 'cliente')
-    .replace(/\{puntos\}/g, String(extra?.puntos ?? '—'))
+    .replace(/\{puntos\}/g, String(extra?.puntos ?? 0))
     .replace(/\{fecha\}/g, extra?.fecha || '')
     .replace(/\{negocio\}/g, extra?.negocio || NEGOCIO_ESTIMADO);
 }
@@ -98,6 +105,7 @@ export default function MensajesPage() {
   const [envioLinks, setEnvioLinks] = useState([]);
   const [negocioNombre, setNegocioNombre] = useState('');
   const [incluirFirma, setIncluirFirma] = useState(false);
+  const [vista, setVista] = useState('manual');
   const textareaRef = useRef(null);
 
   const fetchClientes = useCallback(async () => {
@@ -282,9 +290,13 @@ export default function MensajesPage() {
 
   return (
     <div className={styles.page}>
+      <TabBar tabs={TABS} activeKey={vista} onChange={setVista} className={styles.tabBar} />
+
+      {vista === 'manual' ? (
+        <>
       <PageHeader
         title="Difusión por WhatsApp"
-        subtitle="Plantillas, prefijos y envío rápido, todo gratis y sin apps"
+        subtitle="Plantillas, prefijos y envío rápido, sin apps"
       />
 
       {historial && (
@@ -470,6 +482,16 @@ export default function MensajesPage() {
               </Button>
             </div>
           </div>
+        </div>
+      )}
+      </>
+      ) : (
+        <div>
+          <PageHeader
+            title="Mensajes automáticos"
+            subtitle="Recordatorios, cumpleaños, parte diario y más: la app prepara el mensaje, vos lo enviás"
+          />
+          <BuzonAutomatico />
         </div>
       )}
     </div>

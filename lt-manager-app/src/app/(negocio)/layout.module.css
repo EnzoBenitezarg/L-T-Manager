@@ -18,7 +18,7 @@
   .main {
     margin-left: 0;
     width: 100%;
-    padding: var(--sp-5) var(--sp-4);
-    padding-bottom: 5.5rem;
+    box-sizing: border-box;
+    padding: var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-right)) calc(var(--tabbar-h, 60px) + var(--sp-6) + env(safe-area-inset-bottom)) calc(var(--sp-3) + env(safe-area-inset-left));
   }
 }

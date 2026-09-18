@@ -33,7 +33,7 @@ export const ROL_ETIQUETA = {
 };
 
 // Módulos que un EMPLEADO NO ve (finanzas / administración del negocio)
-export const MODULOS_PRIVADOS = ['configuracion', 'gastos', 'reportes', 'compras', 'fidelizacion'];
+export const MODULOS_PRIVADOS = ['configuracion', 'gastos', 'panorama', 'compras', 'fidelizacion'];
 
 export function esAdmin(miembro) {
   return !!miembro && [ROLES.DUENIO, ROLES.ADMIN].includes(miembro.rol);
@@ -71,9 +71,13 @@ export function puedeModulo(miembro, key) {
   return !MODULOS_PRIVADOS.includes(key);
 }
 
-// Filtra los items del negocio según el rol del miembro activo
+// Filtra los items del negocio según el rol del miembro activo.
+// "Mi zona" es la agenda personal + comisiones del empleado: el dueño/encargado
+// ya ve todo desde Turnos, así que solo se muestra para empleados.
 export function itemsDelNegocioFiltrados(items, miembro) {
-  if (!miembro || esAdmin(miembro)) return items;
+  if (!miembro || esAdmin(miembro)) {
+    return items.filter((i) => i.key !== 'mizona');
+  }
   const permitidos = modulosPermitidos(miembro);
   if (permitidos) return items.filter((i) => permitidos.includes(i.key));
   return items.filter((i) => !MODULOS_PRIVADOS.includes(i.key));

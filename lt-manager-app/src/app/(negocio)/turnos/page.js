@@ -8,17 +8,37 @@ import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
 import Icono from '@/components/ui/Icono';
+import Pill from '@/components/ui/Pill';
+import EmptyState from '@/components/ui/EmptyState';
+import Skeleton from '@/components/ui/Skeleton';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import AIResultBadge from '@/components/negocio/AIResultBadge';
+import { toast } from '@/lib/toast';
 import { aDatetimeLocal } from '@/lib/fecha';
 import styles from './turnos.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 
 const ESTADOS = {
-  PENDIENTE: { label: 'Pendiente', cls: 'estPendiente' },
-  COMPLETADO: { label: 'Completado', cls: 'estCompletado' },
-  CANCELADO: { label: 'Cancelado', cls: 'estCancelado' },
-  NO_SHOW: { label: 'No asistió', cls: 'estNoShow' },
+  PENDIENTE: { label: 'Pendiente', card: 'cardPendiente', tono: 'yellow' },
+  COMPLETADO: { label: 'Completado', card: 'cardCompletado', tono: 'green' },
+  CANCELADO: { label: 'Cancelado', card: 'cardCancelado', tono: 'neutral' },
+  NO_SHOW: { label: 'No asistió', card: 'cardNoShow', tono: 'red' },
 };
+
+// Franjas del día para agrupar la agenda
+const FRANJAS = [
+  { id: 'manana', titulo: 'Mañana', desde: 0, hasta: 12 },
+  { id: 'tarde', titulo: 'Tarde', desde: 12, hasta: 19 },
+  { id: 'noche', titulo: 'Noche', desde: 19, hasta: 24 },
+];
+
+function franjaDe(fecha) {
+  const h = new Date(fecha).getHours();
+  return FRANJAS.find((f) => h >= f.desde && h < f.hasta) || FRANJAS[FRANJAS.length - 1];
+}
+
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -151,7 +171,7 @@ function ReprogramarForm({ turno, clientes, servicios, profesionales, onSave, on
           labelKey="nombre"
           secondary="telefono"
           placeholder="Seleccionar cliente..."
-          searchPlaceholder="🔍 Buscar por nombre o teléfono..."
+          searchPlaceholder="Buscar por nombre o teléfono..."
           onSelect={(v) => setForm({ ...form, clienteId: v })}
         />
       </div>
@@ -205,7 +225,7 @@ function ReprogramarForm({ turno, clientes, servicios, profesionales, onSave, on
       )}
       {choque && (
         <div className={styles.conflicto}>
-          ⚠️ <strong>Conflicto de horario:</strong> se superpone con
+          <strong>Conflicto de horario:</strong> se superpone con
           {choque.cliente?.nombre ? ` ${choque.cliente.nombre}` : ' otro turno'}
           {choque.fecha ? ` (${new Date(choque.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })})` : ''}.
         </div>
@@ -312,7 +332,7 @@ function TurnoForm({ clientes, servicios, profesionales, fechaDefault, turnosDel
               labelKey="nombre"
               secondary="telefono"
               placeholder="Seleccionar cliente..."
-              searchPlaceholder="🔍 Buscar por nombre o teléfono..."
+              searchPlaceholder="Buscar por nombre o teléfono..."
               onSelect={(v) => setForm({ ...form, clienteId: v })}
             />
             <button type="button" className={styles.crearClienteLink} onClick={() => setCrearCliente(true)}>
@@ -320,7 +340,7 @@ function TurnoForm({ clientes, servicios, profesionales, fechaDefault, turnosDel
             </button>
             {form.clienteId && (
               <p className={styles.clienteElegido}>
-                ✓ {clientes.find((c) => c.id === Number(form.clienteId))?.nombre}
+                <Icono nombre="check" size={14} /> {clientes.find((c) => c.id === Number(form.clienteId))?.nombre}
               </p>
             )}
           </>
@@ -388,12 +408,12 @@ function TurnoForm({ clientes, servicios, profesionales, fechaDefault, turnosDel
               </select>
             </div>
           )}
-          <p className={styles.clienteElegido}>ℹ️ La serie crea un turno por semana, con el mismo profesional, en el mismo día y horario.</p>
+          <p className={styles.clienteElegido}><Icono nombre="info" size={14} /> La serie crea un turno por semana, con el mismo profesional, en el mismo día y horario.</p>
         </div>
       )}
       {choque && !form.repetir && (
         <div className={styles.conflicto}>
-          ⚠️ <strong>Conflicto de horario:</strong> se superpone con
+          <strong>Conflicto de horario:</strong> se superpone con
           {choque.cliente?.nombre ? ` ${choque.cliente.nombre}` : ' otro turno'}
           {choque.fecha ? ` (${new Date(choque.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })})` : ''}.
         </div>
@@ -486,7 +506,20 @@ export default function TurnosPage() {
   const [cobroPropina, setCobroPropina] = useState('');
   const [cobroSaving, setCobroSaving] = useState(false);
   const [moverTurno, setMoverTurno] = useState(null);
-  const [msg, setMsg] = useState('');
+  const [turnoABorrar, setTurnoABorrar] = useState(null);
+  const [bloqueoABorrar, setBloqueoABorrar] = useState(null);
+  const [borrando, setBorrando] = useState(false);
+
+  // Parser de reservas por WhatsApp (IA)
+  const [showParseo, setShowParseo] = useState(false);
+  const [parseoMsg, setParseoMsg] = useState('');
+  const [parseoLoading, setParseoLoading] = useState(false);
+  const [parseo, setParseo] = useState(null);
+  const [parseoError, setParseoError] = useState('');
+  const [parseoAdvertencias, setParseoAdvertencias] = useState([]);
+  const [parseoSlots, setParseoSlots] = useState([]);
+  const [agendando, setAgendando] = useState(false);
+  const [parseoAgendado, setParseoAgendado] = useState(null);
 
   const fetchTurnos = useCallback(async (fecha) => {
     setLoading(true);
@@ -543,7 +576,7 @@ export default function TurnosPage() {
     });
     if (!res.ok) {
       const d = await res.json();
-      showMsg(`❌ ${d.error || 'No se pudo crear el turno'}`);
+      toast.error(d.error || 'No se pudo crear el turno');
       setSaving(false);
       return;
     }
@@ -551,7 +584,7 @@ export default function TurnosPage() {
     await fetchSupport();
     setSaving(false);
     setShowModal(false);
-    showMsg('✅ Turno creado');
+    toast.success('Turno creado');
   };
 
   const handleCrearCliente = async (datos) => {
@@ -562,13 +595,97 @@ export default function TurnosPage() {
     });
     if (!res.ok) {
       const d = await res.json();
-      showMsg(`❌ ${d.error || 'No se pudo crear el cliente'}`);
+      toast.error(d.error || 'No se pudo crear el cliente');
       return;
     }
     const nuevo = await res.json();
     setClientes((prev) => [...prev, nuevo]);
-    showMsg(`✅ Cliente ${nuevo.nombre} creado`);
-    return nuevo.id;
+    toast.success('Cliente creado');
+    return nuevo;
+  };
+
+  const parsearReserva = async () => {
+    setParseoLoading(true);
+    setParseoError('');
+    setParseo(null);
+    setParseoAgendado(null);
+    try {
+      const res = await fetch('/api/ia/parsear-reserva', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mensaje: parseoMsg }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.ok) {
+        setParseoError(d.error || 'No se pudo interpretar el mensaje.');
+        setParseoLoading(false);
+        return;
+      }
+      setParseo(d.parseado);
+      setParseoAdvertencias(d.advertencias || []);
+      setParseoSlots(d.slots || []);
+      setParseoLoading(false);
+    } catch {
+      setParseoError('Error de conexión con el servicio de IA.');
+      setParseoLoading(false);
+    }
+  };
+
+  const agendarParseado = async () => {
+    if (!parseo || !parseo.servicioId || !parseo.fecha) {
+      setParseoError('Faltan el servicio o la fecha para agendar.');
+      return;
+    }
+    setAgendando(true);
+    setParseoError('');
+    try {
+      let clienteId = parseo.clienteId;
+      if (!clienteId) {
+        const clienteRes = await fetch('/api/clientes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre: parseo.cliente || 'Sin nombre',
+            telefono: parseo.telefono || null,
+          }),
+        });
+        if (!clienteRes.ok) {
+          const cd = await clienteRes.json();
+          setParseoError(cd.error || 'No se pudo crear el cliente.');
+          setAgendando(false);
+          return;
+        }
+        const creado = await clienteRes.json();
+        clienteId = creado.id;
+        setClientes((prev) => [...prev, creado]);
+      }
+
+      const fecha = `${parseo.fecha}T${parseo.hora || '12:00'}`;
+      const res = await fetch('/api/turnos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clienteId,
+          servicioId: parseo.servicioId,
+          fecha,
+          profesionalId: parseo.profesionalId || null,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        setParseoError(d.error || 'No se pudo crear el turno.');
+        setAgendando(false);
+        return;
+      }
+      const turno = await res.json();
+      setParseoAgendado(turno);
+      setAgendando(false);
+      await fetchTurnos(selectedDate);
+      toast.success('Turno agendado desde el mensaje');
+    } catch {
+      setParseoError('Error de conexión.');
+      setAgendando(false);
+    }
   };
 
   const handleBloqueo = async (form) => {
@@ -583,10 +700,19 @@ export default function TurnosPage() {
     setShowBloqueo(false);
   };
 
-  const handleDeleteBloqueo = async (id) => {
-    if (!confirm('¿Eliminar este bloqueo?')) return;
-    await fetch(`/api/bloqueos/${id}`, { method: 'DELETE' });
-    await fetchBloqueos();
+  const handleDeleteBloqueo = async () => {
+    if (!bloqueoABorrar) return;
+    setBorrando(true);
+    try {
+      await fetch(`/api/bloqueos/${bloqueoABorrar.id}`, { method: 'DELETE' });
+      toast.success('Bloqueo eliminado');
+      setBloqueoABorrar(null);
+      await fetchBloqueos();
+    } catch {
+      toast.error('No se pudo eliminar el bloqueo');
+    } finally {
+      setBorrando(false);
+    }
   };
 
   const handleEspera = async (form) => {
@@ -622,7 +748,7 @@ export default function TurnosPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ confirmado }),
     });
-    showMsg(confirmado ? '✅ Turno marcado como confirmado' : 'Confirmación revertida');
+    toast.success(confirmado ? 'Turno marcado como confirmado' : 'Confirmación revertida');
     await fetchTurnos(selectedDate);
   };
 
@@ -630,16 +756,25 @@ export default function TurnosPage() {
     const link = `${window.location.origin}/confirmar/${t.tokenConfirmacion}`;
     try {
       await navigator.clipboard.writeText(link);
-      showMsg('🔗 Link de confirmación copiado');
+      toast.success('Link de confirmación copiado');
     } catch {
-      showMsg(`📋 Copialo: ${link}`);
+      toast.info(`Copialo a mano: ${link}`, { duration: 6000 });
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este turno?')) return;
-    await fetch(`/api/turnos/${id}`, { method: 'DELETE' });
-    await fetchTurnos(selectedDate);
+  const handleDelete = async () => {
+    if (!turnoABorrar) return;
+    setBorrando(true);
+    try {
+      await fetch(`/api/turnos/${turnoABorrar.id}`, { method: 'DELETE' });
+      toast.success('Turno eliminado');
+      setTurnoABorrar(null);
+      await fetchTurnos(selectedDate);
+    } catch {
+      toast.error('No se pudo eliminar el turno');
+    } finally {
+      setBorrando(false);
+    }
   };
 
   const handleReprogramar = async (id, form) => {
@@ -652,7 +787,7 @@ export default function TurnosPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        showMsg(`❌ ${d.error || 'No se pudo reprogramar el turno'}`);
+        toast.error(d.error || 'No se pudo reprogramar el turno');
         setSaving(false);
         return;
       }
@@ -660,16 +795,11 @@ export default function TurnosPage() {
       await fetchSupport();
       setSaving(false);
       setMoverTurno(null);
-      showMsg('✅ Turno reprogramado');
+      toast.success('Turno reprogramado');
     } catch {
-      showMsg('❌ Error de conexión');
+      toast.error('Error de conexión');
       setSaving(false);
     }
-  };
-
-  const showMsg = (texto) => {
-    setMsg(texto);
-    setTimeout(() => setMsg(''), 2500);
   };
 
   // Abrir modal de cobro del turno (cobro publicado al finalizar)
@@ -682,7 +812,11 @@ export default function TurnosPage() {
 
   const cobrarTurno = async (e) => {
     e.preventDefault();
-    if (!cobroTurno || !cobroMonto) return;
+    if (!cobroTurno) return;
+    if (!cobroMonto) {
+      toast.error('Ingresá el monto a cobrar');
+      return;
+    }
     setCobroSaving(true);
     try {
       const res = await fetch('/api/cobros', {
@@ -698,14 +832,14 @@ export default function TurnosPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        showMsg(`❌ ${d.error || 'No se pudo cobrar'}`);
+        toast.error(d.error || 'No se pudo cobrar');
       } else {
-        showMsg(`✅ Cobrado $${Number(cobroMonto).toLocaleString('es-AR')} — ${cobroTurno.cliente?.nombre}`);
+        toast.success(`Cobrado $${Number(cobroMonto).toLocaleString('es-AR')} a ${cobroTurno.cliente?.nombre}`);
         setCobroTurno(null);
       }
       await fetchTurnos(selectedDate);
     } catch {
-      showMsg('❌ Error de conexión');
+      toast.error('Error de conexión');
     } finally {
       setCobroSaving(false);
     }
@@ -717,7 +851,7 @@ export default function TurnosPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ turnoId: t.id, accion: 'FALTA_PAGAR' }),
     });
-    showMsg(`⏳ Marcado como debe — ${t.cliente?.nombre}`);
+    toast.info(`Marcado como debe: ${t.cliente?.nombre}`);
     await fetchTurnos(selectedDate);
   };
 
@@ -798,12 +932,94 @@ export default function TurnosPage() {
   const turnosDeDia = (fecha) => turnosSemana.filter((t) => toDateString(new Date(t.fecha)) === fecha);
   const turnosDeMes = (fecha) => turnosMes.filter((t) => toDateString(new Date(t.fecha)) === fecha);
 
+  const renderTurno = (t) => {
+    const fecha = new Date(t.fecha);
+    const horaTxt = fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const fechaTxt = fecha.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const est = ESTADOS[t.estado] || ESTADOS.PENDIENTE;
+    const duracion = t.duracionOverride ?? t.servicio?.duracion ?? 0;
+    const waBase = t.cliente?.telefono ? t.cliente.telefono.replace(/[^\d]/g, '') : null;
+    const waConfirmar = waBase
+      ? `https://wa.me/${waBase}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}, te confirmo tu turno de ${t.servicio?.nombre || 'tu turno'} para ${fechaTxt} a las ${horaTxt}hs${t.tokenConfirmacion ? `. Confirmá tu turno acá: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`)}`
+      : null;
+    const waRecordar = waBase
+      ? `https://wa.me/${waBase}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}! Te recuerdo tu turno de ${t.servicio?.nombre || 'tu turno'} el ${fechaTxt} a las ${horaTxt}hs.`)}`
+      : null;
+    const activo = t.estado === 'PENDIENTE';
+    const puedeReagendar = t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO';
+
+    const acciones = [
+      puedeReagendar && { id: 'reagendar', label: 'Reagendar', icono: 'edit', onClick: () => setMoverTurno(t) },
+      waRecordar && { id: 'recordar', label: 'Recordar por WhatsApp', icono: 'send', onClick: () => window.open(waRecordar, '_blank', 'noopener,noreferrer') },
+      activo && t.tokenConfirmacion && { id: 'link', label: 'Copiar link de confirmación', icono: 'link', onClick: () => copiarLink(t) },
+      activo && !t.confirmado && { id: 'confirmado', label: 'Marcar confirmado', icono: 'check', onClick: () => handleMarcarConfirmado(t.id, true) },
+      activo && { id: 'hecho', label: 'Marcar hecho sin cobrar', icono: 'check', onClick: () => handleEstado(t.id, 'COMPLETADO') },
+      activo && { id: 'debe', label: 'Marcar como debe', icono: 'clock', onClick: () => marcarDeudaDesdeTurno(t) },
+      (t.estado === 'PENDIENTE' || t.estado === 'COMPLETADO') && { id: 'noshow', label: 'No asistió', icono: 'moon', onClick: () => handleEstado(t.id, 'NO_SHOW') },
+      activo && { id: 'cancelar', label: 'Cancelar turno', icono: 'x', tono: 'danger', onClick: () => handleEstado(t.id, 'CANCELADO') },
+      t.estado !== 'NO_SHOW' && { id: 'ics', label: 'Descargar .ics', icono: 'download', onClick: () => descargarIcs(t) },
+      { id: 'borrar', label: 'Eliminar turno', icono: 'trash', tono: 'danger', onClick: () => setTurnoABorrar(t) },
+    ].filter(Boolean);
+
+    return (
+      <article key={t.id} className={`${styles.turnoCard} ${styles[est.card]}`}>
+        <div className={styles.turnoHora}>
+          <span className={styles.horaInicio}>{horaTxt}</span>
+        </div>
+
+        <div className={styles.turnoInfo}>
+          <div className={styles.turnoLinea}>
+            <span className={styles.turnoCliente}>{t.cliente?.nombre}</span>
+            <Pill tone={est.tono}>{est.label}</Pill>
+            {t.confirmado && t.estado === 'PENDIENTE' && <Pill tone="accent">Confirmado</Pill>}
+          </div>
+          <div className={styles.turnoServicio}>
+            {t.servicio?.nombre} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
+            {duracion > 0 && ` · ${duracion} min`}
+            {t.profesional?.id && (
+              <span className={styles.profBadge} style={{ borderLeftColor: t.profesional?.color || 'currentColor' }}>
+                {t.profesional?.nombre}
+              </span>
+            )}
+            {t.serieId && <span className={styles.serieBadge}><Icono nombre="refresh" size={12} /> Serie</span>}
+          </div>
+          {t.cliente?.telefono && (
+            <a href={`tel:${t.cliente.telefono}`} className={styles.turnoTel}>
+              <Icono nombre="phone" size={13} /> {t.cliente.telefono}
+            </a>
+          )}
+        </div>
+
+        <div className={styles.turnoRight}>
+          {activo && !t.confirmado && waConfirmar && (
+            <a className={styles.ctaWa} href={waConfirmar} target="_blank" rel="noopener noreferrer">
+              <Icono nombre="whatsapp" size={15} /> Confirmar
+            </a>
+          )}
+          {activo && (t.confirmado || !waConfirmar) && (
+            <Button variant="ghostGreen" size="sm" onClick={() => abrirCobro(t)}>
+              <Icono nombre="cash" size={15} /> Cobrar
+            </Button>
+          )}
+          <MenuAcciones items={acciones} label={`Acciones del turno de ${t.cliente?.nombre || 'cliente'}`} />
+        </div>
+      </article>
+    );
+  };
+
   return (
     <div className={styles.page}>
       <PageHeader
         title="Turnos"
         subtitle={`${turnos.length} turno${turnos.length !== 1 ? 's' : ''} en este día`}
-        action={<Button onClick={() => setShowModal(true)}>+ Nuevo turno</Button>}
+        action={
+          <div className={styles.headerActions}>
+            <Button variant="ghost" onClick={() => { setParseoMsg(''); setParseo(null); setParseoError(''); setShowParseo(true); }}>
+              <Icono nombre="sparkles" size={15} /> Desde WhatsApp
+            </Button>
+            <Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={16} /> Nuevo turno</Button>
+          </div>
+        }
       />
 
       {/* View toggle + Date Navigator */}
@@ -840,22 +1056,22 @@ export default function TurnosPage() {
 
         {view !== 'mes' ? (
           <div className={styles.dateNav}>
-            <button className={styles.dateBtn} onClick={() => navDate(view === 'semana' ? -7 : -1)} aria-label="Anterior">‹</button>
+            <button className={styles.dateBtn} onClick={() => navDate(view === 'semana' ? -7 : -1)} aria-label={view === 'semana' ? 'Semana anterior' : 'Día anterior'}><Icono nombre="chevronLeft" size={18} /></button>
             <div className={styles.dateDisplay}>
               <span className={styles.dateStr}>{displayDate}</span>
               {isToday && view === 'dia' && <span className={styles.todayBadge}>Hoy</span>}
             </div>
-            <button className={styles.dateBtn} onClick={() => navDate(view === 'semana' ? 7 : 1)} aria-label="Siguiente">›</button>
+            <button className={styles.dateBtn} onClick={() => navDate(view === 'semana' ? 7 : 1)} aria-label={view === 'semana' ? 'Semana siguiente' : 'Día siguiente'}><Icono nombre="chevronRight" size={18} /></button>
             <button className={styles.todayBtn} onClick={() => setSelectedDate(toDateString(new Date()))}>Hoy</button>
           </div>
         ) : (
           <div className={styles.dateNav}>
-            <button className={styles.dateBtn} onClick={() => navMonth(-1)} aria-label="Mes anterior">‹</button>
+            <button className={styles.dateBtn} onClick={() => navMonth(-1)} aria-label="Mes anterior"><Icono nombre="chevronLeft" size={18} /></button>
             <div className={styles.dateDisplay}>
               <span className={styles.dateStr}>{displayMonth}</span>
               {esMesActual && <span className={styles.todayBadge}>Este mes</span>}
             </div>
-            <button className={styles.dateBtn} onClick={() => navMonth(1)} aria-label="Mes siguiente">›</button>
+            <button className={styles.dateBtn} onClick={() => navMonth(1)} aria-label="Mes siguiente"><Icono nombre="chevronRight" size={18} /></button>
             <button className={styles.todayBtn} onClick={() => setSelectedMonth(toDateString(new Date()).slice(0, 7))}>Hoy</button>
           </div>
         )}
@@ -871,7 +1087,20 @@ export default function TurnosPage() {
       </div>
 
       {loading ? (
-        <div className={styles.empty}>Cargando...</div>
+        <div className={styles.agenda} aria-hidden="true">
+          <div className={styles.turnosList}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={styles.turnoSkeleton}>
+                <Skeleton width="3.25rem" height="1.1rem" />
+                <div className={styles.skeletonInfo}>
+                  <Skeleton width={i % 2 === 0 ? '40%' : '55%'} height="0.9rem" />
+                  <Skeleton width="70%" height="0.75rem" />
+                </div>
+                <Skeleton width="96px" height="34px" radius="var(--r-md)" />
+              </div>
+            ))}
+          </div>
+        </div>
       ) : view === 'semana' ? (
         <div className={styles.semanaGrid}>
           {semana.map((fecha) => {
@@ -893,14 +1122,14 @@ export default function TurnosPage() {
                     <div className={styles.semanaVacio}>—</div>
                   ) : (
                     turnosDia.map((t) => (
-                      <div key={t.id} className={styles.semanaTurno}>
+                      <div key={t.id} className={`${styles.semanaTurno} ${styles[ESTADOS[t.estado]?.card] || ''}`}>
                         <span className={styles.semanaHora}>{new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</span>
                         <span className={styles.semanaCliente}>{t.cliente?.nombre}</span>
                       </div>
                     ))
                   )}
                 </div>
-                <button className={styles.semanaAgregar} onClick={() => { setSelectedDate(fecha); setView('dia'); setShowModal(true); }}>+</button>
+                <button className={styles.semanaAgregar} aria-label={`Agendar turno el ${new Date(fecha + 'T12:00:00').toLocaleDateString('es-AR')}`} onClick={() => { setSelectedDate(fecha); setView('dia'); setShowModal(true); }}><Icono nombre="plus" size={16} /></button>
               </Card>
             );
           })}
@@ -930,6 +1159,14 @@ export default function TurnosPage() {
               );
             })}
           </div>
+          <div className={styles.mesLeyenda}>
+            {Object.entries(ESTADOS).map(([k, e]) => (
+              <span key={k} className={styles.leyendaItem}>
+                <span className={`${styles.leyendaPunto} ${styles[e.card]}`} aria-hidden="true" />
+                {e.label}
+              </span>
+            ))}
+          </div>
         </div>
       ) : (
         <div className={styles.dayContent}>
@@ -943,90 +1180,35 @@ export default function TurnosPage() {
                   {b.motivo && <div className={styles.bloqueoMotivo}>{b.motivo}</div>}
                 </div>
               </div>
-              <Button variant="ghostRed" size="sm" onClick={() => handleDeleteBloqueo(b.id)}>Eliminar</Button>
+              <Button variant="ghostRed" size="sm" onClick={() => setBloqueoABorrar(b)}>Eliminar</Button>
             </Card>
           ))}
 
           {turnos.length === 0 ? (
-            <div className={styles.empty}>
-              No hay turnos para este día.
-              <br />
-              <Button variant="ghost" onClick={() => setShowModal(true)} className={styles.emptyBtn}>
-                + Agendar turno
-              </Button>
-            </div>
+            <EmptyState
+              icono="calendar"
+              titulo="Sin turnos este día"
+              detalle="Agendá un turno o movete a otro día desde el navegador de arriba."
+            >
+              <Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={16} /> Agendar turno</Button>
+            </EmptyState>
           ) : (
-            <div className={styles.turnosList}>
-              {turnos.map((t) => {
-                const hora = new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-                const est = ESTADOS[t.estado] || ESTADOS.PENDIENTE;
+            <div className={styles.agenda}>
+              {FRANJAS.map((f) => {
+                const delFranja = turnos.filter((t) => franjaDe(t.fecha).id === f.id);
+                if (delFranja.length === 0) return null;
                 return (
-                  <Card key={t.id} className={styles.turnoCard}>
-                    <div className={styles.turnoHora}>{hora}</div>
-                    <div className={styles.turnoInfo}>
-                      <div className={styles.turnoCliente}>{t.cliente?.nombre}</div>
-                      <div className={styles.turnoServicio}>
-                        {t.servicio?.nombre} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
-                        {t.duracionOverride && ` · ${t.duracionOverride} min`}
-                        {t.profesional?.id && (
-                          <span className={styles.profBadge} style={{ borderLeftColor: t.profesional?.color || 'currentColor' }}>
-                            {t.profesional?.nombre}
-                          </span>
-                        )}
-                        {t.serieId && <span className={styles.serieBadge}><Icono nombre="refresh" size={12} /></span>}
-                      </div>
-                      {t.cliente?.telefono && (
-                        <a href={`tel:${t.cliente.telefono}`} className={styles.turnoTel}>
-                          <Icono nombre="phone" size={13} /> {t.cliente.telefono}
-                        </a>
-                      )}
-                    </div>
-                    <div className={styles.turnoRight}>
-                      <span className={`${styles.estadoBadge} ${styles[est.cls]}`}>
-                        {est.label}{t.confirmado && t.estado === 'PENDIENTE' ? ' · Confirmado ✓' : ''}
+                  <section key={f.id} className={styles.franja}>
+                    <header className={styles.franjaHeader}>
+                      <h3 className={styles.franjaTitulo}>{f.titulo}</h3>
+                      <span className={styles.franjaCount}>
+                        {delFranja.length} turno{delFranja.length !== 1 ? 's' : ''}
                       </span>
-                      <div className={styles.turnoActions}>
-                        {t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO' && (
-                          <Button variant="ghostAccent" size="iconSm" onClick={() => setMoverTurno(t)} title="Reprogramar turno"><Icono nombre="edit" size={16} /><span className={styles.btnLabel}>Reagendar</span></Button>
-                        )}
-                        {t.cliente?.telefono && (
-                          <>
-                            <a
-                              href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}, te confirmo tu turno de ${t.servicio?.nombre} para ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs${t.tokenConfirmacion ? `. Confirmá tu turno acá: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`)}`}
-                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Confirmar por WhatsApp"><Icono nombre="whatsapp" size={16} /><span className={styles.btnLabel}>Confirmar</span></a>
-                            <a
-                              href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}! Te recuerdo tu turno de ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs.`)}`}
-                              target="_blank" rel="noopener noreferrer" className={styles.waLink} title="Recordar por WhatsApp"><Icono nombre="bell" size={16} /><span className={styles.btnLabel}>Recordar</span></a>
-                            {t.estado === 'PENDIENTE' && t.tokenConfirmacion && (
-                              <Button variant="ghostAccent" size="iconSm" className={styles.linkBtn} onClick={() => copiarLink(t)} title="Copiar link de confirmación"><Icono nombre="link" size={16} /><span className={styles.btnLabel}>Link</span></Button>
-                            )}
-                            {t.estado === 'PENDIENTE' && !t.confirmado && (
-                              <Button variant="ghostGreen" size="iconSm" onClick={() => handleMarcarConfirmado(t.id, true)} title="Marcar turno confirmado"><Icono nombre="check" size={16} /><span className={styles.btnLabel}>Confirma</span></Button>
-                            )}
-                          </>
-                        )}
-                        {t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO' && t.estado !== 'NO_SHOW' && (
-                          <Button variant="ghostYellow" size="iconSm" onClick={() => handleEstado(t.id, 'NO_SHOW')} title="El cliente no asistió"><Icono nombre="moon" size={16} /><span className={styles.btnLabel}>No show</span></Button>
-                        )}
-                        {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghostGreen" size="iconSm" onClick={() => handleEstado(t.id, 'COMPLETADO')}><Icono nombre="check" size={16} /><span className={styles.btnLabel}>Hecho</span></Button>
-                        )}
-                        {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghostGreen" size="iconSm" onClick={() => abrirCobro(t)} title="Completar y cobrar"><Icono nombre="cash" size={16} /><span className={styles.btnLabel}>Cobrar</span></Button>
-                        )}
-                        {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghostYellow" size="iconSm" onClick={() => marcarDeudaDesdeTurno(t)} title="Marcar como debe"><Icono nombre="clock" size={16} /><span className={styles.btnLabel}>Debe</span></Button>
-                        )}
-                        {t.estado === 'PENDIENTE' && (
-                          <Button variant="ghostYellow" size="iconSm" onClick={() => handleEstado(t.id, 'CANCELADO')}><Icono nombre="x" size={16} /><span className={styles.btnLabel}>Cancelar</span></Button>
-                        )}
-                        {t.estado !== 'NO_SHOW' && (
-                          <Button variant="ghostAccent" size="iconSm" onClick={() => descargarIcs(t)} title="Descargar .ics"><Icono nombre="calendar" size={16} /><span className={styles.btnLabel}>.ics</span></Button>
-                        )}
-                        <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete(t.id)}><Icono nombre="trash" size={16} /><span className={styles.btnLabel}>Borrar</span></Button>
-                      </div>
+                    </header>
+                    <div className={styles.turnosList}>
+                      {delFranja.map((t) => renderTurno(t))}
                     </div>
-                  </Card>
+                  </section>
                 );
               })}
             </div>
@@ -1053,6 +1235,86 @@ export default function TurnosPage() {
               <Button variant="secondary" onClick={() => { handleQuitarEspera(sugeridoEspera.id); setSugeridoEspera(null); }}>Ya lo llamé, quitar</Button>
               <Button variant="ghost" onClick={() => setSugeridoEspera(null)}>Cerrar</Button>
             </div>
+          </div>
+        </Modal>
+      )}
+
+      {showParseo && (
+        <Modal title="Agendar desde WhatsApp" onClose={() => setShowParseo(false)}>
+          <div className={styles.parseoBox}>
+            <label className={styles.label}>Pegá el mensaje del cliente</label>
+            <textarea
+              className={styles.parseoTextarea}
+              value={parseoMsg}
+              onChange={(e) => { setParseoMsg(e.target.value); setParseo(null); }}
+              placeholder={'"Hola, querés turno mañana a las 5 de la tarde para un corte con barba? Soy Juan, 11 5555 5555"'}
+              rows={3}
+            />
+            <Button variant="secondary" onClick={parsearReserva} disabled={parseoLoading || !parseoMsg.trim()}>
+              <Icono nombre="sparkles" size={15} /> {parseoLoading ? 'Interpretando...' : 'Interpretar mensaje'}
+            </Button>
+
+            {parseoError && <div className={styles.parseoError}>{parseoError}</div>}
+
+            {parseo && !parseoAgendado && (
+              <div className={styles.parseoResultado}>
+                <div className={styles.parseoIaRow}>
+                  <AIResultBadge detalle="Carga asistida por IA: revisá los datos antes de agendar" />
+                  <span className={styles.parseoIaHint}>Revisá los datos antes de agendar.</span>
+                </div>
+                <div className={styles.parseoLine}>
+                  <span className={styles.parseoKey}>Cliente</span>
+                  <span>{parseo.cliente || 'No detectado'}{parseo.clienteExistente ? ' (ya existe)' : parseo.telefono ? ' (se creará)' : ''}</span>
+                </div>
+                <div className={styles.parseoLine}>
+                  <span className={styles.parseoKey}>Servicio</span>
+                  <span>{parseo.servicio || 'No detectado'}</span>
+                </div>
+                <div className={styles.parseoLine}>
+                  <span className={styles.parseoKey}>Fecha</span>
+                  <span>{parseo.fecha ? new Date(`${parseo.fecha}T00:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'No detectada'}</span>
+                </div>
+                <div className={styles.parseoLine}>
+                  <span className={styles.parseoKey}>Hora</span>
+                  <span>{parseo.hora || 'No detectada'}</span>
+                </div>
+                {parseo.notas && (
+                  <div className={styles.parseoLine}>
+                    <span className={styles.parseoKey}>Notas</span>
+                    <span>{parseo.notas}</span>
+                  </div>
+                )}
+                {parseoAdvertencias.length > 0 && (
+                  <div className={styles.parseoAdvertencias}>
+                    {parseoAdvertencias.map((a, i) => (
+                      <div key={i} className={styles.parseoAdvertencia}><Icono nombre="alert" size={13} /> {a}</div>
+                    ))}
+                  </div>
+                )}
+                {parseo.servicioId && !parseo.hora && parseoSlots.length > 0 && (
+                  <div className={styles.parseoSlots}>
+                    <div className={styles.parseoKey}>Horarios libres: {parseoSlots.join(' · ')}</div>
+                  </div>
+                )}
+                <div className={styles.formActions}>
+                  <Button variant="primary" onClick={agendarParseado} disabled={agendando || !parseo.servicioId}>
+                    {agendando ? 'Agendando...' : 'Agendar turno'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setShowParseo(false)}>Cerrar</Button>
+                </div>
+              </div>
+            )}
+
+            {parseoAgendado && (
+              <div className={styles.parseoOk}>
+                <span className={styles.parseoOkTitulo}><Icono nombre="check" size={15} /> Turno creado</span>
+                {parseoAgendado.cliente?.nombre} · {parseoAgendado.servicio?.nombre} ·{' '}
+                {new Date(parseoAgendado.fecha).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+                <div className={styles.formActions}>
+                  <Button variant="primary" onClick={() => setShowParseo(false)}>Listo</Button>
+                </div>
+              </div>
+            )}
           </div>
         </Modal>
       )}
@@ -1099,7 +1361,28 @@ export default function TurnosPage() {
         </Modal>
       )}
 
-      {msg && <div className={styles.toast}>{msg}</div>}
+      <ConfirmDialog
+        isOpen={!!turnoABorrar}
+        onClose={() => setTurnoABorrar(null)}
+        onConfirm={handleDelete}
+        title="Eliminar turno"
+        nombreEntidad={turnoABorrar?.cliente?.nombre}
+        description="El turno se borra de la agenda y del historial del cliente. No se puede deshacer."
+        confirmLabel="Eliminar"
+        variant="danger"
+        loading={borrando}
+      />
+
+      <ConfirmDialog
+        isOpen={!!bloqueoABorrar}
+        onClose={() => setBloqueoABorrar(null)}
+        onConfirm={handleDeleteBloqueo}
+        title="Eliminar bloqueo"
+        description="El horario vuelve a quedar disponible para agendar."
+        confirmLabel="Eliminar"
+        variant="danger"
+        loading={borrando}
+      />
 
       {cobroTurno && (
         <Modal title={`Cobrar a ${cobroTurno.cliente?.nombre}`} onClose={() => setCobroTurno(null)}>
@@ -1161,23 +1444,27 @@ function EsperaPanel({ clientes, espera, onAdd, onRemove }) {
           labelKey="nombre"
           secondary="telefono"
           placeholder="Seleccionar cliente..."
-          searchPlaceholder="🔍 Buscar..."
+          searchPlaceholder="Buscar cliente..."
           onSelect={(v) => setClienteId(v)}
         />
         {clienteId && (
-          <p className={styles.clienteElegido}>✓ {clientes.find((c) => c.id === Number(clienteId))?.nombre}</p>
+          <p className={styles.clienteElegido}><Icono nombre="check" size={14} /> {clientes.find((c) => c.id === Number(clienteId))?.nombre}</p>
         )}
         <Input label="Nota (opcional)" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ej: prefiere sábado a la tarde" />
         <div className={styles.formActions}>
           <Button onClick={() => { if (clienteId) { onAdd({ clienteId, texto }); setClienteId(''); setTexto(''); } }}>
-            + Agregar a espera
+            <Icono nombre="plus" size={16} /> Agregar a la espera
           </Button>
         </div>
       </div>
 
       <div className={styles.esperaList}>
         {espera.length === 0 ? (
-          <div className={styles.empty} style={{ padding: '1.5rem 0' }}>No hay clientes en lista de espera.</div>
+          <EmptyState
+            icono="clock"
+            titulo="Nadie en la lista de espera"
+            detalle="Sumá clientes que quieren un turno y avisales cuando se libere un horario."
+          />
         ) : (
           espera.map((e) => (
             <div key={e.id} className={styles.esperaItem}>
@@ -1187,9 +1474,9 @@ function EsperaPanel({ clientes, espera, onAdd, onRemove }) {
                 {e.texto && <div className={styles.esperaTexto}>{e.texto}</div>}
               </div>
               {e.cliente?.telefono && (
-                <a className={styles.waLink} href={`https://wa.me/${e.cliente.telefono.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer"><Icono nombre="whatsapp" size={16} /></a>
+                <a className={styles.waLink} href={`https://wa.me/${e.cliente.telefono.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer" aria-label={`Escribir a ${e.cliente.nombre} por WhatsApp`}><Icono nombre="whatsapp" size={16} /></a>
               )}
-              <Button variant="ghostRed" size="iconSm" onClick={() => onRemove(e.id)}><Icono nombre="trash" size={16} /></Button>
+              <Button variant="ghostRed" size="iconSm" onClick={() => onRemove(e.id)} title="Quitar de la lista de espera" aria-label={`Quitar a ${e.cliente?.nombre || 'este cliente'} de la lista de espera`}><Icono nombre="trash" size={16} /></Button>
             </div>
           ))
         )}

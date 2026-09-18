@@ -11,7 +11,10 @@ export const metadata = {
   description: 'Elegí un negocio y reservá tu turno online en menos de un minuto.',
 };
 
-export default async function ReservarHubPage() {
+export default async function ReservarHubPage({ searchParams: searchParamsPromise }) {
+  const searchParams = searchParamsPromise ? await searchParamsPromise : {};
+  const rubroInicial = searchParams.rubro || '';
+
   const negocios = await prisma.negocio.findMany({
     where: { publico: true },
     orderBy: { nombre: 'asc' },
@@ -50,7 +53,7 @@ export default async function ReservarHubPage() {
           </p>
         </div>
       ) : (
-        <NegociosHub negocios={hubNegocios} />
+        <NegociosHub negocios={hubNegocios} rubroInicial={rubroInicial} />
       )}
     </div>
   );

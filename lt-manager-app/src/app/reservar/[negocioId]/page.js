@@ -57,6 +57,14 @@ export default function ReservarNegocioPage() {
 
   useEffect(() => {
     let activo = true;
+    const servicioPedido = (() => {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        return p.get('servicio');
+      } catch {
+        return null;
+      }
+    })();
     fetch(`/api/publico/${negocioId}/datos`)
       .then((r) => r.json())
       .then((d) => {
@@ -66,7 +74,10 @@ export default function ReservarNegocioPage() {
           return;
         }
         setDatos(d);
-        if (d.servicios?.length) setServicioId(d.servicios[0].id);
+        if (d.servicios?.length) {
+          const pedido = d.servicios.find((s) => String(s.id) === String(servicioPedido));
+          setServicioId(pedido ? pedido.id : d.servicios[0].id);
+        }
       })
       .catch(() => activo && setErrorCarga('Error de conexión'));
     return () => {

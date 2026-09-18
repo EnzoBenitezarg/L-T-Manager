@@ -16,7 +16,7 @@
 
 .alerta {
   background: var(--c-yellow-dim);
-  color: var(--c-yellow);
+  color: var(--c-yellow-ink);
   border: 1px solid var(--c-yellow);
   border-radius: var(--r-md);
   padding: 0.75rem 1rem;

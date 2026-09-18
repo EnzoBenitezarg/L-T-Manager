@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 async function deudaConDetalle(negocioId, id) {
   return prisma.deuda.findFirst({
@@ -15,8 +15,9 @@ async function deudaConDetalle(negocioId, id) {
 
 // POST /api/deudas/[id] — registrar abono
 export async function POST(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const { id } = await params;
     const deuda = await deudaConDetalle(negocio.id, Number(id));
@@ -64,8 +65,9 @@ export async function POST(request, { params }) {
 // PATCH /api/deudas/[id] — pagar todo / cancelar deuda
 // body: { accion: 'PAGAR' | 'CANCELAR' }
 export async function PATCH(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const { id } = await params;
     const body = await request.json();

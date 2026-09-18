@@ -1,0 +1,135 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-width: 1040px;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-decoration: none;
+}
+
+.volver:hover {
+  color: var(--c-accent-ink);
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.busqueda {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.filtro {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-full);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+}
+
+.filtro:hover {
+  color: var(--c-text);
+  border-color: var(--c-accent);
+}
+
+.filtroActivo {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--sp-3);
+}
+
+.ingresosVacio {
+  margin: 0;
+  color: var(--c-text-3);
+  font-size: 0.88rem;
+}
+
+.bloque {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+  margin: var(--sp-2) 0 0;
+}
+
+.ingresos {
+  padding: var(--sp-5);
+}
+
+.ingresosLista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.ingresoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: 0.82rem;
+}
+
+.ingresoNombre {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ingresoFecha {
+  flex-shrink: 0;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.aviso {
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: flex-start;
+}
+
+.avisoTexto {
+  font-size: 0.9rem;
+  color: var(--c-text-2);
+}
+
+.link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-accent-ink);
+  text-decoration: none;
+}

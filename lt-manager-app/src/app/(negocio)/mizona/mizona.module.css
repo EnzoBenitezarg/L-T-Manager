@@ -88,7 +88,7 @@
 .confirmado {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--c-green);
+  color: var(--c-green-ink);
 }
 
 .empty {

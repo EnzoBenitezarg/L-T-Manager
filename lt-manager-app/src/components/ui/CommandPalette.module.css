@@ -1,0 +1,349 @@
+/* CommandPalette.module.css — LT Manager
+   Paleta de comandos: liviana a propósito.
+   - Sin backdrop-filter: el blur de pantalla completa es el efecto más caro
+     en un celular de gama baja (repinta todo el viewport en cada tecla).
+   - Animación solo de opacidad, corta: no se mueve ni se re-rasteriza el panel.
+   - `contain` + `overscroll-behavior` para que el scroll y los repintes queden
+     adentro del panel.
+   - Hover/selección cambian solo background-color y un inset box-shadow (paint,
+     sin reflow). */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--sp-12) var(--sp-4) var(--sp-4);
+  background: var(--c-overlay);
+  animation: aparecer var(--t-fast) var(--ease);
+}
+
+@keyframes aparecer {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(72vh, 640px);
+  max-height: min(72dvh, 640px);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+  /* layout (no paint): aísla los repintes sin recortar la sombra del panel */
+  contain: layout;
+}
+
+/* ─── Campo de búsqueda ───────────────────────────────── */
+
+.campo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--c-border);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+/* Indicador de foco del campo: la línea se enciende en acento.
+   El input de adentro no dibuja su propio outline, este lo reemplaza. */
+.campo:focus-within {
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
+
+.campo:focus-within .campoIcono {
+  color: var(--c-accent);
+}
+
+.campoIcono {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--c-text-3);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--c-text);
+}
+
+.input::placeholder {
+  color: var(--c-text-3);
+}
+
+.kbd {
+  flex-shrink: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.cerrar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.cerrar:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+.cerrar:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+/* ─── Lista de resultados ─────────────────────────────── */
+
+.lista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.grupo + .grupo {
+  margin-top: var(--sp-2);
+}
+
+.encabezado {
+  position: sticky;
+  top: calc(-1 * var(--sp-2));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) var(--sp-1);
+  background: var(--c-surface);
+  color: var(--c-text-3);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.conteo {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.itemActivo {
+  background: var(--c-surface-hover);
+  box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+.itemIcono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.itemActivo .itemIcono {
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+}
+
+.itemTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemTitulo {
+  color: var(--c-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemSub {
+  color: var(--c-text-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemMeta {
+  flex-shrink: 0;
+  color: var(--c-text-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Estados vacío / cargando ────────────────────────── */
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+}
+
+.estadoIcono {
+  color: var(--c-text-3);
+}
+
+.estadoTitulo {
+  color: var(--c-text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.estadoTexto {
+  max-width: 34ch;
+  color: var(--c-text-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ─── Pie con atajos ──────────────────────────────────── */
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-size: 0.75rem;
+}
+
+.atajo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ─── Mobile: ocupa el ancho y abre desde arriba ──────── */
+
+@media (max-width: 768px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modal {
+    max-width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border: 0;
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+  }
+
+  .campo {
+    padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) var(--sp-3);
+    gap: var(--sp-3);
+  }
+
+  .kbd {
+    display: none;
+  }
+
+  .cerrar {
+    display: flex;
+  }
+
+  .lista {
+    padding: var(--sp-2) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  }
+
+  .encabezado {
+    top: calc(-1 * var(--sp-2));
+    padding-inline: var(--sp-2);
+  }
+
+  .item {
+    min-height: 52px;
+    padding: var(--sp-3);
+  }
+
+  .itemTitulo {
+    font-size: 0.9375rem;
+  }
+
+  .itemSub {
+    font-size: 0.8125rem;
+  }
+
+  .pie {
+    display: none;
+  }
+}

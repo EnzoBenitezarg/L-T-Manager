@@ -1,4 +1,5 @@
 .card {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -8,6 +9,7 @@
   border-radius: var(--r-lg);
   box-shadow: var(--sh-xs);
   min-width: 0;
+  height: 100%;
 }
 
 .icono {
@@ -19,13 +21,14 @@
   height: 40px;
   border-radius: var(--r-md);
   background: var(--c-accent-dim);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .info {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 
 .label {
@@ -38,12 +41,39 @@
 
 .valor {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: clamp(0.95rem, 8cqi, 1.25rem);
   font-weight: 700;
-  color: var(--c-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--c-text);
+}
+
+/* Card angosta (KPIs en 2 columnas): el número manda, ícono y tendencia arriba */
+@container (max-width: 220px) {
+  .card {
+    flex-flow: row wrap;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .icono {
+    order: 1;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+  }
+
+  .info {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .tendencia {
+    order: 2;
+    margin-left: auto;
+  }
 }
 
 .tendencia {
@@ -56,13 +86,9 @@
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.up { background: var(--c-green-dim); color: #1d6b4a; }
-.down { background: var(--c-red-dim); color: var(--c-red); }
+.up { background: var(--c-green-dim); color: var(--c-green-ink); }
+.down { background: var(--c-red-dim); color: var(--c-red-ink); }
 .flat { background: var(--c-surface-3); color: var(--c-text-2); }
-
-@media (max-width: 480px) {
-  .card { padding: var(--sp-3) var(--sp-4); }
-  .valor { font-size: 1.1rem; }
-}

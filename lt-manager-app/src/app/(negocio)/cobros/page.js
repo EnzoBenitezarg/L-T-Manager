@@ -1,65 +1,148 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
 import Icono from '@/components/ui/Icono';
+import Skeleton from '@/components/ui/Skeleton';
+import EmptyState from '@/components/ui/EmptyState';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import MenuAcciones from '@/components/ui/MenuAcciones';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import { toast } from '@/lib/toast';
+import { parseConfig } from '@/lib/negocioConfig';
+import {
+  calcularDescuentoPorPuntos,
+  calcularPuntosGanados,
+  calcularPuntosMaximosCanjeables,
+} from '@/lib/puntos';
 import styles from './cobros.module.css';
+import { formatearMonto as money, METODO_NOMBRE as METODO_LABEL } from '@/lib/formato';
+import { diaLegible, horaCorta as hora } from '@/lib/fecha';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 const METODOS_ABONO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MERCADO_PAGO'];
-const MODO_ICONO = { EFECTIVO: 'cash', TARJETA: 'card', TRANSFERENCIA: 'bank', MERCADO_PAGO: 'bank' };
+const METODO_ICONO = { EFECTIVO: 'cash', TARJETA: 'card', TRANSFERENCIA: 'bank', MERCADO_PAGO: 'bank' };
 
-function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
-  const [form, setForm] = useState({ turnoId: '', monto: '', metodo: 'EFECTIVO', propina: '', descuento: '' });
+function saldoTurno(turno) {
+  return Math.max(0, (turno?.servicio?.precio || 0) - (turno?.senia || 0));
+}
+
+function FilasEsqueleto({ filas = 4 }) {
+  return (
+    <ul className={styles.lista} aria-hidden="true">
+      {Array.from({ length: filas }).map((_, i) => (
+        <li key={i} className={`${styles.fila} ${styles.filaEsqueleto}`}>
+          <div className={styles.filaTexto}>
+            <Skeleton width="180px" height="16px" />
+            <div style={{ marginTop: 'var(--sp-2)' }}>
+              <Skeleton width="120px" height="13px" />
+            </div>
+          </div>
+          <Skeleton width="80px" height="20px" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CobroForm({ turnosPendientes, config, onSave, loading }) {
+  const [form, setForm] = useState({
+    turnoId: '',
+    monto: '',
+    metodo: 'EFECTIVO',
+    propina: '',
+    descuento: '',
+    puntosCanje: '',
+  });
   const [selectedTurno, setSelectedTurno] = useState(null);
 
-  const handleTurnoChange = (tId) => {
-    const turno = turnosPendientes.find((x) => x.id === Number(tId));
+  const handleTurnoChange = (turnoId) => {
+    const turno = turnosPendientes.find((x) => x.id === Number(turnoId));
     setSelectedTurno(turno);
-    setForm({
-      ...form,
-      turnoId: tId,
-      monto: turno ? String(Math.max(0, (turno.servicio?.precio || 0) - (turno.senia || 0))) : '',
-    });
+    setForm((prev) => ({
+      ...prev,
+      turnoId,
+      monto: turno ? String(saldoTurno(turno)) : '',
+      puntosCanje: '',
+    }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave(form);
-  };
+  const fidelizacionActiva = Boolean(config?.fidelizacionActiva) && Boolean(selectedTurno?.cliente);
+  const clientePuntos = Number(selectedTurno?.cliente?.puntos) || 0;
+  const montoNum = Number(form.monto) || 0;
+  const maxCanje = fidelizacionActiva
+    ? calcularPuntosMaximosCanjeables(montoNum, clientePuntos, config)
+    : 0;
+  const canjeNum = Math.min(Math.max(0, Math.floor(Number(form.puntosCanje) || 0)), maxCanje);
+  const descuentoCanje = canjeNum > 0 ? calcularDescuentoPorPuntos(canjeNum, config) : 0;
+  const puntosGanados = fidelizacionActiva
+    ? calcularPuntosGanados(Math.max(0, montoNum - descuentoCanje), config)
+    : 0;
+
+  if (turnosPendientes.length === 0) {
+    return (
+      <div className={styles.form}>
+        <EmptyState
+          icono="check"
+          titulo="No hay turnos sin cobrar"
+          detalle="Todos los turnos pendientes ya tienen su cobro registrado."
+        />
+        <div className={styles.formActions}>
+          <Button variant="secondary" type="button" onClick={() => onSave(null)}>
+            Cerrar
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ ...form, puntosCanje: canjeNum });
+      }}
+      className={styles.form}
+    >
       <div className={styles.formGroup}>
         <label className={styles.label}>Turno pendiente *</label>
         <SelectBusqueda
           options={turnosPendientes.map((t) => ({
             id: t.id,
-            nombre: `${t.cliente?.nombre} (${t.servicio?.nombre})`,
-            telefono: new Date(t.fecha).toLocaleDateString('es-AR'),
+            nombre: t.cliente?.nombre,
+            detalle: `${t.servicio?.nombre} · ${diaLegible(t.fecha)} ${hora(t.fecha)}`,
           }))}
           valueKey="id"
           labelKey="nombre"
-          secondary="telefono"
-          placeholder="Seleccionar turno sin cobrar..."
-          searchPlaceholder="🔍 Buscar por cliente o servicio..."
+          secondary="detalle"
+          placeholder="Elegir turno sin cobrar..."
+          searchPlaceholder="Buscar por cliente o servicio..."
           onSelect={(v) => handleTurnoChange(v)}
         />
       </div>
 
       {selectedTurno && (
         <>
+          <div className={styles.saldoCaja}>
+            <span className={styles.saldoCajaLabel}>Saldo del turno</span>
+            <span className={styles.saldoCajaValor}>{money(saldoTurno(selectedTurno))}</span>
+            {selectedTurno.senia > 0 && (
+              <span className={styles.saldoCajaNota}>
+                Precio {money(selectedTurno.servicio?.precio)} · seña {money(selectedTurno.senia)}
+              </span>
+            )}
+          </div>
+
           <div className={styles.row}>
             <Input
               label="Monto a cobrar ($) *"
               name="monto"
               type="number"
+              inputMode="decimal"
               min="0"
               step="0.01"
               value={form.monto}
@@ -70,6 +153,7 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
               label="Descuento ($)"
               name="descuento"
               type="number"
+              inputMode="decimal"
               min="0"
               step="0.01"
               value={form.descuento || ''}
@@ -77,20 +161,70 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
               placeholder="Precio amigo"
             />
           </div>
+
+          {fidelizacionActiva && (
+            <div className={styles.puntosBox}>
+              <div className={styles.puntosBoxHead}>
+                <span className={styles.puntosBoxTitulo}>
+                  Puntos de {selectedTurno.cliente?.nombre}
+                </span>
+                <span className={styles.puntosBoxSaldo}>{clientePuntos} pts</span>
+              </div>
+              <div className={styles.puntosBoxRow}>
+                <Input
+                  label="Canjear puntos"
+                  name="puntosCanje"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max={maxCanje}
+                  value={form.puntosCanje || ''}
+                  onChange={(e) => setForm({ ...form, puntosCanje: e.target.value })}
+                  placeholder="0"
+                />
+                <button
+                  type="button"
+                  className={styles.puntosMaxBtn}
+                  onClick={() => setForm({ ...form, puntosCanje: String(maxCanje) })}
+                  disabled={maxCanje <= 0}
+                >
+                  Usar máximo
+                </button>
+              </div>
+              <div className={styles.puntosBoxFoot}>
+                {descuentoCanje > 0
+                  ? `Descuento por canje: ${money(descuentoCanje)}`
+                  : maxCanje > 0
+                    ? `Hasta ${maxCanje} pts canjeables (${money(calcularDescuentoPorPuntos(maxCanje, config))})`
+                    : 'Sin puntos canjeables para este monto'}
+                {puntosGanados > 0 && <> · Va a sumar {puntosGanados} pts</>}
+              </div>
+            </div>
+          )}
+
           <Input
             label="Propina ($)"
             name="propina"
             type="number"
+            inputMode="decimal"
             min="0"
             step="0.01"
             value={form.propina || ''}
             onChange={(e) => setForm({ ...form, propina: e.target.value })}
           />
+
           <div className={styles.formGroup}>
             <label className={styles.label} htmlFor="metodo">Método de pago *</label>
-            <select id="metodo" name="metodo" value={form.metodo} onChange={(e) => setForm({ ...form, metodo: e.target.value })} required className={styles.select}>
+            <select
+              id="metodo"
+              name="metodo"
+              value={form.metodo}
+              onChange={(e) => setForm({ ...form, metodo: e.target.value })}
+              required
+              className={styles.select}
+            >
               {METODOS.map((m) => (
-                <option key={m} value={m}>{m}</option>
+                <option key={m} value={m}>{METODO_LABEL[m]}</option>
               ))}
             </select>
           </div>
@@ -98,20 +232,22 @@ function CobroForm({ turnosPendientes, onSave, onCancel, loading }) {
       )}
 
       <div className={styles.formActions}>
-        <Button variant="secondary" onClick={handleNoCobrar} type="button" disabled={!selectedTurno}>Marcar como debe</Button>
-        <Button type="submit" disabled={loading || !form.turnoId}>{loading ? 'Registrando...' : 'Registrar cobro'}</Button>
+        <Button variant="secondary" type="button" onClick={() => onSave(null)}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={loading || !form.turnoId}>
+          {loading ? 'Registrando...' : 'Registrar cobro'}
+        </Button>
       </div>
     </form>
   );
-
-  function handleNoCobrar() {
-    onSave({ ...form, noCobrar: true });
-  }
 }
 
 function AbonoForm({ deuda, onSave, onCancel, loading }) {
   const [monto, setMonto] = useState('');
   const [metodo, setMetodo] = useState('EFECTIVO');
+
+  const saldo = Number(deuda.saldo) || 0;
 
   return (
     <form
@@ -121,36 +257,54 @@ function AbonoForm({ deuda, onSave, onCancel, loading }) {
       }}
       className={styles.form}
     >
-      <div className={styles.formGroup}>
-        <label className={styles.label}>Cliente</label>
-        <div className={styles.desc}>{deuda.cliente?.nombre} — {deuda.turno?.servicio?.nombre || deuda.concepto}</div>
-        <div className={styles.meta}>
-          Saldo: ${Number(deuda.saldo).toLocaleString('es-AR')} de ${Number(deuda.total).toLocaleString('es-AR')}
-        </div>
+      <div className={styles.saldoCaja}>
+        <span className={styles.saldoCajaLabel}>{deuda.cliente?.nombre}</span>
+        <span className={styles.saldoCajaValor}>{money(saldo)}</span>
+        <span className={styles.saldoCajaNota}>
+          {deuda.turno?.servicio?.nombre || deuda.concepto} · debe {money(deuda.total)} en total
+        </span>
       </div>
+
       <div className={styles.formGroup}>
         <Input
           label="Monto a abonar ($) *"
           name="monto"
           type="number"
+          inputMode="decimal"
           min="0.01"
           step="0.01"
-          max={deuda.saldo}
+          max={saldo}
           value={monto}
           onChange={(e) => setMonto(e.target.value)}
-          placeholder={String(deuda.saldo)}
+          placeholder={String(saldo)}
           required
           autoFocus
         />
+        <div className={styles.rapido}>
+          <button type="button" className={styles.chipAccion} onClick={() => setMonto(String(Math.round(saldo / 2)))}>
+            Mitad
+          </button>
+          <button type="button" className={styles.chipAccion} onClick={() => setMonto(String(saldo))}>
+            Saldo completo
+          </button>
+        </div>
       </div>
+
       <div className={styles.formGroup}>
         <label className={styles.label} htmlFor="metodoAbono">Método *</label>
-        <select id="metodoAbono" name="metodoAbono" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={styles.select}>
+        <select
+          id="metodoAbono"
+          name="metodoAbono"
+          value={metodo}
+          onChange={(e) => setMetodo(e.target.value)}
+          className={styles.select}
+        >
           {METODOS_ABONO.map((m) => (
-            <option key={m} value={m}>{m}</option>
+            <option key={m} value={m}>{METODO_LABEL[m]}</option>
           ))}
         </select>
       </div>
+
       <div className={styles.formActions}>
         <Button variant="secondary" type="button" onClick={onCancel}>Cancelar</Button>
         <Button type="submit" disabled={loading || !monto || Number(monto) <= 0}>
@@ -179,8 +333,8 @@ function NuevaDeudaForm({ clientes, onSave, onCancel, loading }) {
           valueKey="id"
           labelKey="nombre"
           secondary="telefono"
-          placeholder="Seleccionar cliente..."
-          searchPlaceholder="🔍 Buscar cliente..."
+          placeholder="Elegir cliente..."
+          searchPlaceholder="Buscar cliente..."
           onSelect={(v) => setForm({ ...form, clienteId: v })}
         />
       </div>
@@ -190,7 +344,7 @@ function NuevaDeudaForm({ clientes, onSave, onCancel, loading }) {
           name="concepto"
           value={form.concepto}
           onChange={(e) => setForm({ ...form, concepto: e.target.value })}
-          placeholder="Ej: Venta fiada, servicio, etc."
+          placeholder="Ej: venta fiada, arreglo, etc."
           required
         />
       </div>
@@ -199,6 +353,7 @@ function NuevaDeudaForm({ clientes, onSave, onCancel, loading }) {
           label="Total ($) *"
           name="total"
           type="number"
+          inputMode="decimal"
           min="0.01"
           step="0.01"
           value={form.total}
@@ -220,82 +375,169 @@ export default function CobrosPage() {
   const [pagos, setPagos] = useState([]);
   const [turnosPendientes, setTurnosPendientes] = useState([]);
   const [deudores, setDeudores] = useState([]);
-  const [tab, setTab] = useState('cobros');
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const [cobrandoId, setCobrandoId] = useState(null);
-  const [mensaje, setMensaje] = useState('');
-  const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
   const [deudas, setDeudas] = useState([]);
   const [totalPendiente, setTotalPendiente] = useState(0);
   const [clientes, setClientes] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [tab, setTab] = useState('porCobrar');
+  const [tabInicial, setTabInicial] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [cobrandoId, setCobrandoId] = useState(null);
+  const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
+  const [showModal, setShowModal] = useState(false);
   const [showAbonar, setShowAbonar] = useState(false);
   const [abonarDeuda, setAbonarDeuda] = useState(null);
   const [showNuevaDeuda, setShowNuevaDeuda] = useState(false);
+  const [confirmDeuda, setConfirmDeuda] = useState(null);
 
   const fetchPagos = useCallback(async () => {
     const res = await fetch('/api/cobros');
-    setPagos(await res.json());
-    setLoading(false);
+    const data = await res.json().catch(() => []);
+    setPagos(Array.isArray(data) ? data : []);
   }, []);
 
   const fetchTurnos = useCallback(async () => {
     const res = await fetch('/api/turnos');
-    const all = await res.json();
-    setTurnosPendientes(all.filter((t) => !t.pago && t.estado === 'PENDIENTE'));
-    setDeudores(all.filter((t) => t.estado === 'FALTA_PAGAR'));
+    const all = await res.json().catch(() => []);
+    const lista = Array.isArray(all) ? all : [];
+    setTurnosPendientes(lista.filter((t) => !t.pago && t.estado === 'PENDIENTE'));
+    setDeudores(lista.filter((t) => t.estado === 'FALTA_PAGAR'));
   }, []);
 
   const fetchDeudas = useCallback(async () => {
     const res = await fetch('/api/deudas');
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     setDeudas(Array.isArray(data.deudas) ? data.deudas : []);
     setTotalPendiente(Number(data.totalPendiente) || 0);
   }, []);
 
   const fetchClientes = useCallback(async () => {
     const res = await fetch('/api/clientes');
-    setClientes(await res.json());
+    const data = await res.json().catch(() => []);
+    setClientes(Array.isArray(data) ? data : []);
   }, []);
 
+  const fetchConfig = useCallback(async () => {
+    const res = await fetch('/api/negocios/activo');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) setConfig(parseConfig(data.negocio?.config));
+  }, []);
+
+  const recargar = useCallback(async () => {
+    await Promise.all([fetchPagos(), fetchTurnos(), fetchDeudas()]);
+  }, [fetchPagos, fetchTurnos, fetchDeudas]);
+
   useEffect(() => {
-    fetchPagos();
-    fetchTurnos();
-    fetchDeudas();
+    (async () => {
+      await recargar();
+      setLoading(false);
+    })();
     fetchClientes();
-  }, [fetchPagos, fetchTurnos, fetchDeudas, fetchClientes]);
+    fetchConfig();
+  }, [recargar, fetchClientes, fetchConfig]);
+
+  const pendientes = useMemo(
+    () => [...turnosPendientes].sort((a, b) => new Date(a.fecha) - new Date(b.fecha)),
+    [turnosPendientes]
+  );
+
+  const deudasAbiertas = useMemo(() => deudas.filter((d) => d.estado === 'ABIERTA'), [deudas]);
+
+  const turnosSinCuenta = useMemo(
+    () =>
+      deudores.filter(
+        (t) => !deudas.some((d) => Number(d.turnoId) === t.id && d.estado === 'ABIERTA')
+      ),
+    [deudores, deudas]
+  );
+
+  const porCobrarTotal = useMemo(
+    () => pendientes.reduce((acc, t) => acc + saldoTurno(t), 0),
+    [pendientes]
+  );
+
+  const totalDeben = useMemo(
+    () =>
+      totalPendiente +
+      turnosSinCuenta.reduce((acc, t) => acc + (t.servicio?.precio || 0), 0),
+    [totalPendiente, turnosSinCuenta]
+  );
+
+  const pagosHoy = useMemo(
+    () => pagos.filter((p) => new Date(p.fecha).toDateString() === new Date().toDateString()),
+    [pagos]
+  );
+  const cobradoHoy = pagosHoy.reduce((acc, p) => acc + Number(p.monto || 0), 0);
+  const propinasHoy = pagosHoy.reduce((acc, p) => acc + Number(p.propina || 0), 0);
+  const totalCobrado = pagos.reduce((acc, p) => acc + Number(p.monto || 0), 0);
+
+  useEffect(() => {
+    if (loading || tabInicial) return;
+    if (pendientes.length === 0 && deudasAbiertas.length > 0) setTab('deben');
+    setTabInicial(true);
+  }, [loading, tabInicial, pendientes.length, deudasAbiertas.length]);
+
+  const avisoTarjeta = (data) => {
+    const completa = data?.sellos?.find((s) => s.completada);
+    if (completa) {
+      toast.success(`Tarjeta completa: ${completa.nombre} → ${completa.recompensa}`, { duration: 6000 });
+    }
+  };
 
   const handleSave = async (form) => {
+    if (!form) {
+      setShowModal(false);
+      return;
+    }
     setSaving(true);
-    if (form.noCobrar) {
-      await fetch('/api/cobros', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ turnoId: form.turnoId, accion: 'FALTA_PAGAR' }),
-      });
-    } else {
-      await fetch('/api/cobros', {
+    try {
+      const res = await fetch('/api/cobros', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudo registrar el cobro');
+      await recargar();
+      setShowModal(false);
+      toast.success(`Cobro registrado: ${money(form.monto)}`);
+      avisoTarjeta(data);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
-    await fetchPagos();
-    await fetchTurnos();
-    await fetchDeudas();
-    setSaving(false);
-    setShowModal(false);
   };
 
-  const handleDeuda = async (turnoId, accion) => {
-    await fetch('/api/cobros', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ turnoId, accion }),
-    });
-    await fetchTurnos();
-    await fetchDeudas();
+  const marcarDebe = async (t) => {
+    try {
+      const res = await fetch('/api/cobros', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnoId: t.id, accion: 'FALTA_PAGAR' }),
+      });
+      if (!res.ok) throw new Error('No se pudo marcar la deuda');
+      await recargar();
+      toast.info(`${t.cliente?.nombre} quedó anotado en Te deben.`);
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
+  const volverAPorCobrar = async (t) => {
+    try {
+      const res = await fetch('/api/cobros', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnoId: t.id, accion: 'CANCELAR_DEUDA' }),
+      });
+      if (!res.ok) throw new Error('No se pudo actualizar el turno');
+      await recargar();
+      toast.info(`El turno de ${t.cliente?.nombre} volvió a Por cobrar.`);
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
 
   const abonar = async (deudaId, monto, metodo) => {
@@ -306,31 +548,36 @@ export default function CobrosPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ monto, metodo }),
       });
-      if (!res.ok) throw new Error('error');
-      showMensaje('✅ Abono registrado');
+      if (!res.ok) throw new Error('No se pudo registrar el abono');
       await fetchDeudas();
       setShowAbonar(false);
       setAbonarDeuda(null);
-    } catch {
-      showMensaje('❌ No se pudo registrar el abono');
+      toast.success(`Abono registrado: ${money(monto)}`);
+    } catch (error) {
+      toast.error(error.message);
     } finally {
       setSaving(false);
     }
   };
 
-  const cobrarDeuda = async (d) => {
-    if (!confirm(`¿Cobrar la deuda completa de ${d.cliente?.nombre}?`)) return;
+  const cobrarDeuda = async () => {
+    const d = confirmDeuda;
+    if (!d) return;
+    setSaving(true);
     try {
       const res = await fetch(`/api/deudas/${d.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accion: 'PAGAR' }),
       });
-      if (!res.ok) throw new Error('error');
-      showMensaje('✅ Deuda cobrada completa');
+      if (!res.ok) throw new Error('No se pudo cobrar la deuda');
       await fetchDeudas();
-    } catch {
-      showMensaje('❌ No se pudo cobrar la deuda');
+      setConfirmDeuda(null);
+      toast.success(`Cobrado: ${money(d.saldo)} de ${d.cliente?.nombre}`);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -342,230 +589,370 @@ export default function CobrosPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clienteId, concepto, total }),
       });
-      if (!res.ok) throw new Error('error');
-      showMensaje('✅ Deuda creada');
+      if (!res.ok) throw new Error('No se pudo crear la deuda');
       setShowNuevaDeuda(false);
       await fetchDeudas();
-    } catch {
-      showMensaje('❌ No se pudo crear la deuda');
+      toast.success('Deuda anotada.');
+    } catch (error) {
+      toast.error(error.message);
     } finally {
       setSaving(false);
     }
   };
 
-  const showMensaje = (texto) => {
-    setMensaje(texto);
-    setTimeout(() => setMensaje(''), 2500);
-  };
-
-  // Cobro rápido: 1 click, monto = precio - seña, método seleccionado
   const cobrarExpress = async (t, metodo = expressMetodo) => {
     setCobrandoId(t.id);
+    const saldo = saldoTurno(t);
     try {
-      const saldo = Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0));
       const res = await fetch('/api/cobros', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ turnoId: t.id, monto: saldo, metodo, propina: 0, descuento: 0 }),
       });
-      if (!res.ok) throw new Error('error');
-      showMensaje(<><Icono nombre={MODO_ICONO[metodo] || 'cash'} size={15} /> Cobrado ${saldo.toLocaleString('es-AR')} — {t.cliente?.nombre} ({metodo})</>);
-      await fetchPagos();
-      await fetchTurnos();
-    } catch {
-      showMensaje('❌ No se pudo cobrar');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudo cobrar');
+      await recargar();
+      toast.success(`Cobrado ${money(saldo)} de ${t.cliente?.nombre} (${METODO_LABEL[metodo]}).`);
+      avisoTarjeta(data);
+    } catch (error) {
+      toast.error(error.message);
     } finally {
       setCobrandoId(null);
     }
   };
 
-  const totalServicios = pagos.reduce((acc, p) => acc + Number(p.monto), 0);
-  const totalPropinas = pagos.reduce((acc, p) => acc + Number(p.propina || 0), 0);
-  const totalDescuentos = pagos.reduce((acc, p) => acc + Number(p.descuento || 0), 0);
-  const deudasAbiertas = deudas.filter((d) => d.estado === 'ABIERTA');
+  const generarLinkPago = async (t, destino = 'abrir') => {
+    setCobrandoId(t.id);
+    try {
+      const res = await fetch('/api/cobros/mp-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnoId: t.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.motivo === 'SIN_CONFIGURAR'
+            ? 'MercadoPago todavía no está configurado.'
+            : 'No se pudo generar el link de pago'
+        );
+      }
+      if (destino === 'whatsapp' && t.cliente?.telefono) {
+        const texto = data.mensajeWhatsApp || data.init_point;
+        window.open(`https://wa.me/${t.cliente.telefono.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`, '_blank');
+      } else {
+        window.open(data.init_point, '_blank');
+      }
+    } catch (error) {
+      toast.info(error.message, { duration: 5000 });
+    } finally {
+      setCobrandoId(null);
+    }
+  };
+
+  const accionesTurno = (t) => [
+    { id: 'link', label: 'Abrir link de pago', icono: 'link', onClick: () => generarLinkPago(t, 'abrir') },
+    {
+      id: 'wa',
+      label: 'Link por WhatsApp',
+      icono: 'whatsapp',
+      oculto: !t.cliente?.telefono,
+      onClick: () => generarLinkPago(t, 'whatsapp'),
+    },
+    { id: 'debe', label: 'Marcar que debe', icono: 'fileText', onClick: () => marcarDebe(t) },
+  ];
+
+  const segmentos = [
+    { id: 'porCobrar', label: 'Por cobrar', count: pendientes.length },
+    { id: 'deben', label: 'Te deben', count: deudasAbiertas.length + turnosSinCuenta.length },
+    { id: 'cobrados', label: 'Cobrados', count: pagos.length },
+  ];
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Cobros"
-        subtitle="Registrá cobros de turnos y seguí a los clientes que quedaron debiendo."
-        action={<Button onClick={() => setShowModal(true)}>+ Registrar Cobro</Button>}
+        subtitle="Registrá lo que cobrás y seguí lo que quedó pendiente."
+        action={
+          <div className={styles.headerActions}>
+            <Button variant="secondary" onClick={() => setShowNuevaDeuda(true)}>
+              Nueva deuda
+            </Button>
+            <Button onClick={() => setShowModal(true)}>Registrar cobro</Button>
+          </div>
+        }
       />
 
-      <div className={styles.summary}>
-        <div className={styles.sumItem}>
-          <div className={styles.sumValue}>${totalServicios.toLocaleString('es-AR')}</div>
-          <div className={styles.sumLabel}>Servicios</div>
-        </div>
-        <div className={styles.sumItem}>
-          <div className={styles.sumValue}>${totalPropinas.toLocaleString('es-AR')}</div>
-          <div className={styles.sumLabel}>Propinas</div>
-        </div>
-        <div className={styles.sumItem}>
-          <div className={styles.sumValue}>${totalDescuentos.toLocaleString('es-AR')}</div>
-          <div className={styles.sumLabel}>Descuentos</div>
-        </div>
-        <div className={styles.sumItem}>
-          <div className={styles.sumValue}>
-            ${(totalServicios + totalPropinas).toLocaleString('es-AR')}
-          </div>
-          <div className={styles.sumLabel}>Total cobrado</div>
-        </div>
-      </div>
-
-      {mensaje && <div className={styles.toast}>{mensaje}</div>}
-
-      <div className={styles.ccSection}>
-        <div className={styles.ccHeader}>
-          <div>
-            <div className={styles.ccTitle}><Icono nombre="fileText" size={16} /> Deudores / Cuenta corriente</div>
-            <div className={styles.ccSub}>
-              {deudasAbiertas.length} deuda{deudasAbiertas.length === 1 ? '' : 's'} abierta{deudasAbiertas.length === 1 ? '' : 's'} · Total pendiente: ${totalPendiente.toLocaleString('es-AR')}
+      {loading ? (
+        <div className={styles.kpis} aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={styles.kpi}>
+              <Skeleton width="90px" height="13px" />
+              <div style={{ marginTop: 'var(--sp-2)' }}>
+                <Skeleton width="130px" height="26px" />
+              </div>
+              <div style={{ marginTop: 'var(--sp-2)' }}>
+                <Skeleton width="110px" height="12px" />
+              </div>
             </div>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => setShowNuevaDeuda(true)}>+ Nueva deuda</Button>
+          ))}
         </div>
-
-        {deudasAbiertas.length === 0 ? (
-          <div className={styles.empty}>No hay deudas abiertas. ¡Bien! 🎉</div>
-        ) : (
-          <div className={styles.list}>
-            {deudasAbiertas.map((d) => (
-              <Card key={d.id} className={styles.card}>
-                <div className={styles.info}>
-                  <div className={styles.desc}>{d.cliente?.nombre} — {d.turno?.servicio?.nombre || d.concepto}</div>
-                  <div className={styles.meta}>
-                    {new Date(d.creadoEn).toLocaleDateString('es-AR')} · Saldo: ${Number(d.saldo).toLocaleString('es-AR')} de ${Number(d.total).toLocaleString('es-AR')}
-                  </div>
-                  {d.abonos?.length > 0 && (
-                    <div className={styles.chips}>
-                      {d.abonos.map((a) => (
-                        <span key={a.id} className={styles.chip}>
-                          Abono ${Number(a.monto).toLocaleString('es-AR')} · {new Date(a.fecha).toLocaleDateString('es-AR')}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className={styles.deudaBtns}>
-                  <Button variant="secondary" size="sm" onClick={() => { setAbonarDeuda(d); setShowAbonar(true); }}>Abonar</Button>
-                  <Button size="sm" onClick={() => cobrarDeuda(d)}>Cobrar todo</Button>
-                </div>
-              </Card>
-            ))}
+      ) : (
+        <div className={styles.kpis}>
+          <div className={styles.kpi}>
+            <span className={styles.kpiLabel}>Cobrado hoy</span>
+            <span className={`${styles.kpiValor} ${styles.kpiValorOk}`}>{money(cobradoHoy)}</span>
+            <span className={styles.kpiSub}>
+              {pagosHoy.length === 0
+                ? 'Todavía no cobraste nada hoy'
+                : `${pagosHoy.length} cobro${pagosHoy.length === 1 ? '' : 's'}${
+                    propinasHoy > 0 ? ` · ${money(propinasHoy)} de propina` : ''
+                  }`}
+            </span>
           </div>
-        )}
-      </div>
+          <div className={styles.kpi}>
+            <span className={styles.kpiLabel}>Por cobrar</span>
+            <span className={styles.kpiValor}>{money(porCobrarTotal)}</span>
+            <span className={styles.kpiSub}>
+              {pendientes.length === 0
+                ? 'Ningún turno esperando cobro'
+                : `${pendientes.length} turno${pendientes.length === 1 ? '' : 's'} listo${
+                    pendientes.length === 1 ? '' : 's'
+                  } para cobrar`}
+            </span>
+          </div>
+          <div className={styles.kpi}>
+            <span className={styles.kpiLabel}>Te deben</span>
+            <span className={`${styles.kpiValor} ${styles.kpiValorAviso}`}>{money(totalDeben)}</span>
+            <span className={styles.kpiSub}>
+              {deudasAbiertas.length + turnosSinCuenta.length === 0
+                ? 'Libreta al día'
+                : `${deudasAbiertas.length} cuenta${deudasAbiertas.length === 1 ? '' : 's'} en la libreta`}
+            </span>
+          </div>
+        </div>
+      )}
 
-      <div className={styles.tabs}>
-        <button className={`${styles.tab} ${tab === 'cobros' ? styles.tabActive : ''}`} onClick={() => setTab('cobros')}>
-          Cobros
-        </button>
-        <button className={`${styles.tab} ${tab === 'deudores' ? styles.tabActive : ''}`} onClick={() => setTab('deudores')}>
-          Deudores ({deudores.length})
-        </button>
+      <div className={styles.segmentos} role="group" aria-label="Secciones de Cobros">
+        {segmentos.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={tab === s.id}
+            className={`${styles.segmento} ${tab === s.id ? styles.segmentoActivo : ''}`}
+            onClick={() => setTab(s.id)}
+          >
+            {s.label}
+            <span className={styles.segmentoCount}>{s.count}</span>
+          </button>
+        ))}
       </div>
 
       {loading ? (
-        <div className={styles.empty}>Cargando...</div>
-      ) : tab === 'deudores' ? (
-        deudores.length === 0 ? (
-          <div className={styles.empty}>No tenés deudores pendientes. ¡Bien! 🎉</div>
-        ) : (
-          <div className={styles.list}>
-            {deudores.map((t) => (
-              <Card key={t.id} className={styles.card}>
-                <div className={styles.info}>
-                  <div className={styles.desc}>{t.cliente?.nombre} — {t.servicio?.nombre}</div>
-                  <div className={styles.meta}>
-                    {new Date(t.fecha).toLocaleDateString('es-AR')} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
-                  </div>
-                </div>
-                <div className={styles.deudaActions}>
-                  <Button variant="ghost" size="sm" onClick={() => handleDeuda(t.id, 'CANCELAR_DEUDA')}>✔ Cobrado</Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )
-      ) : (
-        <>
-          {turnosPendientes.length > 0 && (
-            <div className={styles.expressSection}>
-              <div className={styles.expressTitle}>
-                <span className={styles.expressTitleLabel}><Icono nombre="zap" size={16} /> Por cobrar</span>
-                <span className={styles.expressCount}>{turnosPendientes.length}</span>
-              </div>
-              <div className={styles.expressMetodos}>
-                <span className={styles.expressMetodosLabel}>Método:</span>
-                {METODOS.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`${styles.expressMetodoBtn} ${expressMetodo === m ? styles.expressMetodoBtnActive : ''}`}
-                    onClick={() => setExpressMetodo(m)}
-                  >
-                    <Icono nombre={MODO_ICONO[m]} size={14} /> {m}
-                  </button>
-                ))}
-              </div>
-              <div className={styles.list}>
-                {turnosPendientes.map((t) => (
-                  <Card key={t.id} className={styles.expressItem}>
-                    <div className={styles.info}>
-                      <div className={styles.desc}>{t.cliente?.nombre} — {t.servicio?.nombre}</div>
-                      <div className={styles.meta}>
-                        {new Date(t.fecha).toLocaleDateString('es-AR')} {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
-                        {t.senia > 0 && ` · Seña: $${Number(t.senia).toLocaleString('es-AR')} → resta $${Math.max(0, (t.servicio?.precio || 0) - t.senia).toLocaleString('es-AR')}`}
-                      </div>
-                    </div>
-                    <div className={styles.expressBtns}>
-                      <button className={styles.cobrarBtn} onClick={() => cobrarExpress(t, expressMetodo)} disabled={cobrandoId === t.id}>
-                        {cobrandoId === t.id ? '...' : `Cobrar (${expressMetodo})`}
-                      </button>
-                      <button className={styles.debeBtn} onClick={() => handleDeuda(t.id, 'FALTA_PAGAR')} disabled={cobrandoId === t.id}>
-                        Marcar debe
-                      </button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
+        <FilasEsqueleto />
+      ) : tab === 'porCobrar' ? (
+        <div>
+          {pendientes.length === 0 ? (
+            <div className={styles.vacio}>
+              <EmptyState
+                icono="check"
+                titulo="No hay turnos sin cobrar"
+                detalle="Cuando termine un turno y quede pendiente de pago, aparece acá para cobrarlo en un toque."
+              />
             </div>
-          )}
-
-          {pagos.length === 0 ? (
-            <div className={styles.empty}>Aún no hay cobros registrados.</div>
           ) : (
-            <div className={styles.list}>
-              {pagos.map((p) => (
-                <Card key={p.id} className={styles.card}>
-                  <div className={styles.icon}><Icono nombre="cash" size={24} /></div>
-                  <div className={styles.info}>
-                    <div className={styles.monto}>${Number(p.monto).toLocaleString('es-AR')}</div>
-                    <div className={styles.desc}>
-                      {p.turno?.cliente?.nombre} — {p.turno?.servicio?.nombre}
+            <>
+              <div className={styles.metodoBar}>
+                <span className={styles.metodoLabel}>Cobrar con</span>
+                <div className={styles.metodoBotones}>
+                  {METODOS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={expressMetodo === m}
+                      className={`${styles.metodoBtn} ${expressMetodo === m ? styles.metodoBtnActivo : ''}`}
+                      onClick={() => setExpressMetodo(m)}
+                    >
+                      <Icono nombre={METODO_ICONO[m]} size={15} />
+                      {METODO_LABEL[m]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ul className={styles.lista}>
+                <li className={styles.listaResumen}>
+                  {pendientes.length} turno{pendientes.length === 1 ? '' : 's'} sin cobrar ·{' '}
+                  {money(porCobrarTotal)}
+                </li>
+                {pendientes.map((t) => (
+                  <li key={t.id} className={`${styles.fila} ${styles.filaPorCobrar}`}>
+                    <div className={styles.filaTexto}>
+                      <span className={styles.filaNombre}>{t.cliente?.nombre}</span>
+                      <span className={styles.filaSub}>{t.servicio?.nombre}</span>
+                      <span className={styles.filaMeta}>
+                        {diaLegible(t.fecha)} {hora(t.fecha)}
+                        {t.senia > 0 && ` · Seña ${money(t.senia)}`}
+                      </span>
                     </div>
-                    <div className={styles.meta}>
-                      {new Date(p.fecha).toLocaleDateString('es-AR')} • {p.metodo}
-                      {p.propina > 0 && ` • Propina: $${Number(p.propina).toLocaleString('es-AR')}`}
+                    <div className={styles.filaMonto}>
+                      <span className={styles.montoValor}>{money(saldoTurno(t))}</span>
+                      {t.senia > 0 && (
+                        <span className={styles.filaMontoNota}>
+                          de {money(t.servicio?.precio)}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                  <div className={styles.pagoBtns}>
-                    <Link href={`/comprobante/${p.id}`} className={styles.comprobanteBtn}><Icono nombre="receipt" size={15} /> Comprobante</Link>
-                  </div>
-                </Card>
-              ))}
-            </div>
+                    <div className={styles.filaAcciones}>
+                      <Button size="sm" onClick={() => cobrarExpress(t)} disabled={cobrandoId === t.id}>
+                        {cobrandoId === t.id ? 'Cobrando...' : (
+                          <>
+                            Cobrar
+                            <span className={styles.btnMetodo}> {METODO_LABEL[expressMetodo]}</span>
+                          </>
+                        )}
+                      </Button>
+                      <MenuAcciones
+                        label={`Acciones del turno de ${t.cliente?.nombre}`}
+                        items={accionesTurno(t)}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-        </>
+        </div>
+      ) : tab === 'deben' ? (
+        <div>
+          {deudasAbiertas.length === 0 && turnosSinCuenta.length === 0 ? (
+            <div className={styles.vacio}>
+              <EmptyState
+                icono="check"
+                titulo="Nadie te debe nada"
+                detalle="Cuando marques un turno como que debe, o anotes una deuda, la vas a ver acá con sus abonos."
+              />
+            </div>
+          ) : (
+            <ul className={styles.lista}>
+              <li className={styles.listaResumen}>
+                {deudasAbiertas.length + turnosSinCuenta.length} cuenta
+                {deudasAbiertas.length + turnosSinCuenta.length === 1 ? '' : 's'} · {money(totalDeben)}{' '}
+                por cobrar
+              </li>
+              {deudasAbiertas.map((d) => {
+                const abonado = (d.abonos || []).reduce((acc, a) => acc + Number(a.monto || 0), 0);
+                return (
+                  <li key={`deuda-${d.id}`} className={`${styles.fila} ${styles.filaDebe}`}>
+                    <div className={styles.filaTexto}>
+                      <span className={styles.filaNombre}>{d.cliente?.nombre}</span>
+                      <span className={styles.filaSub}>
+                        {d.turno?.servicio?.nombre || d.concepto}
+                      </span>
+                      <span className={styles.filaMeta}>
+                        Anotada el {diaLegible(d.creadoEn)}
+                        {abonado > 0 && ` · Abonó ${money(abonado)}`}
+                      </span>
+                    </div>
+                    <div className={styles.filaMonto}>
+                      <span className={styles.montoValor}>{money(d.saldo)}</span>
+                      <span className={styles.filaMontoNota}>de {money(d.total)}</span>
+                    </div>
+                    <div className={styles.filaAcciones}>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setAbonarDeuda(d);
+                          setShowAbonar(true);
+                        }}
+                      >
+                        Abonar
+                      </Button>
+                      <MenuAcciones
+                        label={`Acciones de la deuda de ${d.cliente?.nombre}`}
+                        items={[
+                          {
+                            id: 'cobrarTodo',
+                            label: 'Cobrar todo',
+                            icono: 'cash',
+                            onClick: () => setConfirmDeuda(d),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+              {turnosSinCuenta.map((t) => (
+                <li key={`turno-${t.id}`} className={`${styles.fila} ${styles.filaDebe}`}>
+                  <div className={styles.filaTexto}>
+                    <span className={styles.filaNombre}>{t.cliente?.nombre}</span>
+                    <span className={styles.filaSub}>{t.servicio?.nombre}</span>
+                    <span className={styles.filaMeta}>
+                      {diaLegible(t.fecha)} · Turno marcado como debe
+                    </span>
+                  </div>
+                  <div className={styles.filaMonto}>
+                    <span className={styles.montoValor}>{money(t.servicio?.precio)}</span>
+                  </div>
+                  <div className={styles.filaAcciones}>
+                    <Button variant="secondary" size="sm" onClick={() => volverAPorCobrar(t)}>
+                      Volver a por cobrar
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <div>
+          {pagos.length === 0 ? (
+            <div className={styles.vacio}>
+              <EmptyState
+                icono="receipt"
+                titulo="Todavía no registraste cobros"
+                detalle="Cada cobro de turno o venta del mostrador queda listado acá con su comprobante."
+              />
+            </div>
+          ) : (
+            <ul className={styles.lista}>
+              <li className={styles.listaResumen}>
+                {pagos.length} cobro{pagos.length === 1 ? '' : 's'} registrado
+                {pagos.length === 1 ? '' : 's'} · {money(totalCobrado)}
+              </li>
+              {pagos.map((p) => (
+                <li key={p.id} className={`${styles.fila} ${styles.filaCobrado}`}>
+                  <div className={styles.filaTexto}>
+                    <span className={styles.filaNombre}>{p.turno?.cliente?.nombre}</span>
+                    <span className={styles.filaSub}>{p.turno?.servicio?.nombre}</span>
+                    <span className={styles.filaMeta}>
+                      {diaLegible(p.fecha)} {hora(p.fecha)} · {METODO_LABEL[p.metodo] || p.metodo}
+                      {Number(p.propina) > 0 && ` · Propina ${money(p.propina)}`}
+                      {Number(p.descuento) > 0 && ` · Descuento ${money(p.descuento)}`}
+                    </span>
+                  </div>
+                  <div className={styles.filaMonto}>
+                    <span className={styles.montoValor}>{money(p.monto)}</span>
+                  </div>
+                  <div className={styles.filaAcciones}>
+                    <Link href={`/comprobante/${p.id}`} className={styles.comprobante}>
+                      <Icono nombre="receipt" size={16} />
+                      <span className={styles.comprobanteTexto}>Comprobante</span>
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       {showModal && (
-        <Modal title="Registrar Cobro" onClose={() => setShowModal(false)}>
+        <Modal title="Registrar cobro" onClose={() => setShowModal(false)}>
           <CobroForm
-            turnosPendientes={turnosPendientes}
+            turnosPendientes={pendientes}
+            config={config}
             onSave={handleSave}
-            onCancel={() => setShowModal(false)}
             loading={saving}
           />
         </Modal>
@@ -592,6 +979,21 @@ export default function CobrosPage() {
           />
         </Modal>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmDeuda)}
+        onClose={() => setConfirmDeuda(null)}
+        onConfirm={cobrarDeuda}
+        title="¿Cobrar toda la deuda?"
+        description={
+          confirmDeuda
+            ? `Se registra el pago de ${money(confirmDeuda.saldo)} de ${confirmDeuda.cliente?.nombre} y la cuenta queda saldada.`
+            : ''
+        }
+        confirmLabel="Cobrar todo"
+        variant="primary"
+        loading={saving}
+      />
     </div>
   );
 }

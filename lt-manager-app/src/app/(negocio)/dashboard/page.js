@@ -1,44 +1,53 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import Card from '@/components/ui/Card';
-import BarChart from '@/components/ui/BarChart';
 import Icono from '@/components/ui/Icono';
+import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
+import Skeleton from '@/components/ui/Skeleton';
 import StatCard from '@/components/ui/StatCard';
 import { formatearMonto } from '@/lib/formato';
 import styles from './dashboard.module.css';
+
+const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [records, setRecords] = useState([]);
+  const [horasVentana, setHorasVentana] = useState(24);
   const [marcando, setMarcando] = useState(null);
+  const [avisosActivos, setAvisosActivos] = useState(false);
+  const [permisoAvisos, setPermisoAvisos] = useState('default');
+  const conteoAnterior = useRef(0);
 
-  useEffect(() => {
-    fetch('/api/dashboard')
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d?.error || 'Error al cargar el panel');
-        setStats({
-          ...d,
-          proximosTurnos: Array.isArray(d.proximosTurnos) ? d.proximosTurnos : [],
-          deudores: Array.isArray(d.deudores) ? d.deudores : [],
-          stockBajo: Array.isArray(d.stockBajo) ? d.stockBajo : [],
-          top: Array.isArray(d.top) ? d.top : [],
-          series30: Array.isArray(d.series30) ? d.series30 : [],
-          promosPorVencer: Array.isArray(d.promosPorVencer) ? d.promosPorVencer : [],
-          promosVencidas: Array.isArray(d.promosVencidas) ? d.promosVencidas : [],
-          presupuestosPendientes: Array.isArray(d.presupuestosPendientes) ? d.presupuestosPendientes : [],
-          ventasHoy: d.ventasHoy || { cantidad: 0, total: 0 },
-          ingresos: d.ingresos || {},
-          gastosHoy: Number(d.gastosHoy) || 0,
-          totalClientes: Number(d.totalClientes) || 0,
-        });
-        setLoading(false);
-      })
-      .catch(() => {
+  const statsRef = useRef(null);
+
+  const cargarDashboard = useCallback(async () => {
+    try {
+      const r = await fetch('/api/dashboard');
+      const d = await r.json();
+      if (!r.ok) throw new Error(d?.error || 'Error al cargar el panel');
+      const normalizado = {
+        ...d,
+        proximosTurnos: Array.isArray(d.proximosTurnos) ? d.proximosTurnos : [],
+        deudores: Array.isArray(d.deudores) ? d.deudores : [],
+        stockBajo: Array.isArray(d.stockBajo) ? d.stockBajo : [],
+        top: Array.isArray(d.top) ? d.top : [],
+        series30: Array.isArray(d.series30) ? d.series30 : [],
+        presupuestosPendientes: Array.isArray(d.presupuestosPendientes) ? d.presupuestosPendientes : [],
+        ventasHoy: d.ventasHoy || { cantidad: 0, total: 0 },
+        ingresos: d.ingresos || {},
+        gastosHoy: Number(d.gastosHoy) || 0,
+        totalClientes: Number(d.totalClientes) || 0,
+      };
+      statsRef.current = normalizado;
+      setStats(normalizado);
+    } catch {
+      if (!statsRef.current) {
         setStats({
           esRetail: false,
           proximosTurnos: [],
@@ -46,27 +55,69 @@ export default function Dashboard() {
           stockBajo: [],
           top: [],
           series30: [],
-          promosPorVencer: [],
-          promosVencidas: [],
           presupuestosPendientes: [],
           ventasHoy: { cantidad: 0, total: 0 },
           ingresos: {},
           gastosHoy: 0,
           totalClientes: 0,
         });
-        setLoading(false);
-      });
+      }
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    cargarDashboard();
+    const id = setInterval(cargarDashboard, 30000);
+    return () => clearInterval(id);
+  }, [cargarDashboard]);
 
   const fetchRecords = async () => {
     try {
       const r = await fetch('/api/recordatorios/pendientes');
       const d = await r.json();
-      setRecords(Array.isArray(d) ? d : []);
+      setRecords(Array.isArray(d) ? d : Array.isArray(d?.turnos) ? d.turnos : []);
+      if (d?.horasAntes) setHorasVentana(d.horasAntes);
     } catch {}
   };
 
   useEffect(() => { fetchRecords(); }, []);
+
+  // Avisos del navegador: mientras estén activos, refrescamos los recordatorios
+  // cada 60s y avisamos si apareció alguno nuevo.
+  const activarAvisos = async () => {
+    if (!('Notification' in window)) return;
+    const p = await Notification.requestPermission();
+    setPermisoAvisos(p);
+    if (p !== 'granted') return;
+    setAvisosActivos(true);
+    if (typeof Notification !== 'undefined' && records.length > 0) {
+      conteoAnterior.current = records.length;
+      new Notification('L&T Manager', { body: `${records.length} cliente(s) tienen turno pronto para recordar.` });
+    }
+  };
+
+  useEffect(() => {
+    if (!avisosActivos || !('Notification' in window)) return;
+    const id = setInterval(async () => {
+      try {
+        const r = await fetch('/api/recordatorios/pendientes');
+        const d = await r.json();
+        const lista = Array.isArray(d) ? d : Array.isArray(d?.turnos) ? d.turnos : [];
+        if (lista.length > conteoAnterior.current && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          const nuevos = lista.length - conteoAnterior.current;
+          new Notification('L&T Manager', {
+            body: `Tenés ${nuevos} recordatorio(s) nuevo(s) por enviar.`,
+          });
+        }
+        conteoAnterior.current = lista.length;
+        setRecords(lista);
+        if (d?.horasAntes) setHorasVentana(d.horasAntes);
+      } catch {}
+    }, 60000);
+    return () => clearInterval(id);
+  }, [avisosActivos]);
 
   const marcarEnviado = async (id) => {
     setMarcando(id);
@@ -77,6 +128,32 @@ export default function Dashboard() {
     });
     setMarcando(null);
     await fetchRecords();
+  };
+
+  // Abre WhatsApp con el mensaje. El recordatorio se marca como enviado
+  // cuando el usuario vuelve a la pestaña de la app (no a ciegas).
+  const pendienteConfirmar = useRef(null);
+
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible' && !document.hasFocus()) return;
+      if (pendienteConfirmar.current) {
+        marcarEnviado(pendienteConfirmar.current);
+        pendienteConfirmar.current = null;
+      }
+    };
+    window.addEventListener('focus', alVolver);
+    window.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.removeEventListener('focus', alVolver);
+      window.removeEventListener('visibilitychange', alVolver);
+    };
+  }, []);
+
+  const enviarRecordatorio = (t) => {
+    const texto = `Hola ${t.cliente?.nombre}! Recordale que tenés ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs${t.tokenConfirmacion ? ` por si querés confirmar tu lugar: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`;
+    window.open(`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    pendienteConfirmar.current = t.id;
   };
 
   const greeting = (() => {
@@ -97,28 +174,29 @@ export default function Dashboard() {
   })();
 
   let badgeText = null;
+  let badgeDir = null;
   let changeTone = 'changeFlat';
   if (typeof vsActual === 'number') {
-    if (vsActual > 0) { badgeText = `▲ ${vsActual}%`; changeTone = 'changeUp'; }
-    else if (vsActual < 0) { badgeText = `▼ ${Math.abs(vsActual)}%`; changeTone = 'changeDown'; }
+    if (vsActual > 0) { badgeText = `${vsActual}%`; badgeDir = 'up'; changeTone = 'changeUp'; }
+    else if (vsActual < 0) { badgeText = `${Math.abs(vsActual)}%`; badgeDir = 'down'; changeTone = 'changeDown'; }
     else { badgeText = '0%'; }
   }
 
+  const tendenciaTono = badgeDir === 'up' ? 'statUp' : badgeDir === 'down' ? 'statDown' : 'statNeutral';
+
   return (
     <div className={styles.page}>
-      <div className={styles.hero}>
-        <h1 className={styles.heroTitle}>{greeting} 👋</h1>
-        <p className={styles.heroSub}>
-          {new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        </p>
-      </div>
+      <PageHeader
+        title={greeting}
+        subtitle={new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+      />
 
       {loading ? (
         <>
           <div className={styles.loadingGrid}>
-            {[...Array(4)].map((_, i) => <div key={i} className={styles.skeleton} />)}
+            {[...Array(4)].map((_, i) => <Skeleton key={i} height="78px" radius="var(--r-lg)" />)}
           </div>
-          <div className={styles.skeleton} style={{ height: 260 }} />
+          <Skeleton height="260px" radius="var(--r-xl)" />
         </>
       ) : (
         <>
@@ -137,13 +215,13 @@ export default function Dashboard() {
                   {stats.nuevasReservas.length > 3 && <span>y {stats.nuevasReservas.length - 3} más...</span>}
                 </div>
               </div>
-              <Link href="/turnos" className={styles.avisoLink}>Revisar →</Link>
+              <Link href="/turnos" className={styles.avisoLink}>Revisar</Link>
             </div>
           )}
 
           {/* KPIs adaptados al rubro */}
           <div className={styles.statsGrid}>
-            <Link href="/reportes" className={styles.statLink}>
+            <Link href="/panorama" className={styles.statLink}>
               <StatCard
                 icono="cash"
                 label="Ingresos del mes"
@@ -175,258 +253,286 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Columna izquierda */}
-          <div className={styles.colIzq}>
-          {/* Gráfico de ingresos últimos 30 días */}
-          <Card className={styles.mainCard}>
-            <div className={styles.chartHeader}>
-              <div className={styles.chartTitleGroup}>
-                <h2 className={styles.sectionTitle}>Ingresos últimos 30 días</h2>
-                <p className={styles.chartSub}>
-                  {formatearMonto(ing.ultimos30)} en total · {formatearMonto(ing.mesAnterior)} el mes pasado
-                </p>
+          <div className={styles.columnas}>
+            {/* Lo del día primero (en desktop va a la columna derecha) */}
+            <div className={styles.colDer}>
+            {/* Alertas */}
+            {(stats.presupuestosPendientes?.length || 0) > 0 && (
+              <div className={`${styles.section} ${styles.secAlertas}`}>
+                <h2 className={styles.sectionTitle}><Icono nombre="alert" size={16} /> Alertas</h2>
+                <div className={styles.deudoresList}>
+                  {stats.presupuestosPendientes.map((p) => (
+                    <div key={`presup-${p.id}`} className={styles.listItem}>
+                      <div className={styles.listInfo}>
+                        <span className={styles.listCliente}>Presupuesto Nº{p.numero}</span>
+                        <span className={styles.listServicio}>
+                          de {p.cliente?.nombre} hace {Math.max(1, Math.round((new Date() - new Date(p.creadoEn).getTime()) / 86400000))}d
+                        </span>
+                      </div>
+                      <Link href="/presupuestos" className={styles.listLink}>Ver</Link>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className={styles.chartStat}>
-                <span className={styles.chartStatValue}>+{formatearMonto(ing.ultimos30)}</span>
-                <span className={`${styles.chartStatChange} ${styles[changeTone]}`}>
-                  {badgeText ? `${badgeText} vs mes anterior` : ''}
-                </span>
-              </div>
-            </div>
+            )}
 
-            <BarChart data={stats.series30} height={220} />
+            {/* Caja de hoy (retail) */}
+            {stats.esRetail && (
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Caja de hoy</h2>
+                <div className={styles.deudoresList}>
+                  <div className={styles.listItem}>
+                    <span className={styles.listCliente}>Ventas del día</span>
+                    <span className={styles.listServicio}>{formatearMonto(stats.ventasHoy?.total)}</span>
+                  </div>
+                  <div className={styles.listItem}>
+                    <span className={styles.listCliente}>Gastos del día</span>
+                    <span className={styles.listServicio}>{formatearMonto(stats.gastosHoy)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
 
-            <div className={styles.chartMiniRow}>
-              <div className={styles.chartMini}>
-                <span className={styles.chartMiniValue}>{formatearMonto(ing.hoy)}</span>
-                <span className={styles.chartMiniLabel}>Hoy</span>
+            {/* Próximos turnos */}
+            {!stats.esRetail && (
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Próximos turnos</h2>
+                {stats.proximosTurnos.length === 0 ? (
+                  <Card className={styles.emptyCard}>
+                    <p className={styles.emptyText}>No hay turnos pendientes próximos.</p>
+                    <Link href="/turnos" className={styles.emptyLink}>Agendar turno</Link>
+                  </Card>
+                ) : (
+                  <div className={styles.turnosList}>
+                    {stats.proximosTurnos.map((t) => (
+                      <div key={t.id} className={styles.listItem}>
+                        <div className={styles.listHora}>
+                          {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                        <div className={styles.listInfo}>
+                          <span className={styles.listCliente}>{t.cliente?.nombre}</span>
+                          <span className={styles.listServicio}>{t.servicio?.nombre}</span>
+                        </div>
+                        <Link href="/turnos" className={styles.listLink}>Ver agenda</Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className={styles.chartMini}>
-                <span className={styles.chartMiniValue}>{formatearMonto(ing.promedioDiario)}</span>
-                <span className={styles.chartMiniLabel}>Promedio diario</span>
-              </div>
-              <div className={styles.chartMini}>
-                <span className={styles.chartMiniValue}>{formatearMonto(ing.mejorDia)}</span>
-                <span className={styles.chartMiniLabel}>Mejor día</span>
-              </div>
-            </div>
-          </Card>
+            )}
 
-          {/* Ranking por rubro */}
-          {stats.top?.length > 0 && (
+            {/* Recordatorios dentro de la ventana configurada */}
             <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                <Icono nombre={stats.esRetail ? 'package' : 'crown'} size={16} />
-                {stats.esRetail ? 'Productos más vendidos' : 'Servicios más vendidos'}
-              </h2>
-              <div className={styles.topList}>
-                {stats.top.map((t, i) => (
-                  <Card key={t.id ?? t.nombre} className={styles.topItem}>
-                    <span className={`${styles.topRank} ${i === 0 ? styles.topRankFirst : ''}`}>{i + 1}</span>
-                    <div className={styles.topInfo}>
-                      <span className={styles.topName}>{t.nombre}</span>
-                      <span className={styles.topCount}>{t.cantidad} {stats.esRetail ? 'vendidos' : 'cobros'}</span>
-                    </div>
-                    <span className={styles.topTotal}>{formatearMonto(t.total)}</span>
-                  </Card>
-                ))}
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}><Icono nombre="bell" size={16} /> Recordatorios próximas {horasVentana}h ({records.length})</h2>
+                {!avisosActivos && 'Notification' in window && (
+                  <button
+                    className={styles.avisosBtn}
+                    onClick={activarAvisos}
+                    disabled={permisoAvisos === 'denied'}
+                    title={permisoAvisos === 'denied' ? 'El navegador tiene las notificaciones bloqueadas' : 'Avisarte cuando aparezca un turno para recordar'}
+                  >
+                    <Icono nombre="bell" size={15} /> Activar avisos
+                  </button>
+                )}
+                {avisosActivos && <span className={styles.avisosOn}>Avisos activos</span>}
               </div>
-            </div>
-          )}
-
-          {/* Membresías (gimnasio) */}
-          {stats.membresia && (
-            <div className={styles.memStatsGrid}>
-              <div className={`${styles.memStat} ${styles.memOk}`}>
-                <span className={styles.memValue}>{stats.membresia.activos}</span>
-                <Pill tone="green">Socios al día</Pill>
-              </div>
-              <div className={`${styles.memStat} ${styles.memWarn}`}>
-                <span className={styles.memValue}>{stats.membresia.porVencer}</span>
-                <Pill tone="yellow">Por vencer</Pill>
-              </div>
-              <div className={`${styles.memStat} ${styles.memBad}`}>
-                <span className={styles.memValue}>{stats.membresia.vencidos}</span>
-                <Pill tone="red">Vencidos</Pill>
-              </div>
-              <div className={styles.memStat}>
-                <span className={styles.memValue}>{stats.totalClientes}</span>
-                <Pill>Total clientes</Pill>
-              </div>
-            </div>
-          )}
-          </div>
-
-          {/* Columna derecha */}
-          <div className={styles.colDer}>
-          {/* Alertas */}
-          {(
-            (stats.promosPorVencer?.length || 0) +
-            (stats.promosVencidas?.length || 0) +
-            (stats.presupuestosPendientes?.length || 0)
-          ) > 0 && (
-            <div className={`${styles.section} ${styles.secAlertas}`}>
-              <h2 className={styles.sectionTitle}><Icono nombre="alert" size={16} /> Alertas</h2>
-              <div className={styles.deudoresList}>
-                {stats.promosPorVencer.map((p) => (
-                  <Card key={`vence-${p.id}`} className={styles.listItem}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>🎁 {p.nombre}</span>
-                      <span className={styles.listServicio}>
-                        vence el {new Date(p.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}
-                      </span>
-                    </div>
-                    <Link href="/promos" className={styles.listLink}>Ver →</Link>
-                  </Card>
-                ))}
-                {stats.promosVencidas.map((p) => (
-                  <Card key={`vencida-${p.id}`} className={`${styles.listItem} ${styles.listItemWarn}`}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>🎁 {p.nombre}</span>
-                      <span className={styles.listServicio}>está vencida (desactivar)</span>
-                    </div>
-                    <Link href="/promos" className={styles.listLink}>Ver →</Link>
-                  </Card>
-                ))}
-                {stats.presupuestosPendientes.map((p) => (
-                  <Card key={`presup-${p.id}`} className={styles.listItem}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>📋 Presupuesto Nº{p.numero}</span>
-                      <span className={styles.listServicio}>
-                        de {p.cliente?.nombre} hace {Math.max(1, Math.round((new Date() - new Date(p.creadoEn).getTime()) / 86400000))}d
-                      </span>
-                    </div>
-                    <Link href="/presupuestos" className={styles.listLink}>Ver →</Link>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Caja de hoy (retail) */}
-          {stats.esRetail && (
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Caja de hoy</h2>
-              <div className={styles.deudoresList}>
-                <Card className={styles.listItem}>
-                  <span className={styles.listCliente}>Ventas del día</span>
-                  <span className={styles.listServicio}>{formatearMonto(stats.ventasHoy?.total)}</span>
-                </Card>
-                <Card className={styles.listItem}>
-                  <span className={styles.listCliente}>Gastos del día</span>
-                  <span className={styles.listServicio}>{formatearMonto(stats.gastosHoy)}</span>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* Próximos turnos */}
-          {!stats.esRetail && (
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Próximos turnos</h2>
-              {stats.proximosTurnos.length === 0 ? (
+              {records.length === 0 ? (
                 <Card className={styles.emptyCard}>
-                  <p className={styles.emptyText}>No hay turnos pendientes próximos.</p>
-                  <Link href="/turnos" className={styles.emptyLink}>→ Agendar turno</Link>
+                  <p className={styles.emptyText}>No hay turnos por recordar. ¡Quedás al día!</p>
                 </Card>
               ) : (
                 <div className={styles.turnosList}>
-                  {stats.proximosTurnos.map((t) => (
-                    <Card key={t.id} className={styles.listItem}>
-                      <div className={styles.listHora}>
-                        {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
-                      </div>
+                  {records.map((t) => (
+                    <div key={t.id} className={styles.listItem}>
                       <div className={styles.listInfo}>
                         <span className={styles.listCliente}>{t.cliente?.nombre}</span>
-                        <span className={styles.listServicio}>{t.servicio?.nombre}</span>
+                        <span className={styles.listServicio}>
+                          {t.servicio?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                          {t.confirmado ? ' · Confirmado' : ''}
+                        </span>
                       </div>
-                      <Link href="/turnos" className={styles.listLink}>Ver →</Link>
-                    </Card>
+                      <div className={styles.recBtns}>
+                        {t.cliente?.telefono && (
+                          <button
+                            className={styles.recEnviar}
+                            onClick={() => enviarRecordatorio(t)}
+                            disabled={marcando === t.id}
+                          ><Icono nombre="whatsapp" size={16} />Enviar</button>
+                        )}
+                        <button
+                          className={styles.recMarcar}
+                          onClick={() => marcarEnviado(t.id)}
+                          disabled={marcando === t.id}
+                          title="Marcar recordatorio enviado"
+                        ><Icono nombre="check" size={16} /></button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
-          )}
 
-          {/* Recordatorios en las próximas 24h */}
-          <div className={styles.section}>
-            <h2 className={styles.sectionTitle}><Icono nombre="bell" size={16} /> Recordatorios próximas 24h ({records.length})</h2>
-            {records.length === 0 ? (
-              <Card className={styles.emptyCard}>
-                <p className={styles.emptyText}>No hay turnos por recordar. ¡Quedás al día!</p>
-              </Card>
-            ) : (
-              <div className={styles.turnosList}>
-                {records.map((t) => (
-                  <Card key={t.id} className={styles.listItem}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>{t.cliente?.nombre}</span>
-                      <span className={styles.listServicio}>
-                        {t.servicio?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                        {t.confirmado ? ' · Confirmado ✓' : ''}
-                      </span>
+            {/* Deudores */}
+            {stats.deudores?.length > 0 && (
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Deudores ({stats.deudores.length})</h2>
+                <div className={styles.deudoresList}>
+                  {stats.deudores.map((t) => (
+                    <div key={t.id} className={styles.listItem}>
+                      <div className={styles.listInfo}>
+                        <span className={styles.listCliente}>{t.cliente?.nombre}</span>
+                        <span className={styles.listServicio}>{t.servicio?.nombre}</span>
+                      </div>
+                      <Link href="/cobros" className={styles.listLink}>Cobrar</Link>
                     </div>
-                    <div className={styles.recBtns}>
-                      {t.cliente?.telefono && (
-                        <a
-                          href={`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hola ${t.cliente.nombre}! Recordale que tenés ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs${t.tokenConfirmacion ? ` por si querés confirmar tu lugar: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`)}`}
-                          target="_blank" rel="noopener noreferrer" className={styles.recLink}
-                        ><Icono nombre="whatsapp" size={16} /></a>
-                      )}
-                      <button
-                        className={styles.recMarcar}
-                        onClick={() => marcarEnviado(t.id)}
-                        disabled={marcando === t.id}
-                        title="Marcar recordatorio enviado"
-                      ><Icono nombre="check" size={16} /></button>
-                    </div>
-                  </Card>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
-          </div>
 
-          {/* Deudores */}
-          {stats.deudores?.length > 0 && (
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Deudores ({stats.deudores.length})</h2>
-              <div className={styles.deudoresList}>
-                {stats.deudores.map((t) => (
-                  <Card key={t.id} className={styles.listItem}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>{t.cliente?.nombre}</span>
-                      <span className={styles.listServicio}>{t.servicio?.nombre}</span>
+            {/* Stock bajo */}
+            {stats.stockBajo?.length > 0 && (
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Productos con stock bajo ({stats.stockBajo.length})</h2>
+                <div className={styles.deudoresList}>
+                  {stats.stockBajo.map((p) => (
+                    <div key={p.id} className={styles.listItem}>
+                      <div className={styles.listInfo}>
+                        <span className={styles.listCliente}>{p.nombre}</span>
+                        <span className={styles.listServicio}>Stock: {p.stock} / mín {p.stockMinimo}</span>
+                      </div>
+                      <Link href="/productos" className={styles.listLink}>Reponer</Link>
                     </div>
-                    <Link href="/ventas" className={styles.listLink}>Cobrar →</Link>
-                  </Card>
-                ))}
+                  ))}
+                </div>
               </div>
+            )}
             </div>
-          )}
+            {/* Análisis (en desktop va a la columna izquierda) */}
+            <div className={styles.colIzq}>
+            {/* Gráfico de ingresos últimos 30 días */}
+            <Card className={styles.mainCard}>
+              <div className={styles.chartHeader}>
+                <div className={styles.chartTitleGroup}>
+                  <h2 className={styles.sectionTitle}>Ingresos últimos 30 días</h2>
+                  <p className={styles.chartSub}>
+                    {formatearMonto(ing.ultimos30)} en total · {formatearMonto(ing.mesAnterior)} el mes pasado
+                  </p>
+                </div>
+              <div className={styles.chartStat}>
+                <span className={`${styles.chartStatValue} ${styles[tendenciaTono]}`}>
+                  {(() => {
+                    const diff = (ing.ultimos30 || 0) - (ing.mesAnterior || 0);
+                    if (!stats.tieneMesAnterior) return formatearMonto(ing.ultimos30);
+                    return `${diff >= 0 ? '+' : '-'}${formatearMonto(Math.abs(diff))} vs mes pasado`;
+                  })()}
+                </span>
+                <span className={`${styles.chartStatChange} ${styles[changeTone]}`}>
+                  {stats.tieneMesAnterior ? (
+                    <>
+                      {badgeDir === 'up' && <Icono nombre="trendingUp" size={12} />}
+                      {badgeDir === 'down' && <Icono nombre="trendingDown" size={12} />}
+                      {badgeText || '0%'}
+                    </>
+                  ) : 'Sin datos anteriores'}
+                </span>
+              </div>
+              </div>
 
-          {/* Stock bajo */}
-          {stats.stockBajo?.length > 0 && (
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Productos con stock bajo ({stats.stockBajo.length})</h2>
-              <div className={styles.deudoresList}>
-                {stats.stockBajo.map((p) => (
-                  <Card key={p.id} className={styles.listItem}>
-                    <div className={styles.listInfo}>
-                      <span className={styles.listCliente}>{p.nombre}</span>
-                      <span className={styles.listServicio}>Stock: {p.stock} / mín {p.stockMinimo}</span>
-                    </div>
-                    <Link href="/productos" className={styles.listLink}>Reponer →</Link>
-                  </Card>
-                ))}
+              <Grafico type="area" data={stats.series30} height={220} formatearValor={formatearMonto} />
+
+              <div className={styles.chartMiniRow}>
+                <div className={styles.chartMini}>
+                  <span className={styles.chartMiniValue}>{formatearMonto(ing.hoy)}</span>
+                  <span className={styles.chartMiniLabel}>Hoy</span>
+                </div>
+                <div className={styles.chartMini}>
+                  <span className={styles.chartMiniValue}>{formatearMonto(ing.promedioDiario)}</span>
+                  <span className={styles.chartMiniLabel}>Promedio diario</span>
+                </div>
+                <div className={styles.chartMini}>
+                  <span className={styles.chartMiniValue}>{formatearMonto(ing.mejorDia)}</span>
+                  <span className={styles.chartMiniLabel}>Mejor día</span>
+                </div>
               </div>
+            </Card>
+
+            {/* Ranking por rubro */}
+            {stats.top?.length > 0 && (
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>
+                  <Icono nombre={stats.esRetail ? 'package' : 'crown'} size={16} />
+                  {stats.esRetail ? 'Productos más vendidos' : 'Servicios más vendidos'}
+                </h2>
+                <div className={styles.topList}>
+                  {stats.top.map((t, i) => (
+                    <div key={t.id ?? t.nombre} className={styles.topItem}>
+                      <span className={`${styles.topRank} ${i === 0 ? styles.topRankFirst : ''}`}>{i + 1}</span>
+                      <div className={styles.topInfo}>
+                        <span className={styles.topName}>{t.nombre}</span>
+                        <span className={styles.topCount}>{t.cantidad} {stats.esRetail ? 'vendidos' : 'cobros'}</span>
+                      </div>
+                      <span className={styles.topTotal}>{formatearMonto(t.total)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Membresías (gimnasio) */}
+            {stats.membresia && (
+              <div className={styles.memStatsGrid}>
+                <div className={`${styles.memStat} ${styles.memOk}`}>
+                  <span className={styles.memValue}>{stats.membresia.activos}</span>
+                  <Pill tone="green">Socios al día</Pill>
+                </div>
+                <div className={`${styles.memStat} ${styles.memWarn}`}>
+                  <span className={styles.memValue}>{stats.membresia.porVencer}</span>
+                  <Pill tone="yellow">Por vencer</Pill>
+                </div>
+                <div className={`${styles.memStat} ${styles.memBad}`}>
+                  <span className={styles.memValue}>{stats.membresia.vencidos}</span>
+                  <Pill tone="red">Vencidos</Pill>
+                </div>
+                <div className={styles.memStat}>
+                  <span className={styles.memValue}>{stats.totalClientes}</span>
+                  <Pill>Total clientes</Pill>
+                </div>
+              </div>
+            )}
+              {stats.membresia && (
+                <div className={styles.memExtra}>
+                  <Link href="/clientes/membresias" className={styles.memVerTodas}>
+                    Ver todas las membresías
+                  </Link>
+                  {stats.membresia.porVencerLista?.length > 0 && (
+                    <Card className={styles.memAlert}>
+                      <div className={styles.memAlertHead}>
+                        <span className={styles.memAlertTitle}>Vencen esta semana</span>
+                      </div>
+                      <div className={styles.memAlertLista}>
+                        {stats.membresia.porVencerLista.slice(0, 6).map((m) => (
+                          <div key={m.clienteId} className={styles.memAlertRow}>
+                            <span className={styles.memAlertNombre}>{m.nombre}</span>
+                            <span className={styles.memAlertMeta}>{m.servicio}</span>
+                            <span className={styles.memAlertDias}>
+                              {m.dias === 0 ? 'vence hoy' : `${m.dias} día${m.dias !== 1 ? 's' : ''}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+                </div>
+              )}
             </div>
-          )}
           </div>
 
           {/* Onboarding */}
           {stats.totalClientes === 0 && (
             <Card className={styles.onboardingCard}>
-              <div className={styles.onboardingIcon}>🚀</div>
+              <div className={styles.onboardingIcon}><Icono nombre="zap" size={30} /></div>
               <h3 className={styles.onboardingTitle}>¡Empezá en 3 pasos!</h3>
               <div className={styles.onboardingSteps}>
                 <Link href={stats.esRetail ? '/productos' : '/servicios'} className={styles.step}>
@@ -453,6 +559,42 @@ export default function Dashboard() {
               </div>
             </Card>
           )}
+
+          {/* Funciones inteligentes (IA + automatizaciones) */}
+          <Card className={styles.onboardingCard}>
+            <div className={styles.onboardingIcon}><Icono nombre="sparkles" size={30} /></div>
+            <h3 className={styles.onboardingTitle}>Funciones inteligentes</h3>
+            <div className={styles.onboardingSteps}>
+              <Link href="/turnos" className={styles.step}>
+                <span className={styles.stepNum}>1</span>
+                <div>
+                  <div className={styles.stepTitle}>Agendá desde WhatsApp</div>
+                  <div className={styles.stepDesc}>Pegá el mensaje del cliente y la IA arma el turno</div>
+                </div>
+              </Link>
+              <Link href="/mensajes" className={styles.step}>
+                <span className={styles.stepNum}>2</span>
+                <div>
+                  <div className={styles.stepTitle}>Mensajes automáticos</div>
+                  <div className={styles.stepDesc}>Recordatorios, cumpleaños y parte diario listos para enviar</div>
+                </div>
+              </Link>
+              <Link href="/presupuestos" className={styles.step}>
+                <span className={styles.stepNum}>3</span>
+                <div>
+                  <div className={styles.stepTitle}>Presupuestos con IA</div>
+                  <div className={styles.stepDesc}>Describí lo que querés cotizar y la IA arma los ítems</div>
+                </div>
+              </Link>
+              <Link href="/ia" className={styles.step}>
+                <span className={styles.stepNum}>4</span>
+                <div>
+                  <div className={styles.stepTitle}>Asistente IA</div>
+                  <div className={styles.stepDesc}>Consultá tus datos del negocio con lenguaje natural</div>
+                </div>
+              </Link>
+            </div>
+          </Card>
         </>
       )}
     </div>

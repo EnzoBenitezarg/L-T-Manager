@@ -1,0 +1,7 @@
+# Credenciales de Google Cloud descargadas (NO commitear)
+client_secret_*.json
+id.txt
+
+# Local env
+.env
+.env.local

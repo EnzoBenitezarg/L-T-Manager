@@ -1,0 +1,46 @@
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.seccion {
+  scroll-margin-top: var(--sp-8);
+}
+
+.titulo {
+  font-family: var(--font-display), var(--font);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0 0 var(--sp-3);
+}
+
+.parrafo {
+  margin: 0 0 var(--sp-3);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--c-text-2);
+}
+
+.parrafo:last-child {
+  margin-bottom: 0;
+}
+
+.lista {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.lista li {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+.lista li::marker {
+  color: var(--c-accent);
+}

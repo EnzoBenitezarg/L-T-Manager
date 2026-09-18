@@ -1,16 +1,22 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import styles from './Button.module.css';
 
-export default function Button({
+const Button = forwardRef(function Button({
   children,
   variant = 'primary',
   size = 'md',
   className = '',
   ...props
-}) {
+}, ref) {
   return (
-    <button className={`${styles.button} ${styles[variant]} ${styles[size]} ${className}`} {...props}>
+    <button
+      ref={ref}
+      className={`${styles.button} ${styles[variant]} ${styles[size]} ${className}`}
+      {...props}
+    >
       {children}
     </button>
   );
-}
+});
+
+export default Button;

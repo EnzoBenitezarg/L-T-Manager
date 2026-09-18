@@ -1,147 +1,160 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getUsuario, getNegocioActivo } from '@/lib/auth';
-import { RUBROS, RUBRO_DESC, MODULOS } from '@/lib/navegacion';
+import { RUBROS, MODULOS } from '@/lib/navegacion';
+import { PLANES, puedeEntrarAlPanel } from '@/lib/planes';
 import { TIPOS } from '@/lib/permisos';
 import MobileNav from '@/components/landing/MobileNav';
 import Icono from '@/components/ui/Icono';
 import styles from './landing.module.css';
 
 export const metadata = {
-  title: 'L&T Agendas — Reservá turnos y gestioná tu negocio',
+  title: 'L&T Agendas · Ordená turnos, cobros y stock de tu negocio',
   description:
-    'Una sola app para clientes y negocios: reservás online en segundos y, al mismo tiempo, tu negocio queda ordenado con turnos, clientes, cobros y stock.',
+    'Tus clientes reservan online desde un link y vos ves agenda, caja, deudores y stock en un panel simple. Probalo con la demo.',
+  openGraph: {
+    title: 'L&T Agendas · Ordená turnos, cobros y stock de tu negocio',
+    description:
+      'Tus clientes reservan solos y tu negocio queda ordenado en un panel simple. Desde $17.900 por mes.',
+    type: 'website',
+    url: process.env.APP_URL || 'http://localhost:3000',
+    siteName: 'L&T Agendas',
+    locale: 'es_AR',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'L&T Agendas · Ordená turnos, cobros y stock de tu negocio',
+    description: 'Ordená turnos, cobros y stock en un solo panel. Desde $17.900 por mes.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 const NAV_LINKS = [
-  { label: 'Para clientes', href: '#clientes' },
-  { label: 'Para negocios', href: '#funciones' },
+  { label: 'El panel', href: '#panel' },
   { label: 'Rubros', href: '#rubros' },
   { label: 'Planes', href: '#planes' },
-  { label: 'Reservar', href: '/reservar' },
+  { label: 'Reservar turno', href: '/reservar' },
 ];
 
-const RUBRO_ICONOS = {
-  BARBERIA: 'scissors',
-  ESTETICA: 'sparkles',
-  GIMNASIO: 'dumbbell',
-  COMERCIO: 'store',
-  ALMACEN: 'basket',
-  CARNICERIA: 'drumstick',
-  VERDULERIA: 'carrot',
-  FERRETERIA: 'wrench',
-  FARMACIA: 'pill',
-  RESTAURANTE: 'utensils',
-  LAVANDERIA: 'shirt',
-};
+// Módulos que se muestran como chips (dejamos afuera los de navegación pura).// Módulos que se muestran como chips (dejamos afuera los de navegación pura).
+const MODULOS_CHIP = MODULOS.filter((m) => !['dashboard', 'configuracion'].includes(m.key));
 
-const MODULO_DESC = {
-  dashboard: 'Métricas en vivo, próximos turnos y alertas de deudas y stock.',
-  ia: 'Asistente IA que responde dudas de tu negocio al instante.',
-  turnos: 'Agenda por día, semana y profesional, con bloqueos y recurrentes.',
-  clientes: 'Ficha con historial, etiquetas, cumpleaños e importación desde WhatsApp.',
-  servicios: 'Precios, duraciones y combos listos para cobrar.',
-  productos: 'Inventario con stock mínimo y alertas de reposición.',
-  cobros: 'Cobro rápido, propinas, descuentos y seguimiento de deudores.',
-  ventas: 'Vendé servicios o productos en un clic, con caja diaria.',
-  gastos: 'Egresos ordenados y control de tu caja todos los días.',
-  reportes: 'Ingresos, egresos y comisiones por profesional.',
-  mensajes: 'Difusión y recordatorios con enlaces de WhatsApp listos.',
-  configuracion: 'Rubro, horarios, equipo con roles y permisos.',
-};
-
-const BENEFICIOS_CLIENTE = [
-  'Sin llamadas ni cadenas de mensajes',
-  'Confirmación al instante',
-  'Recordatorio antes de tu turno',
-  'Cancelá o reprogramá vos mismo',
-  'Gratis para vos',
+// Un día de trabajo, para mostrar el panel en contexto en vez de una grilla.
+const DIA = [
+  {
+    hora: '08:30',
+    titulo: 'Abrís y ya ves cómo viene el día',
+    texto:
+      'Entrás al panel y tenés los turnos de hoy, quién dejó seña y qué producto está por agotarse. Sin abrir el cuaderno.',
+  },
+  {
+    hora: '11:00',
+    titulo: 'Cobrás sin cortar la atención',
+    texto:
+      'Registrás el pago completo, una seña o una propina en dos toques. Queda en la caja del día, sin cuentas aparte.',
+  },
+  {
+    hora: '16:30',
+    titulo: 'Los turnos entran solos',
+    texto:
+      'Tus clientes reservan desde tu link y el turno aparece en la agenda. Dejás de contestar "¿tenés lugar?" todo el día.',
+  },
+  {
+    hora: '21:00',
+    titulo: 'Cerrás la caja y ves el día cerrado',
+    texto:
+      'Cuánto entró, cuánto salió y qué quedó. El resumen del día se arma solo, no lo hacés vos.',
+  },
 ];
 
 const PASOS_CLIENTE = [
   {
-    emoji: '🏪',
-    titulo: 'Elegí negocio y servicio',
-    texto: 'Buscá el negocio que te quede bien y el servicio que necesitás.',
+    titulo: 'Elegís negocio y servicio',
+    texto: 'Buscás el negocio, mirás los servicios que ofrece y elegís el que querés.',
   },
   {
-    emoji: '📅',
-    titulo: 'Elegí día y hora',
-    texto: 'Miralo en tiempo real y elegí el horario que más te convenga.',
+    titulo: 'Elegís día y hora',
+    texto: 'Ves la disponibilidad en tiempo real y reservás el horario que te queda cómodo.',
   },
   {
-    emoji: '✅',
-    titulo: 'Confirmá y listo',
-    texto: 'Tu turno queda confirmado y te llega un recordatorio antes de ir.',
+    titulo: 'Confirmás y listo',
+    texto: 'El turno queda confirmado y te llega un recordatorio antes de ir.',
   },
 ];
 
-const PASOS_NEGOCIO = [
+// Comparativa honesta: hoy la app solo limita la cantidad de negocios.
+const COMPARATIVA = [
+  { label: 'Precio', values: PLANES.map((p) => `${p.precio}${p.periodo}`) },
+  { label: 'Negocios que manejás', values: ['1', '3', '100'] },
+  { label: 'Módulos de la app', values: ['Todos', 'Todos', 'Todos'] },
+  { label: 'Reservas online para tus clientes', check: true },
+  { label: 'Asistente IA', check: true },
+  { label: 'Equipo con roles y permisos', check: true },
+  { label: 'Cambiás o cancelás cuando quieras', check: true },
+];
+
+const FAQS = [
   {
-    emoji: '🏗️',
-    titulo: 'Configurá tu negocio',
-    texto: 'Elegí tu rubro, horarios, servicios o productos y sumá a tu equipo con roles.',
+    pregunta: '¿Qué es L&T Agendas?',
+    respuesta:
+      'Es un panel para el negocio y una página de reservas para tus clientes. De tu lado ordena turnos, clientes, cobros, caja y stock. Del lado del cliente, reserva sola desde un link en segundos.',
   },
   {
-    emoji: '👥',
-    titulo: 'Cargá tus clientes',
-    texto: 'Importá desde WhatsApp o a mano. Cada cliente con su historial y deudas.',
+    pregunta: '¿Mis clientes tienen que crear una cuenta?',
+    respuesta:
+      'No. Para reservar solo dejan nombre y teléfono. Quien quiera puede crear una cuenta para ver el historial de sus turnos, pero es opcional.',
   },
   {
-    emoji: '✅',
-    titulo: 'Ordená el día a día',
-    texto: 'Agendá turnos, cobrá, controlá tu caja y mirá reportes sin perderte nada.',
+    pregunta: '¿Reemplaza a WhatsApp?',
+    respuesta:
+      'No, lo complementa. Seguís hablando con tus clientes por WhatsApp; L&T Agendas ordena lo que pasa detrás: quién viene, quién te debe y qué entró en la caja.',
+  },
+  {
+    pregunta: '¿Cuánto cuesta?',
+    respuesta:
+      'El plan Básico sale $17.900 por mes y maneja 1 negocio. Si tenés dos o tres locales, Pyme sale $34.900 (hasta 3) y Empresa $74.900 (hasta 100). Los tres traen las mismas funciones: cambia la cantidad de negocios. Podés cambiarlo o darlo de baja cuando quieras.',
+  },
+  {
+    pregunta: '¿Hay prueba gratis?',
+    respuesta:
+      'No hay período de prueba, pero podés entrar a la demo sin crear cuenta y tocar el panel con datos de ejemplo. Cuando estés decidido, elegís un plan desde $17.900 por mes.',
+  },
+  {
+    pregunta: '¿Necesito instalar algo?',
+    respuesta:
+      'No. Es una app web: la abrís desde el navegador del celular o de la computadora y todo queda guardado en la nube. Tus clientes tampoco bajan nada para reservar.',
   },
 ];
 
-const PLANES = [
-  {
-    key: 'STARTER',
-    nombre: 'Starter',
-    precio: 'Gratis',
-    periodo: 'para siempre',
-    tagline: 'Para arrancar a ordenar tu negocio',
-    features: [
-      '1 negocio',
-      'Clientes y agenda de turnos',
-      'Cobros y estado de cuenta',
-      'Panel con métricas',
-    ],
-    destacado: false,
-  },
-  {
-    key: 'PYME',
-    nombre: 'PYME',
-    precio: '$9.990',
-    periodo: '/mes',
-    tagline: 'Para negocios que ya venden todos los días',
-    features: [
-      'Hasta 3 negocios',
-      'Todo lo del plan Starter',
-      'Productos, stock y ventas',
-      'Gastos, caja y reportes',
-      'Equipo hasta 5 personas',
-      'Difusión por WhatsApp',
-    ],
-    destacado: true,
-  },
-  {
-    key: 'EMPRESA',
-    nombre: 'Empresa',
-    precio: '$19.990',
-    periodo: '/mes',
-    tagline: 'Para equipos que manejan mucho volumen',
-    features: [
-      'Negocios ilimitados',
-      'Todo lo del plan PYME',
-      'Comisiones por empleado',
-      'Deudas y cuenta corriente',
-      'Promos y gift cards',
-      'Asistente IA incluido',
-    ],
-    destacado: false,
-  },
-];
+function StatPanel({ icono, valor, label }) {
+  return (
+    <div className={styles.stat}>
+      <span className={styles.statIcon}>
+        <Icono nombre={icono} size={14} />
+      </span>
+      <span className={styles.statVal}>{valor}</span>
+      <span className={styles.statLabel}>{label}</span>
+    </div>
+  );
+}
+
+function Turno({ hora, quien, servicio, estado }) {
+  const confirmado = estado === 'Confirmado';
+  return (
+    <li className={styles.turno}>
+      <span className={styles.turnoHora}>{hora}</span>
+      <span className={styles.turnoInfo}>
+        <b>{quien}</b> · {servicio}
+      </span>
+      <span className={`${styles.pillEstado} ${confirmado ? styles.pillOk : styles.pillPend}`}>
+        {estado}
+      </span>
+    </li>
+  );
+}
 
 export default async function LandingPage() {
   const usuario = await getUsuario();
@@ -149,7 +162,7 @@ export default async function LandingPage() {
     if (usuario.tipo === TIPOS.CLIENTE) {
       redirect('/cuenta');
     }
-    if (usuario.tipo === TIPOS.NEGOCIO && !usuario.planConfirmado) {
+    if (usuario.tipo === TIPOS.NEGOCIO && !puedeEntrarAlPanel(usuario)) {
       redirect('/plan');
     }
     const negocio = await getNegocioActivo();
@@ -158,6 +171,10 @@ export default async function LandingPage() {
 
   return (
     <div className={styles.page}>
+      <a href="#contenido" className={styles.skip}>
+        Saltar al contenido
+      </a>
+
       {/* ─── Navegación ─── */}
       <header className={styles.topnav}>
         <Link href="/" className={styles.brand}>
@@ -185,364 +202,369 @@ export default async function LandingPage() {
         <MobileNav links={NAV_LINKS} />
       </header>
 
-      {/* ─── Hero ─── */}
-      <section className={styles.hero}>
-        <div className={`${styles.blob} ${styles.blobA}`} aria-hidden="true" />
-        <div className={`${styles.blob} ${styles.blobB}`} aria-hidden="true" />
+      <main id="contenido">
+        {/* ─── Hero ─── */}
+        <section className={styles.hero}>
+          <div className={styles.heroInner}>
+            <div className={styles.heroText}>
+              <p className={styles.heroTag}>Software para negocios chicos</p>
+              <h1 className={styles.heroTitle}>
+                Turnos, cobros y stock en orden.{' '}
+                <span className={styles.heroAccent}>Sin salir de WhatsApp.</span>
+              </h1>
+              <p className={styles.heroSub}>
+                Tus clientes reservan solos desde un link y a vos te queda todo en un lugar: la
+                agenda del día, quién te debe, la caja y lo que se está por agotar. L&T Agendas
+                ordena lo que pasa detrás del mostrador.
+              </p>
 
-        <div className={styles.heroInner}>
-          <div className={styles.heroText}>
-            <span className={styles.badge}><Icono nombre="sparkles" size={15} /> Clientes y negocios, en una sola app</span>
-            <h1 className={styles.heroTitle}>
-              Reservá turnos y <span className={styles.heroTitleHigh}>gestioná tu negocio</span> sin
-              vueltas
-            </h1>
-            <p className={styles.heroSub}>
-              De un lado, tus clientes reservan online en segundos. Del otro, tu negocio queda
-              ordenado con turnos, cobros y stock. Toda la gestión detrás de tu WhatsApp.
-            </p>
-
-            <div className={styles.heroCtas}>
-              <div className={styles.ctaGroup}>
-                <Link href="/reservar" className={styles.btnBigGhost}>
-                  Reservar turno
+              <div className={styles.heroCtas}>
+                <Link href="/registro" className={styles.btnPrimary}>
+                  Crear cuenta
                 </Link>
-                <span className={styles.ctaTag}>Para clientes · gratis</span>
-              </div>
-              <div className={styles.ctaGroup}>
-                <Link href="/registro" className={styles.btnBig}>
-                  Crear mi negocio
+                <Link href="/login?demo=1" className={styles.btnText}>
+                  Ver la demo <Icono nombre="arrowRight" size={16} />
                 </Link>
-                <span className={styles.ctaTag}>Para negocios · L&T Manager</span>
               </div>
+
+              <ul className={styles.trust}>
+                <li>11 rubros</li>
+                <li>Todas las funciones en los 3 planes</li>
+                <li>Nada que instalar</li>
+              </ul>
             </div>
 
-            <div className={styles.trust}>
-              <span>📅 Reservas online</span>
-              <span>🔔 Recordatorios</span>
-              <span>🏪 11 rubros</span>
-              <span>📱 Mobile-first</span>
-            </div>
-          </div>
-
-          <div className={styles.heroVisual} aria-hidden="true">
-            <div className={styles.mockup}>
-              <div className={styles.mockupBar}>
-                <span className={styles.mockupDot} />
-                <span className={styles.mockupDot} />
-                <span className={styles.mockupDot} />
-                <span className={styles.mockupTitle}>L&T Agendas · Barbería Demo</span>
-              </div>
-              <div className={styles.mockupBody}>
-                <div className={styles.mockupCard}>
-                  <div className={styles.mockupLabel}>Tu reserva</div>
-                  <div className={styles.mockupValue}>16:30</div>
-                  <div className={styles.mockupSub}>Corte + barba · Juan</div>
+            <div className={styles.heroVisual}>
+              <figure
+                className={styles.panel}
+                role="img"
+                aria-label="Panel de L&T Agendas con los turnos del día, lo cobrado y las alertas de stock"
+              >
+                <div className={styles.panelBar}>
+                  <span className={styles.panelDot} />
+                  <span className={styles.panelTitle}>Panel de ejemplo</span>
+                  <span className={styles.panelHoy}>Hoy</span>
                 </div>
-                <div className={styles.mockupCard}>
-                  <div className={styles.mockupLabel}>Recordatorio</div>
-                  <div className={styles.mockupValue}>Este turno</div>
-                  <div className={styles.mockupSub}>Confirmado ✓</div>
+
+                <div className={styles.panelBody}>
+                  <div className={styles.stats}>
+                    <StatPanel icono="calendarRange" valor="8" label="Turnos hoy" />
+                    <StatPanel icono="cash" valor="$42.300" label="Cobrado hoy" />
+                    <StatPanel icono="users" valor="128" label="Clientes" />
+                  </div>
+
+                  <div className={styles.bloque}>
+                    <span className={styles.bloqueHead}>Agenda de hoy</span>
+                    <ul className={styles.turnos}>
+                      <Turno hora="09:00" quien="Juan P." servicio="Corte" estado="Confirmado" />
+                      <Turno hora="10:30" quien="Marta G." servicio="Color" estado="Confirmado" />
+                      <Turno
+                        hora="12:00"
+                        quien="Lucas R."
+                        servicio="Corte y barba"
+                        estado="Pendiente"
+                      />
+                      <Turno hora="16:30" quien="Sofía T." servicio="Peinado" estado="Confirmado" />
+                    </ul>
+                  </div>
+
+                  <div className={styles.alertas}>
+                    <span className={styles.alerta}>
+                      <Icono nombre="alert" size={14} /> 2 clientes deben seña
+                    </span>
+                    <span className={styles.alerta}>
+                      <Icono nombre="package" size={14} /> 3 productos con stock bajo
+                    </span>
+                  </div>
                 </div>
-                <div className={`${styles.mockupCard} ${styles.mockupCardWide}`}>
-                  <div className={styles.mockupLabel}>Panel del negocio</div>
-                  <div className={styles.mockupValue}>8 turnos hoy · $42.300</div>
-                </div>
-              </div>
-            </div>
-
-            <div className={`${styles.floating} ${styles.float1}`}>
-              <span className={styles.floatEmoji}><Icono nombre="check" size={17} /></span>
-              Turno confirmado
-            </div>
-            <div className={`${styles.floating} ${styles.float2}`}>
-              <span className={styles.floatEmoji}><Icono nombre="bell" size={17} /></span>
-              Recordatorio 24hs antes
-            </div>
-            <div className={`${styles.floating} ${styles.float3}`}>
-              <span className={styles.floatEmoji}><Icono nombre="users" size={17} /></span>
-              Cliente nuevo
-            </div>
-            <div className={`${styles.floating} ${styles.float4}`}>
-              <span className={styles.floatEmoji}><Icono nombre="trendingUp" size={17} /></span>
-              Caja actualizada
+              </figure>
+              <p className={styles.panelNota}>Datos de muestra para mostrar el panel.</p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── Dos lados, una sola app ─── */}
-      <section id="dual" className={styles.section}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Una sola app</span>
-          <h2 className={styles.sectionTitle}>
-            Dos lados, <span className={styles.sectionTitleAccent}>una sola app</span>
-          </h2>
-          <p className={styles.sectionSub}>
-            Sin apps raras ni pasos de más: cada uno entra donde le corresponde y todo se conecta
-            solo.
-          </p>
-        </div>
+        {/* ─── El panel: un día de trabajo ─── */}
+        <section id="panel" className={styles.section}>
+          <div className={styles.inner}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>El panel</p>
+              <h2 className={styles.sectionTitle}>Un día de trabajo, ordenado de punta a punta</h2>
+              <p className={styles.sectionSub}>
+                No cambia cómo trabajás: cambia dónde queda cada cosa. Así se ve un día normal con
+                L&T Agendas.
+              </p>
+            </header>
 
-        <div className={styles.dual}>
-          <div className={`${styles.dualCard} ${styles.dualCliente}`}>
-            <span className={styles.dualEmoji}>🧾</span>
-            <span className={styles.dualTag}>Para clientes</span>
-            <h3 className={styles.dualTitle}>Reservá y confirmá tu turno</h3>
-            <ul className={styles.dualList}>
-              <li>Elegí día y hora online, sin llamar.</li>
-              <li>Confirmá o cancelá desde el link o tu cuenta.</li>
-              <li>Recibís un recordatorio antes de tu turno.</li>
-              <li>Guardás el historial de tus visitas.</li>
-            </ul>
-            <Link href="/reservar" className={styles.dualCta}>
-              Reservar turno →
-            </Link>
-          </div>
-
-          <div className={`${styles.dualCard} ${styles.dualNegocio}`}>
-            <span className={styles.dualEmoji}>🏪</span>
-            <span className={styles.dualTag}>Para negocios · L&T Manager</span>
-            <h3 className={styles.dualTitle}>Ordená tu negocio por dentro</h3>
-            <ul className={styles.dualList}>
-              <li>Agenda por día, semana y profesional.</li>
-              <li>Clientes con ficha e historial completo.</li>
-              <li>Cobros, caja, gastos y control de stock.</li>
-              <li>Reportes y comisiones de tu equipo.</li>
-            </ul>
-            <Link href="/registro" className={styles.dualCta}>
-              Crear mi negocio →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Para clientes: reservar en 3 pasos ─── */}
-      <section id="clientes" className={`${styles.section} ${styles.sectionAlt}`}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Para clientes</span>
-          <h2 className={styles.sectionTitle}>
-            Tu turno en <span className={styles.sectionTitleAccent}>3 pasos</span>
-          </h2>
-          <p className={styles.sectionSub}>
-            Sin cuenta, sin llamadas y sin esperas. Elegís, confirmás y listo.
-          </p>
-        </div>
-
-        <div className={styles.pasos}>
-          {PASOS_CLIENTE.map((p, i) => (
-            <div key={p.titulo} className={styles.paso}>
-              <span className={styles.pasoNum}>{i + 1}</span>
-              <span className={styles.pasoEmoji}>{p.emoji}</span>
-              <h3 className={styles.pasoTitle}>{p.titulo}</h3>
-              <p className={styles.pasoText}>{p.texto}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.benefits}>
-          {BENEFICIOS_CLIENTE.map((b) => (
-            <span key={b} className={styles.benefit}>
-              ✓ {b}
-            </span>
-          ))}
-        </div>
-
-        <div className={styles.clienteCta}>
-          <Link href="/reservar" className={styles.btnBigGhost}>
-            Buscar negocio para reservar
-          </Link>
-        </div>
-      </section>
-
-      {/* ─── Barra de rubros ─── */}
-      <section className={styles.rubrosStrip} aria-label="Rubros disponibles">
-        {RUBROS.map((r) => (
-          <a key={r.key} href="#rubros" className={styles.stripChip}>
-            <span><Icono nombre={RUBRO_ICONOS[r.key] ?? 'store'} size={16} /></span>
-            {r.label}
-          </a>
-        ))}
-      </section>
-
-      {/* ─── Para negocios: funciones ─── */}
-      <section id="funciones" className={styles.section}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Para negocios · L&T Manager</span>
-          <h2 className={styles.sectionTitle}>
-            Todo lo que tu negocio necesita,
-            <br />
-            <span className={styles.sectionTitleAccent}>en un solo panel</span>
-          </h2>
-          <p className={styles.sectionSub}>
-            De la agenda al cierre de caja: cada módulo resuelve una parte del día sin que tengas que
-            escribir nada dos veces.
-          </p>
-        </div>
-
-        <div className={styles.grid}>
-          {MODULOS.map((m) => (
-            <div key={m.key} className={styles.feature}>
-              <span className={styles.featureIcon}>
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={m.icon} />
-                </svg>
-              </span>
-              <h3 className={styles.featureTitle}>{m.label}</h3>
-              <p className={styles.featureText}>{MODULO_DESC[m.key]}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── Rubros ─── */}
-      <section id="rubros" className={`${styles.section} ${styles.sectionAlt}`}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Rubros</span>
-          <h2 className={styles.sectionTitle}>
-            Hecho a medida para el <span className={styles.sectionTitleAccent}>rubro de tu negocio</span>
-          </h2>
-          <p className={styles.sectionSub}>
-            Elegí tu rubro y la plataforma adapta la barra lateral, los módulos y el flujo de venta.
-          </p>
-        </div>
-
-        <div className={styles.rubrosGrid}>
-          {RUBROS.map((r) => (
-            <div key={r.key} className={styles.rubroCard}>
-              <span className={styles.rubroEmoji}>{r.emoji}</span>
-              <div>
-                <div className={styles.rubroLabel}>{r.label}</div>
-                <div className={styles.rubroDesc}>{RUBRO_DESC[r.key]}</div>
-              </div>
-            </div>
-          ))}
-          <a href="/registro" className={styles.rubroCardLink}>
-            <span className={styles.rubroEmoji}><Icono nombre="sparkles" size={24} /></span>
-            ¿Otro rubro? Escribinos
-          </a>
-        </div>
-      </section>
-
-      {/* ─── Para negocios: cómo funciona ─── */}
-      <section className={`${styles.section} ${styles.sectionGrad}`}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Empezar</span>
-          <h2 className={styles.sectionTitle}>
-            Y en <span className={styles.sectionTitleAccent}>3 pasos</span> estás ordenado
-          </h2>
-        </div>
-
-        <div className={styles.pasos}>
-          {PASOS_NEGOCIO.map((p, i) => (
-            <div key={p.titulo} className={styles.paso}>
-              <span className={styles.pasoNum}>{i + 1}</span>
-              <span className={styles.pasoEmoji}>{p.emoji}</span>
-              <h3 className={styles.pasoTitle}>{p.titulo}</h3>
-              <p className={styles.pasoText}>{p.texto}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── Planes ─── */}
-      <section id="planes" className={styles.section}>
-        <div className={styles.sectionHead}>
-          <span className={styles.eyebrow}>Planes</span>
-          <h2 className={styles.sectionTitle}>
-            Un plan para cada <span className={styles.sectionTitleAccent}>etapa</span>
-          </h2>
-          <p className={styles.sectionSub}>
-            Empezá gratis y crecé a tu ritmo. Cambiá de plan cuando quieras.
-          </p>
-        </div>
-
-        <div className={styles.planes}>
-          {PLANES.map((p) => (
-            <div key={p.key} className={`${styles.plan} ${p.destacado ? styles.planDestacado : ''}`}>
-              {p.destacado && <span className={styles.planBadge}>Más elegido</span>}
-              <div className={styles.planNombre}>{p.nombre}</div>
-              <div className={styles.planPrecio}>
-                {p.precio} <span className={styles.planPeriodo}>{p.periodo}</span>
-              </div>
-              <p className={styles.planTagline}>{p.tagline}</p>
-              <ul className={styles.planList}>
-                {p.features.map((f) => (
-                  <li key={f} className={styles.planItem}>
-                    <span className={styles.planCheck}>✓</span>
-                    {f}
+            <div className={styles.diaGrid}>
+              <ol className={styles.dia}>
+                {DIA.map((d) => (
+                  <li key={d.hora} className={styles.diaItem}>
+                    <span className={styles.diaHora}>{d.hora}</span>
+                    <h3 className={styles.diaTitle}>{d.titulo}</h3>
+                    <p className={styles.diaText}>{d.texto}</p>
                   </li>
                 ))}
-              </ul>
-              <Link
-                href="/registro"
-                className={p.destacado ? styles.planCtaDestacado : styles.planCta}
-              >
-                Empezar ahora
+              </ol>
+
+              <aside className={styles.modulos}>
+                <h3 className={styles.modulosTitle}>Todo lo que trae el panel</h3>
+                <p className={styles.modulosText}>
+                  Un módulo por cada cosa que hoy resolvés con cuaderno, planilla o memoria.
+                </p>
+                <ul className={styles.chips}>
+                  {MODULOS_CHIP.map((m) => (
+                    <li key={m.key} className={styles.chip}>
+                      {m.label}
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.modulosNota}>
+                  El panel adapta la barra y los módulos al rubro que elegís.
+                </p>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        {/* ─── Rubros ─── */}
+        <section id="rubros" className={`${styles.section} ${styles.sectionAlt}`}>
+          <div className={styles.inner}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Rubros</p>
+              <h2 className={styles.sectionTitle}>Armado para el rubro de tu negocio</h2>
+              <p className={styles.sectionSub}>
+                Elegís el rubro y el panel acomoda la barra, los módulos y el flujo de venta. Vos no
+                configurás nada.
+              </p>
+            </header>
+
+            <ul className={styles.rubros}>
+              {RUBROS.map((r) => (
+                <li key={r.key} className={styles.rubro}>
+                  <Icono nombre={r.icono ?? 'store'} size={18} />
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+
+            <p className={styles.rubroNota}>
+              ¿No ves el tuyo? Escribinos a{' '}
+              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y lo revisamos.
+            </p>
+          </div>
+        </section>
+
+        {/* ─── Para clientes ─── */}
+        <section id="clientes" className={styles.band}>
+          <div className={styles.inner}>
+            <header className={styles.bandHead}>
+              <p className={styles.eyebrow}>Para tus clientes</p>
+              <h2 className={styles.bandTitle}>Del link al turno, en tres pasos</h2>
+              <p className={styles.bandSub}>
+                Sin descargar nada y sin crear cuenta. Reservan desde el celular en menos de un
+                minuto.
+              </p>
+            </header>
+
+            <ol className={styles.pasos}>
+              {PASOS_CLIENTE.map((p, i) => (
+                <li key={p.titulo} className={styles.paso}>
+                  <span className={styles.pasoNum}>{i + 1}</span>
+                  <h3 className={styles.pasoTitle}>{p.titulo}</h3>
+                  <p className={styles.pasoText}>{p.texto}</p>
+                </li>
+              ))}
+            </ol>
+
+            <Link href="/reservar" className={styles.btnGhost}>
+              Buscar negocio para reservar
+            </Link>
+          </div>
+        </section>
+
+        {/* ─── Planes ─── */}
+        <section id="planes" className={styles.section}>
+          <div className={styles.inner}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Planes</p>
+              <h2 className={styles.sectionTitle}>Un plan, todos los módulos</h2>
+              <p className={styles.sectionSub}>
+                No hay funciones bloqueadas: todos los planes traen la app completa. Pagás por
+                cuántos negocios manejás.
+              </p>
+            </header>
+
+            <div className={styles.planes}>
+              {PLANES.map((p) => (
+                <div
+                  key={p.key}
+                  className={`${styles.plan} ${p.destacado ? styles.planDestacado : ''}`}
+                >
+                  <span className={styles.planNombre}>{p.nombre}</span>
+                  <span className={styles.planPrecio}>
+                    {p.precio} <span className={styles.planPeriodo}>{p.periodo}</span>
+                  </span>
+                  <p className={styles.planTagline}>{p.tagline}</p>
+                  <ul className={styles.planList}>
+                    {p.features.map((f) => (
+                      <li key={f} className={styles.planItem}>
+                        <Icono nombre="check" size={15} />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/registro"
+                    className={p.destacado ? styles.planCtaDestacado : styles.planCta}
+                  >
+                            Elegir {p.nombre}
+                  </Link>
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.compare}>
+              <h3 className={styles.compareTitulo}>Compará los planes</h3>
+              <p className={styles.compareHint}>Deslizá para ver los tres →</p>
+              <div className={styles.compareScroll}>
+                <table className={styles.tabla}>
+                  <caption className={styles.tablaCaption}>
+                    Qué incluye cada plan de L&T Agendas
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Qué incluye</th>
+                      {PLANES.map((p) => (
+                        <th key={p.key} scope="col">
+                          {p.nombre}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {COMPARATIVA.map((fila) => (
+                      <tr key={fila.label}>
+                        <th scope="row">{fila.label}</th>
+                        {fila.values
+                          ? fila.values.map((v, i) => (
+                              <td key={i} className={styles.tablaValor}>
+                                {v}
+                              </td>
+                            ))
+                          : PLANES.map((p) => (
+                              <td key={p.key} className={styles.tablaCheck}>
+                                <Icono nombre="check" size={16} />
+                                <span className={styles.srOnly}>Incluido</span>
+                              </td>
+                            ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td />
+                      {PLANES.map((p) => (
+                        <td key={p.key}>
+                          <Link href="/registro" className={styles.tablaCta}>
+                    Elegir {p.nombre}
+                          </Link>
+                        </td>
+                      ))}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p className={styles.compareNota}>
+                Si te quedás corto de negocios, cambiás de plan y seguís con los mismos datos.
+                Cancelás cuando quieras.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ─── Preguntas ─── */}
+        <section id="preguntas" className={`${styles.section} ${styles.sectionAlt}`}>
+          <div className={styles.inner}>
+            <header className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Preguntas frecuentes</p>
+              <h2 className={styles.sectionTitle}>Lo que siempre nos preguntan</h2>
+            </header>
+
+            <div className={styles.faqs}>
+              {FAQS.map((f) => (
+                <details key={f.pregunta} className={styles.faq}>
+                  <summary className={styles.faqPregunta}>{f.pregunta}</summary>
+                  <p className={styles.faqRespuesta}>{f.respuesta}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ─── CTA final ─── */}
+        <section className={styles.ctaBand}>
+          <div className={styles.ctaInner}>
+            <h2 className={styles.ctaTitle}>Empezá hoy y probalo con tu negocio real</h2>
+            <p className={styles.ctaSub}>
+              Creás la cuenta en un minuto, cargás un servicio y mandás tu link. Elegís el plan al
+              entrar y podés cambiarlo o darlo de baja cuando quieras.
+            </p>
+            <div className={styles.ctaCtas}>
+              <Link href="/registro" className={styles.btnPrimary}>
+                Crear cuenta
+              </Link>
+              <Link href="/login?demo=1" className={styles.btnTextOnNavy}>
+                Ver la demo primero <Icono nombre="arrowRight" size={16} />
               </Link>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── Demo CTA ─── */}
-      <section id="demo" className={styles.demoBanda}>
-        <div className={styles.blobDemo} aria-hidden="true" />
-        <h2 className={styles.demoTitle}>Mirala funcionando en menos de 1 minuto</h2>
-        <p className={styles.demoSub}>
-          Entrá a la demo con un negocio de ejemplo cargado y probá agenda, cobros y reportes sin
-          registrarte.
-        </p>
-        <div className={styles.demoCtas}>
-          <Link href="/login" className={styles.btnBigGhost}>
-            Probar la demo
-          </Link>
-          <Link href="/registro" className={styles.btnBig}>
-            Crear mi cuenta
-          </Link>
-        </div>
-      </section>
+          </div>
+        </section>
+      </main>
 
       {/* ─── Footer ─── */}
       <footer className={styles.footer}>
-        <div className={styles.footerBrand}>
-          <span className={styles.brandMark}>L</span>
-          <span className={styles.footerName}>L&T Agendas</span>
-          <p className={styles.footerText}>
-            Una sola app para reservar turnos y gestionar tu negocio. L&T Manager, del lado de los
-            negocios, ordena todo por detrás.
-          </p>
-        </div>
+        <div className={styles.footerInner}>
+          <div className={styles.footerBrand}>
+            <span className={styles.brandMark}>L</span>
+            <span className={styles.footerName}>L&T Agendas</span>
+            <p className={styles.footerText}>
+              Un panel para ordenar tu negocio y una página para que tus clientes reserven solos.
+            </p>
+          </div>
 
-        <div className={styles.footerCols}>
-          <div>
-            <div className={styles.footerColLabel}>Para clientes</div>
-            <div className={styles.footerLinks}>
-              <Link href="/reservar">Reservar turno</Link>
-              <Link href="/login">Mi cuenta</Link>
-              <Link href="#clientes">Cómo reservar</Link>
+          <nav className={styles.footerCols} aria-label="Pie de página">
+            <div>
+              <p className={styles.footerLabel}>Producto</p>
+              <div className={styles.footerLinks}>
+                <a href="#panel">El panel</a>
+                <a href="#rubros">Rubros</a>
+                <a href="#planes">Planes</a>
+                <a href="#preguntas">Preguntas</a>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className={styles.footerColLabel}>Para negocios</div>
-            <div className={styles.footerLinks}>
-              <Link href="/registro">Crear mi negocio</Link>
-              <Link href="/login">Ingresar a L&T Manager</Link>
-              <Link href="#funciones">Funciones</Link>
-              <Link href="#planes">Planes</Link>
+            <div>
+              <p className={styles.footerLabel}>Para clientes</p>
+              <div className={styles.footerLinks}>
+                <Link href="/reservar">Reservar turno</Link>
+                <Link href="/login">Mi cuenta</Link>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className={styles.footerColLabel}>Soporte</div>
-            <div className={styles.footerLinks}>
-              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a>
-              <a href="#planes">FAQ</a>
+            <div>
+              <p className={styles.footerLabel}>Contacto y legales</p>
+              <div className={styles.footerLinks}>
+                <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a>
+                <Link href="/legal/privacidad">Privacidad</Link>
+                <Link href="/legal/terminos">Términos</Link>
+                <Link href="/legal/cookies">Cookies</Link>
+                <Link href="/legal/seguridad">Seguridad</Link>
+              </div>
             </div>
-          </div>
+          </nav>
         </div>
 
         <div className={styles.footerBottom}>
-          © 2026 L&T Agendas · Todos los derechos reservados.
+          <span>© {new Date().getFullYear()} L&T Agendas</span>
+          <span>Hecho para negocios chicos de Argentina.</span>
         </div>
       </footer>
     </div>

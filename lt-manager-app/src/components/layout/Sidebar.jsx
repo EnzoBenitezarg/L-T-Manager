@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Icono from '@/components/ui/Icono';
+import ThemeToggle from '@/components/ui/ThemeToggle';
+import { openCommandPalette } from '@/components/ui/CommandPalette';
 import styles from './Sidebar.module.css';
 import { itemsDelNegocio, RUBROS, rubroIcono } from '@/lib/navegacion';
 import { itemsDelNegocioFiltrados, esAdmin, ROL_ETIQUETA } from '@/lib/permisos';
@@ -127,6 +129,26 @@ export default function Sidebar({ negocio, usuario, miembro }) {
         </div>
       )}
 
+      {/* Buscador rápido (Ctrl+K) */}
+      <button
+        type="button"
+        className={styles.buscarBtn}
+        onClick={() => openCommandPalette()}
+        aria-label="Buscar (Ctrl+K)"
+        title="Buscar (Ctrl+K)"
+      >
+        <svg className={styles.navIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        {!colapsado && (
+          <>
+            <span className={styles.buscarLabel}>Buscar...</span>
+            <kbd className={styles.buscarKbd}>⌘K</kbd>
+          </>
+        )}
+      </button>
+
       {/* Nav */}
       <nav className={styles.nav}>
         {navItems.map(renderNavItem)}
@@ -155,17 +177,27 @@ export default function Sidebar({ negocio, usuario, miembro }) {
       )}
 
       {/* Footer */}
-      {!colapsado && !esMobile && (
+      {!esMobile && (
         <div className={styles.sidebarFooter}>
-          {!esEmpleado && (
-            <Link href="/home" className={styles.negociosLink}>
-              Mis negocios
-            </Link>
+          <div style={{ marginBottom: colapsado ? 0 : 'var(--sp-2)', display: 'flex', justifyContent: colapsado ? 'center' : 'stretch' }}>
+            <ThemeToggle variant={colapsado ? 'compact' : 'sidebar'} showLabel={!colapsado} />
+          </div>
+          {!colapsado && (
+            <>
+              {!esEmpleado && (
+                <Link href="/home" className={styles.negociosLink}>
+                  Mis negocios
+                </Link>
+              )}
+              <Link href="/perfil" className={styles.negociosLink}>
+                Mi cuenta
+              </Link>
+              <div className={styles.planBadge}>Plan {usuario?.plan}</div>
+              <button onClick={handleLogout} className={styles.logoutBtn}>
+                Cerrar sesión
+              </button>
+            </>
           )}
-          <div className={styles.planBadge}>Plan {usuario?.plan}</div>
-          <button onClick={handleLogout} className={styles.logoutBtn}>
-            Cerrar sesión
-          </button>
         </div>
       )}
 
@@ -178,14 +210,31 @@ export default function Sidebar({ negocio, usuario, miembro }) {
               <button className={styles.masClose} onClick={() => setMasAbierto(false)} aria-label="Cerrar"><Icono nombre="x" /></button>
             </div>
             <nav className={styles.masNav}>
+              <button
+                type="button"
+                className={styles.masBuscarBtn}
+                onClick={() => {
+                  setMasAbierto(false);
+                  openCommandPalette();
+                }}
+              >
+                <Icono nombre="search" size={18} />
+                <span>Buscar en todo el negocio...</span>
+              </button>
               {masItems.map(renderNavItem)}
             </nav>
             <div className={styles.masFooter}>
+              <div style={{ marginBottom: 'var(--sp-2)', width: '100%' }}>
+                <ThemeToggle variant="sidebar" showLabel />
+              </div>
               {!esEmpleado && (
                 <Link href="/home" className={styles.negociosLink} onClick={() => setMasAbierto(false)}>
                   Mis negocios
                 </Link>
               )}
+              <Link href="/perfil" className={styles.negociosLink} onClick={() => setMasAbierto(false)}>
+                Mi cuenta
+              </Link>
               <button onClick={handleLogout} className={styles.logoutBtn}>
                 Cerrar sesión
               </button>

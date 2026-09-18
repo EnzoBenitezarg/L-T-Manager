@@ -1,21 +1,52 @@
-.forgotRow {
-  margin-top: var(--sp-4);
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--c-text-2);
+.googleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
 }
 
-.forgotLink {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 0.85rem;
-  color: var(--c-accent);
-  font-weight: 600;
-  cursor: pointer;
+.googleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  color: var(--c-text);
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background var(--t-fast), border-color var(--t-fast);
 }
 
-.forgotLink:hover { text-decoration: underline; }
+.googleBtn:hover {
+  background: var(--c-surface-hover);
+}
+
+.googleBtn:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.googleDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: 0.8rem;
+  color: var(--c-text-3);
+}
+
+.googleDivider::before,
+.googleDivider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
 
 .forgotForm {
   display: flex;
@@ -32,8 +63,8 @@
 
 .forgotNote {
   font-size: 0.85rem;
+  line-height: 1.55;
   color: var(--c-text-2);
-  line-height: 1.5;
   margin: 0;
 }
 
@@ -42,10 +73,10 @@
   width: 100%;
   min-width: 0;
   padding: var(--sp-3);
-  border: 1px dashed var(--c-border);
+  border: 1px dashed var(--c-border-strong);
   border-radius: var(--r-md);
   background: var(--c-bg);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-size: 0.85rem;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -53,10 +84,6 @@
   text-decoration: none;
 }
 
-.forgotLinkBox:hover { border-color: var(--c-accent); }
-
-@media (max-width: 480px) {
-  .forgotRow {
-    font-size: 0.8rem;
-  }
+.forgotLinkBox:hover {
+  border-color: var(--c-accent);
 }

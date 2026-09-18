@@ -4,6 +4,14 @@ export function formatearMonto(n) {
   return `$${num.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 }
 
+// Nombre legible de cada método de pago (sin emojis, para UI)
+export const METODO_NOMBRE = {
+  EFECTIVO: 'Efectivo',
+  TRANSFERENCIA: 'Transferencia',
+  TARJETA: 'Tarjeta',
+  MERCADO_PAGO: 'MercadoPago',
+};
+
 // Símbolo corto para cada método de pago
 export const METODO_ETIQUETA = {
   EFECTIVO: '💵 Efectivo',

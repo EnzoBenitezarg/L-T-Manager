@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirAdmin } from '@/lib/apiSegura';
 import { aMinutos } from '@/lib/fecha';
 
 // GET /api/horarios — horarios de atención del negocio activo
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const horarios = await prisma.horario.findMany({
       where: { negocioId: negocio.id },
@@ -21,8 +22,9 @@ export async function GET() {
 // PUT /api/horarios — guarda los 7 días de la semana (upsert).
 // body: [{ diaSemana, abierto, apertura, cierre }]  |  [] para borrar todos (abierto 24 h)
 export async function PUT(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     if (!Array.isArray(body)) {

@@ -37,7 +37,7 @@ export default async function ReservasPage() {
           <Link href="/reservar" className={styles.cta}>Explorar negocios</Link>
         </div>
       ) : (
-        turnos.map((t) => <TurnoCard key={t.id} turno={t} />)
+        turnos.map((t) => <TurnoCard key={t.id} turno={t} verReagendar />)
       )}
     </div>
   );

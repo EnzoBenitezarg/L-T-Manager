@@ -25,7 +25,7 @@
 }
 
 .accent { color: var(--c-accent); }
-.green { color: var(--c-green); }
+.green { color: var(--c-green-ink); }
 .red { color: var(--c-red); }
 
 @media (max-width: 480px) {

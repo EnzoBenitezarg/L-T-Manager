@@ -3,19 +3,17 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Markdown from '@/components/ui/Markdown';
 import Icono from '@/components/ui/Icono';
+import Modal from '@/components/ui/Modal';
+import AvisoIA from '@/components/negocio/AvisoIA';
+import AIResultBadge from '@/components/negocio/AIResultBadge';
+import { TEXTO_IA_LARGO } from '@/lib/iaTransparencia';
 import styles from './page.module.css';
 
-const CAPACIDADES = ['Metricas', 'Clientes', 'Servicios', 'Stock', 'Ingresos', 'WhatsApp'];
-
-const MENSAJES_ESPERA = [
-  'Analizando tu negocio...',
-  'Consultando tus datos...',
-  'Pensando...',
-  'Buscando en tus registros...',
-  'Armando la respuesta...',
-];
-
 const STORAGE_HISTORIAL_KEY = 'lt_ia_historial';
+const PAUSA_AUTO_ENVIO_MS = 1400;
+
+const RECOGNIZER_SUPPORTED = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+const TTS_SUPPORTED = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 const EMPTY_MENSAJES = Object.freeze([]);
 
@@ -59,20 +57,13 @@ function formatFechaRelativa(ts) {
   return new Date(ref).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
 }
 
-function getIconoSugerencia(tipo) {
-  const iconos = {
-    'Deuda': '!',
-    'Stock': '#',
-    'Tendencia': '~',
-    'Turnos': ':',
-    'Servicio': '*',
-    'Clientes': '@',
-    'Margen': '%',
-    'Productos': '^',
-    'Cancelaciones': 'x',
-    'Equipo': '&',
-  };
-  return iconos[tipo] || '?';
+// Texto plano listo para leer en voz alta (sin markdown ni bloques de WhatsApp)
+function textoParaVoz(texto) {
+  return String(texto || '')
+    .replace(/\[MENSAJE WHATSAPP\][\s\S]*?\[\/MENSAJE WHATSAPP\]/g, '')
+    .replace(/[*_`~>#|[\]()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function extraerMensajeWhatsApp(texto) {
@@ -89,13 +80,27 @@ export default function AsistenteIA() {
   const [idActiva, setIdActiva] = useState(null);
   const [input, setInput] = useState('');
   const [cargando, setCargando] = useState(false);
-  const [textoEspera, setTextoEspera] = useState(MENSAJES_ESPERA[0]);
   const [historialAbierto, setHistorialAbierto] = useState(false);
   const chatRef = useRef(null);
   const inputRef = useRef(null);
   const [copiadoId, setCopiadoId] = useState(null);
   const [sugerencias, setSugerencias] = useState([]);
   const [esMac, setEsMac] = useState(false);
+
+  // Modo voz
+  const [modoVozAbierto, setModoVozAbierto] = useState(false);
+  const [escuchando, setEscuchando] = useState(false);
+  const [transcripto, setTranscripto] = useState('');
+  const [leerRespuestas, setLeerRespuestas] = useState(false);
+  const [soporteVoz, setSoporteVoz] = useState(null);
+  const [vozError, setVozError] = useState(null);
+  const [textoModal, setTextoModal] = useState('');
+  const leerRef = useRef(false);
+  const reintentosRef = useRef(0);
+
+  const recRef = useRef(null);
+  const acumuladoRef = useRef('');
+  const pausaTimerRef = useRef(null);
 
   const conversacionActiva = useMemo(
     () => conversaciones.find((c) => c.id === idActiva) || null,
@@ -142,6 +147,21 @@ export default function AsistenteIA() {
     }
   }, []);
 
+  // Soporte de voz y efecto de las voces para TTS
+  useEffect(() => {
+    setSoporteVoz(RECOGNIZER_SUPPORTED);
+    if (TTS_SUPPORTED) window.speechSynthesis.getVoices();
+  }, []);
+
+  // Limpieza al desmontar (micrófono + audio)
+  useEffect(() => {
+    return () => {
+      if (pausaTimerRef.current) clearTimeout(pausaTimerRef.current);
+      recRef.current?.abort?.();
+      if (TTS_SUPPORTED) window.speechSynthesis.cancel();
+    };
+  }, []);
+
   // Cargar sugerencias dinamicas al montar
   useEffect(() => {
     fetch('/api/ia/sugerencias')
@@ -161,7 +181,6 @@ export default function AsistenteIA() {
     setConversaciones(lista);
     setIdActiva(id);
     persistir(lista);
-    setFiltro(null);
     setInput('');
     setHistorialAbierto(false);
     inputRef.current?.focus();
@@ -169,11 +188,11 @@ export default function AsistenteIA() {
 
   function eliminarConversacion(id) {
     const lista = conversaciones.filter((c) => c.id !== id);
-    let nuevoId = idActiva;
+    let idSiguiente = idActiva;
     if (id === idActiva) {
-      nuevoId = lista[0]?.id || null;
-      setIdActiva(nuevoId);
-      if (!nuevoId) {
+      idSiguiente = lista[0]?.id || null;
+      setIdActiva(idSiguiente);
+      if (!idSiguiente) {
         const nId = nuevoId();
         const nueva = { id: nId, titulo: 'Nueva consulta', creado: ahoraMs(), mensajes: [] };
         lista.unshift(nueva);
@@ -186,7 +205,6 @@ export default function AsistenteIA() {
 
   function seleccionar(id) {
     setIdActiva(id);
-    setFiltro(null);
     setHistorialAbierto(false);
   }
 
@@ -195,27 +213,15 @@ export default function AsistenteIA() {
     const chat = chatRef.current;
     if (!chat) return;
     chat.scrollTo({ top: chat.scrollHeight, behavior: mensajes.length > 0 ? 'smooth' : 'auto' });
-  }, [mensajes, cargando, textoEspera]);
+  }, [mensajes, cargando]);
 
   // Auto-crecer el textarea mientras se escribe
   function handleInput(e) {
     const el = e.target;
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
     setInput(el.value);
   }
-
-  // Ciclar textos de espera mientras carga
-  useEffect(() => {
-    if (!cargando) return;
-    let i = 0;
-    setTextoEspera(MENSAJES_ESPERA[0]);
-    const timer = setInterval(() => {
-      i = (i + 1) % MENSAJES_ESPERA.length;
-      setTextoEspera(MENSAJES_ESPERA[i]);
-    }, 1400);
-    return () => clearInterval(timer);
-  }, [cargando]);
 
   // Deriva un título a partir del primer mensaje del usuario
   function derivarTitulo(mensajesLista) {
@@ -235,7 +241,8 @@ export default function AsistenteIA() {
     });
   }
 
-  async function enviar(mensaje) {
+  async function enviar(mensaje, opciones = {}) {
+    const { breve = false, hablar = false } = opciones;
     const texto = (mensaje || input).trim();
     if (!texto || cargando) return;
 
@@ -267,13 +274,18 @@ export default function AsistenteIA() {
       const res = await fetch('/api/ia', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: texto, historial: historialReciente }),
+        body: JSON.stringify({ mensaje: texto, historial: historialReciente, breve }),
       });
       const data = await res.json();
 
       if (res.ok && data.respuesta) {
-        const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: data.respuesta, hora: formatHora() }];
+        const primeraRespuesta = !listaMensajesBase.some((m) => m.role === 'assistant');
+        const contenido = primeraRespuesta && data.avisoIA
+          ? `${TEXTO_IA_LARGO}\n\n${data.respuesta}`
+          : data.respuesta;
+        const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: contenido, hora: formatHora() }];
         actualizarConversacion(idActual, final);
+        if (hablar && leerRef.current) hablar(data.respuesta);
       } else {
         const tipo = data?.tipo || 'ERROR_SERVICIO';
         const info = ERRORES_UI[tipo] || ERRORES_UI.ERROR_SERVICIO;
@@ -287,6 +299,156 @@ export default function AsistenteIA() {
       setCargando(false);
       inputRef.current?.focus();
     }
+  }
+
+  // ─── Modo voz ───────────────────────────
+  function hablar(texto) {
+    if (!leerRef.current || !TTS_SUPPORTED) return;
+    const limpio = textoParaVoz(texto);
+    if (!limpio) return;
+    const sintesis = window.speechSynthesis;
+    sintesis.cancel();
+    const voces = sintesis.getVoices();
+    const voz = voces.find((v) => /^es[-_]/.test(v.lang)) || null;
+    const trozoMax = 300;
+    for (let i = 0; i < limpio.length; i += trozoMax) {
+      const u = new SpeechSynthesisUtterance(limpio.slice(i, i + trozoMax));
+      u.lang = 'es-AR';
+      u.rate = 1.04;
+      u.pitch = 1;
+      if (voz) u.voice = voz;
+      sintesis.speak(u);
+    }
+  }
+
+  function iniciarReconocedor() {
+    if (recRef.current) return recRef.current;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'es-AR';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    recRef.current = rec;
+    return rec;
+  }
+
+  function reiniciarPausaAutoEnvio() {
+    if (pausaTimerRef.current) clearTimeout(pausaTimerRef.current);
+    pausaTimerRef.current = setTimeout(() => {
+      pausaTimerRef.current = null;
+      const pedido = acumuladoRef.current.trim();
+      if (!pedido || cargando) return;
+      detenerEscucha();
+      acumuladoRef.current = '';
+      setTranscripto('');
+      enviar(pedido, { breve: true, hablar: true });
+    }, PAUSA_AUTO_ENVIO_MS);
+  }
+
+  function iniciarEscucha() {
+    if (cargando) return;
+    setVozError(null);
+    reintentosRef.current = 0;
+    if (TTS_SUPPORTED) window.speechSynthesis.cancel();
+
+    let rec;
+    try {
+      rec = iniciarReconocedor();
+    } catch {
+      setVozError('No se pudo iniciar el reconocimiento de voz en este navegador.');
+      return;
+    }
+
+    acumuladoRef.current = '';
+    setTranscripto('');
+
+    rec.onresult = (evento) => {
+      reintentosRef.current = 0;
+      let interino = '';
+      let definitivo = '';
+      for (let i = evento.resultIndex; i < evento.results.length; i++) {
+        const r = evento.results[i];
+        if (r.isFinal) definitivo += r[0].transcript;
+        else interino += r[0].transcript;
+      }
+      acumuladoRef.current += definitivo;
+      setTranscripto(acumuladoRef.current + interino);
+      reiniciarPausaAutoEnvio();
+    };
+
+    rec.onerror = (e) => {
+      const err = e.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        setEscuchando(false);
+        setVozError('Permiso de micrófono denegado. Permití el acceso al micrófono para usar el modo voz.');
+      } else if (err === 'no-speech' || err === 'aborted') {
+        // silencio o corte intencional: no es un error
+      } else if (err === 'network') {
+        setEscuchando(false);
+        if (reintentosRef.current < 3) {
+          reintentosRef.current += 1;
+          setVozError('El servicio de voz tuvo un problema (error de red del navegador). Reintentando…');
+          setTimeout(() => {
+            try {
+              recRef.current?.start();
+              setEscuchando(true);
+              setVozError(null);
+            } catch {
+              // si falla el reintento, el usuario toca el micrófono de nuevo
+            }
+          }, 900);
+        } else {
+          reintentosRef.current = 0;
+          setVozError('El servicio de voz no respondió. Tocá el micrófono para volver a intentar.');
+        }
+      } else {
+        setEscuchando(false);
+        setVozError(`Error del reconocimiento de voz (${err}).`);
+      }
+    };
+
+    rec.onend = () => {
+      setEscuchando(false);
+      if (pausaTimerRef.current) clearTimeout(pausaTimerRef.current);
+      pausaTimerRef.current = null;
+    };
+
+    try {
+      rec.start();
+      setEscuchando(true);
+    } catch {
+      setEscuchando(false);
+      setVozError('El reconocimiento de voz no se pudo iniciar.');
+    }
+  }
+
+  function detenerEscucha() {
+    if (pausaTimerRef.current) clearTimeout(pausaTimerRef.current);
+    pausaTimerRef.current = null;
+    try {
+      recRef.current?.stop();
+    } catch {
+      // se ignora
+    }
+    setEscuchando(false);
+  }
+
+  function abrirModoVoz() {
+    setVozError(null);
+    setTranscripto('');
+    setLeerRespuestas(true);
+    leerRef.current = true;
+    setModoVozAbierto(true);
+    if (TTS_SUPPORTED) window.speechSynthesis.cancel();
+  }
+
+  function cerrarModoVoz() {
+    detenerEscucha();
+    setTranscripto('');
+    setModoVozAbierto(false);
+    // No se cancela el audio ni se apaga la lectura: la respuesta pendiente
+    // sigue hablándose aunque el modal se haya cerrado.
   }
 
   function handleKeyDown(e) {
@@ -382,10 +544,17 @@ export default function AsistenteIA() {
               <div className={styles.workspaceHeaderTitles}>
                 <h2 className={styles.workspaceTitle}>Asistente IA de L&T</h2>
               </div>
-              <p className={styles.workspaceSub}>Analizando los datos de tu negocio</p>
+              <p className={styles.workspaceSub}>En línea · datos en tiempo real</p>
             </div>
           </div>
           <div className={styles.workspaceActions}>
+            <button className={styles.voiceBtn} onClick={abrirModoVoz} title="Modo voz" aria-label="Modo voz">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={styles.voiceBtnSvg}>
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+            </button>
             {mensajes.length > 0 && (
               <button className={styles.iconBtn} onClick={nuevaConsulta} title="Limpiar conversación" aria-label="Limpiar conversación">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={styles.iconBtnSvg}>
@@ -398,31 +567,23 @@ export default function AsistenteIA() {
           </div>
         </div>
 
+        <div className={styles.avisoWrap}>
+          <AvisoIA />
+        </div>
+
         <div className={styles.chat} ref={chatRef}>
           {vacio && (
             <div className={styles.welcome}>
-              <div className={styles.welcomeBanner}>
-                <span className={styles.welcomeEmoji}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/logo.jpg" alt="" className={styles.welcomeLogo} />
-                </span>
-                <div className={styles.welcomeBannerText}>
-                  <span className={styles.welcomeTitle}>Asistente IA de L&T</span>
-                </div>
-                <p className={styles.welcomeText}>
-                  Soy tu asistente inteligente. Puedo responder preguntas sobre tus clientes, servicios, productos e ingresos en tiempo real.
-                </p>
-              </div>
-
-              <div className={styles.capabilities}>
-                {CAPACIDADES.map((c) => (
-                  <span key={c} className={styles.capability}>{c}</span>
-                ))}
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.jpg" alt="" className={styles.welcomeLogo} />
+              <h2 className={styles.welcomeTitle}>¿Qué querés saber de tu negocio?</h2>
+              <p className={styles.welcomeText}>
+                Preguntá por ventas, clientes, turnos o stock. Te respondo con los datos reales de tu negocio.
+              </p>
 
               {sugerencias.length > 0 && (
                 <div className={styles.sugerenciasContainer}>
-                  <div className={styles.sugerenciasLabel}>Ideas para tu negocio:</div>
+                  <div className={styles.sugerenciasLabel}>Algunas ideas</div>
                   {sugerencias.map((s) => (
                     <button
                       key={s.id}
@@ -430,7 +591,7 @@ export default function AsistenteIA() {
                       onClick={() => enviar(s.accion)}
                       title={s.descripcion}
                     >
-                      <div className={styles.sugerenciaIcono}>{getIconoSugerencia(s.icono)}</div>
+                      <div className={styles.sugerenciaIcono}><Icono nombre="sparkles" size={15} /></div>
                       <div className={styles.sugerenciaInfo}>
                         <div className={styles.sugerenciaTitulo}>{s.titulo}</div>
                         <div className={styles.sugerenciaDesc}>{s.descripcion}</div>
@@ -439,23 +600,27 @@ export default function AsistenteIA() {
                   ))}
                 </div>
               )}
-
             </div>
           )}
 
           {mensajes.map((m, i) => {
-            const esUltimo = i === mensajes.length - 1;
-            const mostrarAvatarAsistente = esUltimo || (mensajes[i + 1]?.role !== 'assistant');
-            const mostrarAvatarUsuario = esUltimo || (mensajes[i + 1]?.role !== 'user');
+            const mostrarAvatarAsistente = i === 0 || mensajes[i - 1]?.role !== 'assistant';
             const mensajeWhatsApp = m.role === 'assistant' ? extraerMensajeWhatsApp(m.content) : null;
             const contenidoParaMostrar = m.role === 'assistant' ? limpiarTextoParaMostrar(m.content) : m.content;
             return (
               <div key={m.id ?? i} className={`${styles.mensaje} ${m.role === 'user' ? styles.userMsg : styles.assistantMsg} ${m.esError ? styles.errorMsg : ''}`}>
-                {m.role === 'assistant' && mostrarAvatarAsistente && <span className={styles.avatar}>{m.esError ? '!' : '*'}</span>}
+                {m.role === 'assistant' && (
+                  <span className={`${styles.avatar} ${mostrarAvatarAsistente ? '' : styles.avatarOculto}`}>
+                    {mostrarAvatarAsistente && <Icono nombre={m.esError ? 'alert' : 'sparkles'} size={14} />}
+                  </span>
+                )}
                 <div className={styles.mensajeCol}>
                   <div className={styles.burbuja}>
                     {m.role === 'assistant' ? <Markdown content={contenidoParaMostrar} /> : m.content}
                   </div>
+                  {m.role === 'assistant' && !m.esError && (
+                    <div className={styles.iaBadgeRow}><AIResultBadge /></div>
+                  )}
                   {mensajeWhatsApp && (
                     <div className={styles.whatsappPreview}>
                       <div className={styles.whatsappLabel}>Mensaje para WhatsApp:</div>
@@ -483,7 +648,6 @@ export default function AsistenteIA() {
                     )}
                   </div>
                 </div>
-                {m.role === 'user' && mostrarAvatarUsuario && <span className={styles.avatar}>o</span>}
               </div>
             );
           })}
@@ -498,7 +662,7 @@ export default function AsistenteIA() {
                     <span className={styles.dot} />
                     <span className={styles.dot} />
                   </div>
-                  <span className={styles.typingLabel}>{textoEspera}</span>
+                  <span className={styles.typingLabel}>Consultando tus datos…</span>
                 </div>
               </div>
             </div>
@@ -506,16 +670,6 @@ export default function AsistenteIA() {
         </div>
 
         <div className={styles.composer}>
-          {sugerencias.length > 0 && (
-            <div className={styles.composerChips}>
-              <span className={styles.chipsLabel}>Sugeridos:</span>
-              {sugerencias.slice(0, 4).map((s) => (
-                <button key={s.id} className={styles.chip} onClick={() => enviar(s.accion)} title={s.descripcion}>
-                  {s.titulo}
-                </button>
-              ))}
-            </div>
-          )}
           <div className={styles.inputBox}>
             <textarea
               ref={inputRef}
@@ -540,6 +694,106 @@ export default function AsistenteIA() {
           </div>
         </div>
       </section>
+
+      {modoVozAbierto && (
+        <Modal title="Modo voz" onClose={cerrarModoVoz}>
+          <div className={styles.vozModal}>
+            {soporteVoz === false && (
+              <div className={styles.vozUnsupported}>
+                <strong>Este navegador no soporta reconocimiento de voz.</strong>
+                <p>Para hablar con el asistente usá Chrome o Edge. Mientras tanto podés seguir escribiendo normalmente.</p>
+              </div>
+            )}
+            {soporteVoz && (
+              <>
+                <div className={styles.vozStatusRow}>
+                  <span className={`${styles.vozStatusDot} ${escuchando ? styles.vozStatusDotOn : ''}`} />
+                  <span className={styles.vozStatusText}>{escuchando ? 'Escuchando…' : 'Listo para escuchar'}</span>
+                </div>
+
+                <button
+                  type="button"
+                  className={`${styles.vozBigBtn} ${escuchando ? styles.vozBigBtnOn : ''}`}
+                  onClick={escuchando ? detenerEscucha : iniciarEscucha}
+                  disabled={cargando}
+                  aria-label={escuchando ? 'Dejar de escuchar' : 'Empezar a escuchar'}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+
+                <p className={styles.vozHint}>{escuchando ? 'Hablá ahora · se envía solo al hacer una pausa' : 'Tocá el micrófono y hablá'}</p>
+
+                <div className={styles.vozTranscripto}>{transcripto || '…'}</div>
+
+                {vozError && <p className={styles.vozError}>{vozError}</p>}
+
+                <div className={styles.vozRow}>
+                  <button
+                    type="button"
+                    className={styles.vozSendBtn}
+                    disabled={!transcripto.trim() || cargando}
+                    onClick={() => {
+                      const pedido = transcripto.trim();
+                      if (!pedido) return;
+                      detenerEscucha();
+                      acumuladoRef.current = '';
+                      setTranscripto('');
+                      enviar(pedido);
+                    }}
+                  >
+                    {cargando ? 'Procesando…' : 'Enviar texto'}
+                  </button>
+                  <label className={styles.vozToggle}>
+                    <input
+                      type="checkbox"
+                      checked={leerRespuestas}
+                      onChange={(e) => {
+                        setLeerRespuestas(e.target.checked);
+                        leerRef.current = e.target.checked;
+                        if (!e.target.checked && TTS_SUPPORTED) window.speechSynthesis.cancel();
+                      }}
+                    />
+                    <span>Leer respuesta en voz alta</span>
+                  </label>
+                </div>
+
+                <div className={styles.vozTextoRow}>
+                  <input
+                    type="text"
+                    className={styles.vozTextoInput}
+                    placeholder="O escribí tu pregunta acá…"
+                    value={textoModal}
+                    onChange={(e) => setTextoModal(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && textoModal.trim() && !cargando) {
+                        enviar(textoModal.trim(), { breve: true, hablar: true });
+                        setTextoModal('');
+                      }
+                    }}
+                    disabled={cargando}
+                  />
+                  <button
+                    type="button"
+                    className={styles.vozTextoEnviar}
+                    disabled={!textoModal.trim() || cargando}
+                    onClick={() => {
+                      enviar(textoModal.trim(), { breve: true, hablar: true });
+                      setTextoModal('');
+                    }}
+                  >
+                    Enviar
+                  </button>
+                </div>
+                <p className={styles.vozTextoHint}>Escribí o hablá: la respuesta se lee en voz alta.</p>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

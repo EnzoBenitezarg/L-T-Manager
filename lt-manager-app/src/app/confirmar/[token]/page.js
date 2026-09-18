@@ -14,6 +14,8 @@ export default function ConfirmarTurno() {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [resuelto, setResuelto] = useState(null);
+  const [editorCancel, setEditorCancel] = useState(false);
+  const [telefonoCheck, setTelefonoCheck] = useState('');
 
   const token = params?.token;
 
@@ -39,12 +41,13 @@ export default function ConfirmarTurno() {
   }, [token]);
 
   const accion = async (tipo) => {
+    if (tipo === 'cancelar' && !editorCancel) { setEditorCancel(true); return; }
     setProcesando(true);
     try {
       const r = await fetch(`/api/confirmar/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: tipo }),
+        body: JSON.stringify({ accion: tipo, telefono: tipo === 'cancelar' ? telefonoCheck : undefined }),
       });
       const d = await r.json();
       if (!r.ok) {
@@ -132,8 +135,31 @@ export default function ConfirmarTurno() {
             </div>
             {turno.confirmado ? (
               <p className={styles.ok}>Vas a asistir. ¡Te esperamos!</p>
+            ) : editorCancel ? (
+              <div className={styles.botones}>
+                <label htmlFor="telefonoCheck" className={styles.rotulo}>Para cancelar, escribí los últimos 4 dígitos del teléfono con el que reservaste:</label>
+                <input
+                  id="telefonoCheck"
+                  className={styles.input}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={telefonoCheck}
+                  onChange={(e) => setTelefonoCheck(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  disabled={procesando}
+                  placeholder="Ej: 1234"
+                />
+                {error && <p className={styles.error} role="alert">{error}</p>}
+                <button className={styles.btn} onClick={() => accion('cancelar')} disabled={procesando || telefonoCheck.length < 4}>
+                  {procesando ? '...' : 'Confirmar cancelación'}
+                </button>
+                <button className={styles.btnSecundario} onClick={() => { setEditorCancel(false); setTelefonoCheck(''); setError(''); }} disabled={procesando}>
+                  Volver
+                </button>
+              </div>
             ) : (
               <div className={styles.botones}>
+                {error && <p className={styles.error} role="alert">{error}</p>}
                 <button className={styles.btn} onClick={() => accion('confirmar')} disabled={procesando}>
                   {procesando ? '...' : '✓ Voy a asistir'}
                 </button>

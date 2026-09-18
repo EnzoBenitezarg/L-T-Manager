@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getNegocioActivo } from '@/lib/auth';
+import { exigirAdmin } from '@/lib/apiSegura';
 import { parseConfig, serializarConfig, zonaDe } from '@/lib/negocioConfig';
 
 function fechaEnZona(zona) {
@@ -43,8 +44,9 @@ async function aplicarRecurrentes(negocio) {
 
 // GET /api/gastos
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     await aplicarRecurrentes(negocio);
     const gastos = await prisma.gasto.findMany({ where: { negocioId: negocio.id }, orderBy: { fecha: 'desc' } });
@@ -56,8 +58,9 @@ export async function GET() {
 
 // POST /api/gastos
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     const { concepto, monto, categoria } = body;

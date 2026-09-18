@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 // POST /api/cobros/cuota — registrar pago de cuota/membresía de un cliente (rubro gimnasio)
 // Crea un turno COMPLETADO + su pago en una sola operación.
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
 
   try {
     const body = await request.json();

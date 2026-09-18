@@ -12,7 +12,7 @@ export default function StatCard({ icono, label, valor, tendencia, className = '
       )}
       <div className={styles.info}>
         <span className={styles.label}>{label}</span>
-        <span className={styles.valor}>{valor}</span>
+        <span className={styles.valor} title={String(valor ?? '')}>{valor}</span>
       </div>
       {tendencia && (
         <span className={`${styles.tendencia} ${styles[tendencia.dir]}`}>

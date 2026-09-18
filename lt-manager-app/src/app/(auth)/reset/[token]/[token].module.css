@@ -11,7 +11,7 @@
   transition: all var(--t-fast);
   border: none;
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   width: 100%;
   text-align: center;
   text-decoration: none;

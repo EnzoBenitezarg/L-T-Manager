@@ -53,7 +53,7 @@
 
 .tabActive {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
 }
 
 /* ─── Layout principal ───────────────────────── */
@@ -84,6 +84,60 @@
 
 .seccion {
   padding: var(--sp-5) var(--sp-6);
+}
+
+.fidelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.selloList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.selloRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.selloInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.selloNombre {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.selloMeta {
+  font-size: 0.75rem;
+  color: var(--c-text-2);
+}
+
+.selloForm {
+  border-top: 1px solid var(--c-border-2);
+  padding-top: var(--sp-4);
 }
 
 .seccionTitle {
@@ -198,7 +252,7 @@
   box-shadow: var(--focus-ring);
 }
 .rubroBtnActive {
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-ink);
   background: var(--c-accent-dim);
   box-shadow: inset 0 0 0 1px var(--c-accent);
 }
@@ -275,7 +329,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--c-on-accent);
   transition: transform var(--t-fast);
 }
 .switchOn .switchKnob {
@@ -288,7 +342,7 @@
   min-width: 3.4rem;
   text-align: center;
 }
-.horarioEstadoOn { color: var(--c-green); }
+.horarioEstadoOn { color: var(--c-green-ink); }
 .horarioEstadoOff { color: var(--c-red); }
 
 /* ─── Reservas online ────────────────────────── */
@@ -338,12 +392,42 @@
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
   background: var(--c-surface-2);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-size: 0.85rem;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.recordatorioRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-border);
+}
+.recordatorioRow .publicoInfo {
+  max-width: 42ch;
+}
+.recordatorioSelect {
+  flex-shrink: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--c-text);
+}
+
+@media (max-width: 600px) {
+  .recordatorioRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .horarioTimes {
@@ -404,7 +488,7 @@
 
 .moduloOn {
   background: var(--c-accent-dim);
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-ink);
   color: var(--c-text);
 }
 
@@ -433,7 +517,7 @@
 }
 .moduloOn .moduloIcon {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
 }
 
 .moduloLabel {
@@ -473,12 +557,12 @@
 
 .error {
   background: var(--c-red-dim);
-  color: var(--c-red);
+  color: var(--c-red-ink);
 }
 
 .msg {
   background: var(--c-green-dim);
-  color: var(--c-green);
+  color: var(--c-green-ink);
 }
 
 /* ─── Cuenta ─────────────────────────────────── */
@@ -508,6 +592,38 @@
   font-weight: 600;
   color: var(--c-text);
   text-transform: capitalize;
+}
+
+.planCta {
+  display: block;
+  margin-top: var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: center;
+  border-radius: var(--r-md);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.planCta:hover {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.planLink {
+  display: block;
+  margin-top: var(--sp-2);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  transition: color var(--t-fast);
+}
+
+.planLink:hover {
+  color: var(--c-accent);
 }
 
 /* ─── Auditoría ──────────────────────────────── */
@@ -592,7 +708,7 @@
 }
 
 .exportBtn:hover {
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-ink);
   color: var(--c-accent-hover);
   background: var(--c-accent-dim);
 }
@@ -619,7 +735,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .tabs {
     position: sticky;
     top: var(--header-h, 0);
@@ -642,7 +758,7 @@
     z-index: 20;
     background: var(--c-bg);
     padding: var(--sp-3) 0;
-    box-shadow: 0 -4px 12px rgba(29, 27, 46, 0.08);
+    border-top: 1px solid var(--c-border-2);
   }
   .actions > * {
     width: 100%;

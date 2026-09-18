@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 // GET /api/ventas
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('ventas');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const ventas = await prisma.venta.findMany({
       where: { negocioId: negocio.id },
@@ -20,8 +21,9 @@ export async function GET() {
 
 // POST /api/ventas — registrar venta de productos (sin turno asociado)
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('ventas');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     const { items, metodo, tipo, comboId } = body;

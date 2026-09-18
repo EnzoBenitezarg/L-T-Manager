@@ -1,12 +1,13 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(28, 28, 30, 0.5);
+  background: var(--c-overlay);
   z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--sp-4);
+  overflow-y: auto;
   animation: fadeIn 140ms var(--ease) forwards;
 }
 
@@ -21,6 +22,9 @@
   box-shadow: var(--sh-lg);
   border: 1px solid var(--c-border);
   width: 100%;
+  max-height: calc(100vh - 2 * var(--sp-4));
+  display: flex;
+  flex-direction: column;
   animation: slideUp 180ms var(--ease) forwards;
 }
 
@@ -75,34 +79,44 @@
 
 .body {
   padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  overflow-y: auto;
+  min-height: 0;
 }
 
-/* Teléfonos: modales grandes a pantalla completa; compactos como tarjeta centrada */
-@media (max-width: 480px) {
+@media (min-width: 1441px) {
+  .modal.lg {
+    max-height: min(calc(100vh - 2 * var(--sp-4)), 900px);
+  }
+}
+
+/* Teléfonos: modales como bottom sheet accesible con soporte para safe-area */
+@media (max-width: 768px) {
   .overlay {
-    padding: var(--sp-3);
-    align-items: center;
-    background: rgba(28, 28, 30, 0.6);
+    padding: 0;
+    align-items: flex-end;
+    background: var(--c-overlay);
   }
 
   .modal {
-    max-height: 90vh;
-    border-radius: var(--r-xl);
+    max-height: 92dvh;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    border-bottom: none;
     display: flex;
     flex-direction: column;
   }
 
   .modal.lg {
-    height: 100%;
-    max-height: 100%;
-    max-width: 100%;
-    border-radius: 0;
-    border: none;
+    max-height: 96dvh;
+  }
+
+  .header {
+    padding: var(--sp-3) var(--sp-4);
   }
 
   .body {
     flex: 1;
     overflow-y: auto;
-    padding: var(--sp-4) var(--sp-5) calc(var(--sp-5) + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+    padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
   }
 }

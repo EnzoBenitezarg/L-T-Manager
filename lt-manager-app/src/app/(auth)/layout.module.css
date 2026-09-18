@@ -2,8 +2,5 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(56% 70% at 90% 6%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
-    radial-gradient(46% 60% at 4% 94%, rgba(232, 224, 240, 0.7) 0%, transparent 58%),
-    var(--c-bg);
+  background: var(--c-bg);
 }

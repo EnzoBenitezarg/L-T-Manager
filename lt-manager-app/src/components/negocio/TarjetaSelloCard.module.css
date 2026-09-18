@@ -1,0 +1,103 @@
+.card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  padding: var(--sp-4);
+}
+
+.cardDone {
+  border-color: var(--c-green);
+  background: var(--c-green-dim);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nombre {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.meta {
+  font-size: 0.75rem;
+  color: var(--c-text-2);
+}
+
+.completadas {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--c-green-ink);
+  background: var(--c-green-dim);
+  border-radius: var(--r-full);
+  padding: 0.15rem 0.5rem;
+}
+
+.cardDone .completadas {
+  background: var(--c-surface);
+}
+
+.sellos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+
+.sello {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  border: 1.5px dashed var(--c-border-strong);
+  background: var(--c-surface);
+}
+
+.selloOn {
+  border: none;
+  background: var(--c-accent);
+  box-shadow: inset 0 0 0 4px var(--c-accent-dim);
+}
+
+.cardDone .selloOn {
+  background: var(--c-green);
+  box-shadow: inset 0 0 0 4px var(--c-surface);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.contador {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.falta {
+  font-size: 0.75rem;
+  color: var(--c-text-3);
+}
+
+.aviso {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--c-green-ink);
+}

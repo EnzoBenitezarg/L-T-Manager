@@ -26,7 +26,7 @@
 
 .input::placeholder { color: var(--c-text-3); }
 
-.inputError { border-color: var(--c-red) !important; }
-.inputError:focus { box-shadow: 0 0 0 3px rgba(192,57,43,0.1) !important; }
+.input.inputError { border-color: var(--c-red); }
+.input.inputError:focus { box-shadow: var(--focus-ring-error); }
 
-.errorText { font-size: 0.75rem; color: var(--c-red); }
+.errorText { font-size: 0.75rem; color: var(--c-red-ink); }

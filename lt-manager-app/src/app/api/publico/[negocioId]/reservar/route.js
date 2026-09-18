@@ -63,62 +63,85 @@ export async function POST(request, { params }) {
 
     const usuario = await getUsuario();
 
-    // 1) Si el cliente tiene cuenta vinculada a este negocio, usarla directamente
-    let cliente = null;
-    if (usuario?.tipo === TIPOS.CLIENTE) {
-      cliente = await prisma.cliente.findUnique({
-        where: { negocioId_usuarioId: { negocioId: negocio.id, usuarioId: usuario.id } },
-      });
-    }
+    // Alta y re-validación atómica: la disponibilidad se verifica de nuevo DENTRO
+    // de la transacción, justo antes del create, para evitar dobles reservas
+    // cuando dos visitantes piden la misma hora en paralelo.
+    const turno = await prisma.$transaction(async (tx) => {
+      // 1) Si el cliente tiene cuenta vinculada a este negocio, usarla directamente
+      let cliente = null;
+      if (usuario?.tipo === TIPOS.CLIENTE) {
+        cliente = await tx.cliente.findUnique({
+          where: { negocioId_usuarioId: { negocioId: negocio.id, usuarioId: usuario.id } },
+        });
+      }
 
-    // 2) Si no, buscar por teléfono y vincularla si corresponde
-    if (!cliente) {
-      const porTelefono = await prisma.cliente.findFirst({
-        where: { negocioId: negocio.id, telefono: telefonoLimpio },
-      });
-      if (porTelefono) {
-        if (usuario?.tipo === TIPOS.CLIENTE) {
-          if (!porTelefono.usuarioId) {
-            cliente = await prisma.cliente.update({
-              where: { id: porTelefono.id },
-              data: { nombre: nombreLimpio, telefono: telefonoLimpio, usuarioId: usuario.id },
-            });
-          } else if (porTelefono.usuarioId === usuario.id) {
+      // 2) Si no, buscar por teléfono y vincularla si corresponde
+      if (!cliente) {
+        const porTelefono = await tx.cliente.findFirst({
+          where: { negocioId: negocio.id, telefono: telefonoLimpio },
+        });
+        if (porTelefono) {
+          if (usuario?.tipo === TIPOS.CLIENTE) {
+            if (!porTelefono.usuarioId) {
+              cliente = await tx.cliente.update({
+                where: { id: porTelefono.id },
+                data: { nombre: nombreLimpio, telefono: telefonoLimpio, usuarioId: usuario.id },
+              });
+            } else if (porTelefono.usuarioId === usuario.id) {
+              cliente = porTelefono;
+            }
+            // si está vinculada a otro usuario, se crea una ficha nueva abajo
+          } else {
             cliente = porTelefono;
           }
-          // si está vinculada a otro usuario, se crea una ficha nueva abajo
-        } else {
-          cliente = porTelefono;
         }
       }
-    }
 
-    // 3) Crear la ficha nueva (anónima o para el cliente logueado)
-    if (!cliente) {
-      cliente = await prisma.cliente.create({
+      // 3) Crear la ficha nueva (anónima o para el cliente logueado)
+      if (!cliente) {
+        cliente = await tx.cliente.create({
+          data: {
+            negocioId: negocio.id,
+            nombre: nombreLimpio,
+            telefono: telefonoLimpio,
+            email: usuario?.tipo === TIPOS.CLIENTE ? usuario.email : null,
+            usuarioId: usuario?.tipo === TIPOS.CLIENTE ? usuario.id : null,
+          },
+        });
+      }
+
+      // 4) Re-chequeo fino de colisión dentro de la transacción
+      const duracionMin = Number(serv.duracion) || 30;
+      const inicioTs = inicio.getTime();
+      const finTs = inicioTs + duracionMin * 60000;
+      const [inicioDia, finDia] = [new Date(`${fecha}T00:00:00`), new Date(`${fecha}T23:59:59`)];
+      const turnosDelDia = await tx.turno.findMany({
+        where: { negocioId: negocio.id, fecha: { gte: inicioDia, lte: finDia } },
+        select: { fecha: true, duracionOverride: true, servicio: { select: { duracion: true } } },
+      });
+      for (const t of turnosDelDia) {
+        const tIni = t.fecha.getTime();
+        const tFin = tIni + (Number(t.duracionOverride) || Number(t.servicio?.duracion) || 0) * 60000;
+        if (inicioTs < tFin && finTs > tIni) {
+          throw new Error('SLOT_OCUPADO');
+        }
+      }
+
+      // 5) Crear el turno
+      const tokenConfirmacion = crypto.randomBytes(8).toString('hex');
+      return tx.turno.create({
         data: {
           negocioId: negocio.id,
-          nombre: nombreLimpio,
-          telefono: telefonoLimpio,
-          email: usuario?.tipo === TIPOS.CLIENTE ? usuario.email : null,
-          usuarioId: usuario?.tipo === TIPOS.CLIENTE ? usuario.id : null,
+          clienteId: cliente.id,
+          servicioId: Number(servicioId),
+          fecha: inicio,
+          estado: 'PENDIENTE',
+          origen: 'WEB',
+          tokenConfirmacion,
+          senia: seniaNum,
+          seniaMetodo: seniaNum > 0 ? String(seniaMetodo || 'EFECTIVO') : null,
         },
       });
-    }
-
-    const tokenConfirmacion = crypto.randomBytes(8).toString('hex');
-    const turno = await prisma.turno.create({
-      data: {
-        negocioId: negocio.id,
-        clienteId: cliente.id,
-        servicioId: Number(servicioId),
-        fecha: inicio,
-        estado: 'PENDIENTE',
-        origen: 'WEB',
-        tokenConfirmacion,
-        senia: seniaNum,
-        seniaMetodo: seniaNum > 0 ? String(seniaMetodo || 'EFECTIVO') : null,
-      },
     });
 
     return NextResponse.json(
@@ -131,6 +154,9 @@ export async function POST(request, { params }) {
       { status: 201 }
     );
   } catch (error) {
+    if (error?.message === 'SLOT_OCUPADO') {
+      return NextResponse.json({ error: 'Esa hora ya no está disponible. Elegí otra.' }, { status: 409 });
+    }
     console.error('publico/reservar error', error);
     return NextResponse.json({ error: 'Error al reservar el turno' }, { status: 500 });
   }

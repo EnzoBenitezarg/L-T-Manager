@@ -1,11 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from './MobileNav.module.css';
 
 export default function MobileNav({ links }) {
   const [abierto, setAbierto] = useState(false);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const alTeclear = (e) => {
+      if (e.key === 'Escape') setAbierto(false);
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [abierto]);
 
   return (
     <div className={styles.wrap}>
@@ -24,7 +33,7 @@ export default function MobileNav({ links }) {
       {abierto && (
         <>
           <div className={styles.backdrop} onClick={() => setAbierto(false)} aria-hidden="true" />
-          <div className={styles.panel}>
+          <div className={styles.panel} role="dialog" aria-label="Menú">
             <nav className={styles.nav}>
               {links.map((l) => (
                 <Link key={l.href} href={l.href} className={styles.link} onClick={() => setAbierto(false)}>

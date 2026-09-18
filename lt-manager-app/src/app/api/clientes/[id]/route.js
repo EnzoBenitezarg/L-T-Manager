@@ -19,7 +19,11 @@ export async function GET(request, { params }) {
         },
         deudas: { orderBy: { creadoEn: 'desc' }, include: { abonos: true } },
         presupuestos: { orderBy: { creadoEn: 'desc' } },
-        giftCards: { orderBy: { creadoEn: 'desc' } },
+        movimientosPuntos: { orderBy: { creadoEn: 'desc' }, take: 30 },
+        progresosSello: {
+          include: { tarjeta: { include: { servicio: { select: { id: true, nombre: true } } } } },
+        },
+        checkIns: { orderBy: { fecha: 'desc' }, take: 10 },
       },
     });
     if (!cliente) return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
@@ -65,12 +69,21 @@ export async function GET(request, { params }) {
         detalle: p.estado,
       });
     }
-    for (const g of cliente.giftCards || []) {
+    for (const m of cliente.movimientosPuntos || []) {
+      const signo = m.tipo === 'CANJE' ? -1 : 1;
       actividad.push({
-        tipo: 'GIFTCARD',
-        fecha: g.creadoEn,
-        titulo: `Gift card ${g.codigo}`,
-        detalle: `saldo $${g.saldo}`,
+        tipo: 'PUNTOS',
+        fecha: m.creadoEn,
+        titulo: `${signo > 0 ? '+' : ''}${signo * m.puntos} puntos`,
+        detalle: m.descripcion || m.tipo,
+      });
+    }
+    for (const c of cliente.checkIns || []) {
+      actividad.push({
+        tipo: 'CHECKIN',
+        fecha: c.fecha,
+        titulo: 'Ingreso al local',
+        detalle: 'Check-in',
       });
     }
     actividad.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
@@ -108,18 +121,41 @@ export async function PUT(request, { params }) {
     if (email !== undefined) data.email = email?.trim() || null;
     if (etiquetas !== undefined) data.etiquetas = etiquetas?.trim() || null;
     if (fechaNacimiento !== undefined) data.fechaNacimiento = fechaNacimiento ? new Date(fechaNacimiento) : null;
-    if (puntos !== undefined && puntos !== null && puntos !== '') {
-      data.puntos = Math.max(0, Math.floor(Number(puntos)));
-    }
     if (ficha) {
       data.notas = serializarFicha(ficha);
     }
 
-    const cliente = await prisma.cliente.updateMany({
-      where: { id: Number(id), negocioId: negocio.id },
-      data,
+    const idNum = Number(id);
+    const actual = await prisma.cliente.findFirst({
+      where: { id: idNum, negocioId: negocio.id },
+      select: { puntos: true },
     });
-    if (cliente.count === 0) return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
+    if (!actual) return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
+
+    const movimientos = [];
+    if (puntos !== undefined && puntos !== null && puntos !== '' && Number.isFinite(Number(puntos))) {
+      const nuevo = Math.max(0, Math.floor(Number(puntos)));
+      const delta = nuevo - (Number(actual.puntos) || 0);
+      data.puntos = nuevo;
+      if (delta !== 0) {
+        movimientos.push(
+          prisma.movimientoPuntos.create({
+            data: {
+              negocioId: negocio.id,
+              clienteId: idNum,
+              tipo: delta < 0 ? 'CANJE' : 'AJUSTE',
+              puntos: Math.abs(delta),
+              descripcion: delta < 0 ? 'Puntos canjeados desde la ficha' : 'Puntos sumados desde la ficha',
+            },
+          })
+        );
+      }
+    }
+
+    await prisma.$transaction([
+      prisma.cliente.updateMany({ where: { id: idNum, negocioId: negocio.id }, data }),
+      ...movimientos,
+    ]);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: 'Error al actualizar cliente' }, { status: 500 });

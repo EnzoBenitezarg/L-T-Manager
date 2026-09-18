@@ -7,6 +7,8 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import PresupuestoPDFBtn from '@/components/negocio/PresupuestoPDFBtn';
+import AIResultBadge from '@/components/negocio/AIResultBadge';
 import styles from './presupuestos.module.css';
 
 const fmt = (n) => '$' + Number(n).toLocaleString('es-AR');
@@ -37,10 +39,46 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
   const [vigencia, setVigencia] = useState('7');
   const [notas, setNotas] = useState('');
   const [items, setItems] = useState([nuevaFila()]);
+  const [pedido, setPedido] = useState('');
+  const [iaCargando, setIaCargando] = useState(false);
+  const [iaError, setIaError] = useState('');
+  const [iaGenerado, setIaGenerado] = useState(false);
 
   useEffect(() => {
     fetch('/api/clientes').then((r) => r.json()).then(setClientes).catch(() => {});
   }, []);
+
+  const sugerirConIA = async () => {
+    setIaCargando(true);
+    setIaError('');
+    try {
+      const res = await fetch('/api/ia/sugerir-presupuesto', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pedido }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.ok) {
+        setIaError(d.error || 'La IA no pudo sugerir ítems.');
+        setIaCargando(false);
+        return;
+      }
+      setItems(d.items.map((it) => ({
+        key: itemKey++,
+        descripcion: it.descripcion,
+        cantidad: String(it.cantidad),
+        precioUnitario: String(it.precioUnitario),
+      })));
+      if (d.clienteId) setClienteId(d.clienteId);
+      else setClienteId(null);
+      if (d.notas) setNotas(d.notas);
+      setIaGenerado(true);
+      setIaCargando(false);
+    } catch {
+      setIaError('Error de conexión con la IA.');
+      setIaCargando(false);
+    }
+  };
 
   const cambiarItem = (key, campo, valor) => {
     setItems(items.map((it) => (it.key === key ? { ...it, [campo]: valor } : it)));
@@ -74,6 +112,25 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
 
   return (
     <form onSubmit={enviar} className={styles.form}>
+      <div className={styles.iaBox}>
+        <div className={styles.iaTitle}>Asistente IA 🤖</div>
+        <div className={styles.iaHint}>
+          Describí qué querés cotizar y la IA arma los ítems con los precios del negocio.
+          Ej: «corte + barba + una pomada, y 2 turnos de coloración»
+        </div>
+        <textarea
+          className={styles.iaTextarea}
+          value={pedido}
+          onChange={(e) => setPedido(e.target.value)}
+          placeholder="Corte con barba + 3 productos para llevar..."
+          rows={2}
+        />
+        {iaError && <div className={styles.iaError}>{iaError}</div>}
+        <Button type="button" variant="secondary" size="sm" onClick={sugerirConIA} disabled={iaCargando || !pedido.trim()}>
+          {iaCargando ? 'Pensando...' : '✨ Sugerir ítems'}
+        </Button>
+      </div>
+
       <div className={styles.label}>Cliente (opcional)</div>
       <SelectBusqueda
         options={clientes}
@@ -95,7 +152,12 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
         onChange={(e) => setVigencia(e.target.value)} />
       <Input label="Notas" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Condiciones, forma de pago..." />
 
-      <div className={styles.label}>Ítems</div>
+      <div className={styles.itemsHeader}>
+        <div className={styles.label}>Ítems</div>
+        {iaGenerado && (
+          <AIResultBadge detalle="Borrador generado por IA: revisá precios y cantidades antes de enviar" />
+        )}
+      </div>
       {items.map((it, i) => (
         <div key={it.key} className={styles.itemRow}>
           <Input label={undefined} placeholder={`Ítem ${i + 1}`} value={it.descripcion}
@@ -170,7 +232,7 @@ export default function PresupuestosPage() {
   };
 
   const totalPendiente = presupuestos
-    .filter((p) => p.estado !== 'COBRADO')
+    .filter((p) => p.estado !== 'COBRADO' && p.estado !== 'VENCIDO')
     .reduce((acc, p) => acc + (p.total || 0), 0);
 
   return (
@@ -222,8 +284,12 @@ export default function PresupuestosPage() {
                   <Button variant="ghostRed" size="iconSm" onClick={() => eliminar(p)}>
                     Eliminar
                   </Button>
+                  <PresupuestoPDFBtn presupuesto={p} />
                   <Button variant="ghost" size="sm"
-                    onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, '_blank')}>
+                    onClick={() => {
+                      const telefono = (p.cliente?.telefono || '').replace(/[^\d]/g, '');
+                      window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(waMsg)}`, '_blank');
+                    }}>
                     WhatsApp
                   </Button>
                 </div>

@@ -1,0 +1,72 @@
+.articulo {
+  display: block;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-accent-ink);
+  margin: 0 0 var(--sp-2);
+}
+
+.h1 {
+  font-family: var(--font-display), var(--font);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--c-text);
+  margin: 0 0 var(--sp-2);
+}
+
+.meta {
+  font-size: 0.78rem;
+  color: var(--c-text-3);
+  margin: 0 0 var(--sp-6);
+}
+
+.gestor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-8);
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface-2);
+}
+
+.gestorTitulo {
+  font-family: var(--font-display), var(--font);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.gestorTexto {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+.gestorAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.pie {
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-border);
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+}
+
+.pie a {
+  color: var(--c-accent);
+  font-weight: 600;
+}

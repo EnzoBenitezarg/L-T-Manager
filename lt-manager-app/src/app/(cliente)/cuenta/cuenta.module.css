@@ -14,7 +14,7 @@
 }
 
 .welcome h1 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: clamp(1.5rem, 4vw, 1.9rem);
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -41,7 +41,7 @@
 }
 
 .sectionTitle h2 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--c-text);
@@ -107,7 +107,7 @@
 }
 
 .cardHora {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--c-text);
@@ -118,7 +118,7 @@
 }
 
 .cardTitulo {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--c-text);
@@ -146,7 +146,7 @@
 }
 
 .cardPrecio {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1rem;
   font-weight: 800;
   color: var(--c-text);
@@ -173,6 +173,23 @@
 
 .cancelBtn:hover {
   background: var(--c-red-dim);
+}
+
+.reagendar {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.reagendar:hover {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .cancelBtn:disabled {
@@ -206,7 +223,7 @@
 }
 
 .empty h2 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--c-text);
@@ -243,16 +260,14 @@
   padding: var(--sp-3) var(--sp-6);
   border-radius: var(--r-full);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-weight: 700;
   font-size: 0.92rem;
-  box-shadow: var(--sh-md);
   white-space: nowrap;
-  transition: background var(--t-fast), transform var(--t-normal);
+  transition: background var(--t-fast);
 }
 .cta:hover {
   background: var(--c-accent-hover);
-  transform: translateY(-1px);
 }
 
 .ctaGhost {

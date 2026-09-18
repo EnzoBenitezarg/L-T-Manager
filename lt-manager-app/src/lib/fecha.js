@@ -34,3 +34,20 @@ export function aDatetimeLocal(date) {
   const mi = String(d.getMinutes()).padStart(2, '0');
   return `${d.getFullYear()}-${mo}-${da}T${h}:${mi}`;
 }
+
+// Etiqueta corta de día: "Hoy", "Ayer" o "17 sept"
+export function diaLegible(fecha) {
+  const d = new Date(fecha);
+  const hoy = new Date();
+  const mismoDia = (a, b) => a.toDateString() === b.toDateString();
+  if (mismoDia(d, hoy)) return 'Hoy';
+  const ayer = new Date(hoy);
+  ayer.setDate(hoy.getDate() - 1);
+  if (mismoDia(d, ayer)) return 'Ayer';
+  return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+}
+
+// Hora local corta: "14:30"
+export function horaCorta(fecha) {
+  return new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+}

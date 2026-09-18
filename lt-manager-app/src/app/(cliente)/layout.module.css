@@ -1,8 +1,6 @@
 .shell {
   min-height: 100vh;
-  background:
-    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
-    var(--c-bg);
+  background: var(--c-bg);
 }
 
 .header {
@@ -14,9 +12,7 @@
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  background: rgba(246, 245, 251, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
 }
 
@@ -35,15 +31,14 @@
   height: 38px;
   border-radius: var(--r-md);
   background: var(--c-accent);
-  color: #fff;
-  font-family: 'Baloo 2', var(--font);
+  color: var(--c-on-accent);
+  font-family: var(--font-brand), var(--font);
   font-weight: 800;
   font-size: 1.3rem;
-  box-shadow: var(--sh-md);
 }
 
 .brandName {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-weight: 700;
   font-size: 1.05rem;
   color: var(--c-text);
@@ -69,24 +64,22 @@
 
 .navLink:hover {
   background: var(--c-accent-dim);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .primaryLink {
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-full);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: var(--sh-md);
-  transition: background var(--t-fast), transform var(--t-normal);
+  transition: background var(--t-fast);
 }
 
 .primaryLink:hover {
   background: var(--c-accent-hover);
-  transform: translateY(-1px);
 }
 
 .logout {
@@ -112,10 +105,38 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 480px) {
-  .brandName,
-  .navLink {
+@media (max-width: 600px) {
+  .header {
+    flex-wrap: wrap;
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  .brandName {
     display: none;
+  }
+
+  .nav {
+    order: 2;
+    width: 100%;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    padding-top: var(--sp-1);
+    border-top: 1px solid var(--c-border-2);
+  }
+
+  .navLink {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--sp-1) var(--sp-2);
+  }
+
+  .primaryLink {
+    margin-left: auto;
+    padding: var(--sp-1) var(--sp-3);
+  }
+
+  .logout {
+    padding: var(--sp-1) var(--sp-2);
   }
 }
 

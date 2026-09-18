@@ -1,389 +1,20 @@
 .page {
-  max-width: 800px;
-  animation: fadeIn 0.3s ease;
+  max-width: 1040px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Date Navigator */
-.dateNav {
+/* ---------- Encabezado y barra de herramientas ---------- */
+.headerActions {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
-  padding: 0.75rem 1rem;
-  flex: 1;
-}
-
-.dateBtn {
-  background: none;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  width: 2rem;
-  height: 2rem;
-  cursor: pointer;
-  font-size: 1.25rem;
-  color: var(--c-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--t-fast);
-  flex-shrink: 0;
-}
-
-.dateBtn:hover {
-  background: var(--c-bg);
-}
-
-.dateBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.dateDisplay {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.dateStr {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--c-text);
-  text-transform: capitalize;
-}
-
-.todayBadge {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: white;
-  background: var(--c-accent);
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--r-full);
-}
-
-.todayBtn {
-  background: none;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  padding: 0.35rem 0.75rem;
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: var(--c-text-2);
-  transition: all var(--t-fast);
-}
-
-.todayBtn:hover {
-  color: var(--c-accent);
-  border-color: var(--c-accent);
-}
-
-.todayBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-/* Turnos list */
-.turnosList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.turnoCard {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-}
-
-.turnoHora {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--c-accent);
-  min-width: 3.5rem;
-  flex-shrink: 0;
-}
-
-.turnoInfo {
-  flex: 1;
-}
-
-.turnoCliente {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.turnoServicio {
-  font-size: 0.85rem;
-  color: var(--c-text-2);
-  margin-top: 0.125rem;
-}
-
-.turnoTel {
-  font-size: 0.8rem;
-  color: var(--c-text-2);
-  text-decoration: none;
-  margin-top: 0.25rem;
-  display: block;
-  transition: color var(--t-fast);
-}
-
-.turnoTel:hover {
-  color: var(--c-accent);
-}
-
-.turnoRight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-.estadoBadge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--r-full);
-}
-
-.estPendiente {
-  background: var(--c-yellow-dim);
-  color: #8a5d10;
-}
-
-.estCompletado {
-  background: var(--c-green-dim);
-  color: #1d6b4a;
-}
-
-.estCancelado {
-  background: var(--c-red-dim);
-  color: var(--c-red);
-}
-
-.estNoShow {
-  background: var(--c-red-dim);
-  color: var(--c-red);
-}
-
-.turnoActions {
-  display: flex;
-  gap: 0.25rem;
+  gap: var(--sp-2);
   align-items: center;
   flex-wrap: wrap;
 }
 
-.linkBtn {
-  background: transparent;
-  color: var(--c-accent);
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--r-sm);
-}
-
-.linkBtn:hover {
-  background: var(--c-accent-dim);
-}
-
-.linkBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.waLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
-  font-size: 0.95rem;
-  text-decoration: none;
-  transition: background var(--t-fast);
-}
-
-.waLink:hover {
-  background: var(--c-accent-dim);
-}
-
-.waLink:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.conflicto {
-  border: 1px solid var(--c-red);
-  background: var(--c-red-dim);
-  color: var(--c-text);
-  border-radius: var(--r-md);
-  padding: 0.6rem 0.75rem;
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
-}
-
-.clienteElegido {
-  font-size: 0.8rem;
-  color: var(--c-text-2);
-  margin-top: 0.25rem;
-}
-
-.crearClienteLink {
-  display: inline-block;
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--c-accent);
-  transition: color var(--t-fast);
-}
-
-.crearClienteLink:hover {
-  color: var(--c-accent-hover);
-}
-
-.repeticion {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--c-text);
-  cursor: pointer;
-}
-.repeticion input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--c-accent);
-}
-.repeticionControles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.profBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-left: 0.35rem;
-  border-left: 3px solid;
-  background: var(--c-surface-2);
-  padding: 0.1rem 0.4rem;
-  border-radius: var(--r-sm);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.serieBadge {
-  display: inline-flex;
-  margin-left: 0.35rem;
-  background: var(--c-surface-2);
-  padding: 0.1rem 0.4rem;
-  border-radius: var(--r-sm);
-  font-size: 0.72rem;
-}
-
-.crearClienteBox {
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  padding: 0.75rem;
-  background: var(--c-surface-2);
-}
-
-.toast {
-  position: fixed;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--c-text);
-  color: #fff;
-  padding: 0.6rem 1.25rem;
-  border-radius: var(--r-full);
-  font-size: 0.9rem;
-  font-weight: 600;
-  box-shadow: var(--sh-lg);
-  z-index: 300;
-  animation: fadeIn 0.2s ease;
-}
-
-.cobroServicio {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--c-text-2);
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--c-border-2);
-}
-
-.empty {
-  text-align: center;
-  color: var(--c-text-2);
-  padding: 4rem 0;
-  line-height: 2;
-}
-
-.emptyBtn {
-  margin-top: 0.5rem;
-}
-
-.formGroup {
-  margin-bottom: 1rem;
-}
-
-.label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
-  color: var(--c-text);
-}
-
-.select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  font-size: 1rem;
-  color: var(--c-text);
-  background-color: var(--c-surface);
-  outline: none;
-  transition: all var(--t-fast);
-  font-family: var(--font);
-}
-
-.select:focus-visible {
-  border-color: var(--c-accent);
-  box-shadow: var(--focus-ring);
-}
-
-.formActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-/* Toolbar y vista */
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -395,26 +26,30 @@
   display: flex;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
-  padding: 0.25rem;
-  gap: 0.25rem;
+  border-radius: var(--r-md);
+  padding: var(--sp-1);
+  gap: var(--sp-1);
 }
 
 .viewBtn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.45rem 1rem;
+  padding: 0.45rem var(--sp-4);
+  font-family: var(--font);
   font-size: 0.85rem;
   font-weight: 600;
-  border-radius: var(--r-md);
+  border: none;
+  background: none;
+  border-radius: var(--r-sm);
   color: var(--c-text-2);
-  transition: all var(--t-fast);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
   min-height: 40px;
 }
 
 .viewBtn:hover {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   background: var(--c-surface-2);
 }
 
@@ -424,42 +59,134 @@
 }
 
 .viewIcon {
-  font-size: 1rem;
-  line-height: 1;
+  display: flex;
+  align-items: center;
 }
 
-.viewActive {
-  background: var(--c-accent);
-  color: white;
-  box-shadow: var(--sh-sm);
-}
-
+.viewActive,
 .viewActive:hover {
-  background: var(--c-accent-hover);
-  color: white;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
-/* Lista de espera bar */
+/* ---------- Navegador de fecha ---------- */
+.dateNav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  flex: 1;
+}
+
+.dateBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.dateBtn:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
+}
+
+.dateBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.dateDisplay {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.dateStr {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--c-text);
+  text-transform: capitalize;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todayBadge {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-accent-ink);
+  background: var(--c-accent-dim);
+  padding: 0.15rem var(--sp-2);
+  border-radius: var(--r-full);
+}
+
+.todayBtn {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: 0.4rem var(--sp-3);
+  min-height: 36px;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  transition: color var(--t-fast), border-color var(--t-fast);
+}
+
+.todayBtn:hover {
+  color: var(--c-accent-ink);
+  border-color: var(--c-accent);
+}
+
+.todayBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- Lista de espera (barra) ---------- */
 .esperaBar {
-  margin-bottom: 1rem;
+  margin-bottom: var(--sp-3);
 }
 
 .esperaBarBtn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--c-accent-dim);
-  color: var(--c-accent);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-family: var(--font);
   font-weight: 600;
   font-size: 0.85rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--r-md);
-  transition: background var(--t-fast);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
 }
 
 .esperaBarBtn:hover {
-  background: var(--c-accent);
-  color: white;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  border-color: var(--c-border-strong);
 }
 
 .esperaBarBtn:focus-visible {
@@ -467,134 +194,258 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Vista semanal */
-.semanaGrid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.6rem;
+/* ---------- Agenda del día ---------- */
+.dayContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
 }
 
-.semanaDia {
-  padding: 0.75rem;
-  min-height: 130px;
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.franja {
   display: flex;
   flex-direction: column;
 }
 
-.semanaHoy {
-  border-color: var(--c-accent);
-}
-
-.semanaHeader {
+.franjaHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
 }
 
-.semanaDiaNombre {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--c-text-2);
-  text-transform: capitalize;
-}
-
-.semanaDiaNum {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--c-text);
-}
-
-.semanaTurns {
+.franjaHeader::after {
+  content: '';
   flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
+
+.franjaTitulo {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.franjaCount {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.turnosList {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--sp-2);
 }
 
-.semanaBloqueo {
-  font-size: 0.72rem;
-  color: var(--c-red);
-  background: var(--c-red-dim);
-  border-radius: var(--r-sm);
-  padding: 0.3rem 0.4rem;
-  text-align: center;
-}
-
-.semanaVacio {
-  color: var(--c-text-3);
-  font-size: 0.85rem;
-}
-
-.semanaTurno {
-  display: flex;
+.turnoCard {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.35rem;
-  background: var(--c-bg);
-  border-radius: var(--r-sm);
-  padding: 0.25rem 0.4rem;
-  font-size: 0.72rem;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-left: 3px solid var(--estado-color, var(--c-border-strong));
+  border-radius: var(--r-md);
+  transition: border-color var(--t-fast), background-color var(--t-fast);
 }
 
-.semanaHora {
-  font-weight: 700;
-  color: var(--c-accent);
+.turnoCard:hover {
+  background: var(--c-surface-2);
+}
+
+.turnoHora {
   flex-shrink: 0;
 }
 
-.semanaCliente {
+.horaInicio {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--c-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.semanaAgregar {
-  margin-top: 0.5rem;
-  width: 100%;
-  padding: 0.3rem;
-  border: 1px dashed var(--c-border);
-  border-radius: var(--r-sm);
+.turnoInfo {
+  min-width: 0;
+}
+
+.turnoLinea {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.turnoCliente {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.turnoServicio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
   color: var(--c-text-2);
-  font-size: 1rem;
-  transition: all var(--t-fast);
+  margin-top: 3px;
 }
 
-.semanaAgregar:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+.profBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.35rem;
+  border-left: 3px solid;
+  background: var(--c-surface-3);
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--r-sm);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.semanaAgregar:focus-visible {
+.serieBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.35rem;
+  background: var(--c-surface-3);
+  color: var(--c-text-2);
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--r-sm);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.turnoTel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--c-text-3);
+  text-decoration: none;
+  transition: color var(--t-fast);
+}
+
+.turnoTel:hover {
+  color: var(--c-accent-ink);
+}
+
+.turnoRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.ctaWa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  background: var(--c-wa);
+  color: var(--c-wa-ink);
+  border-radius: var(--r-md);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--t-fast);
+}
+
+.ctaWa:hover {
+  background: var(--c-wa-hover);
+}
+
+.ctaWa:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.dayContent {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+/* Estados: barra lateral + color de leyenda */
+.cardPendiente {
+  border-left-color: var(--c-yellow);
+  --estado-color: var(--c-yellow);
 }
 
-/* Bloqueos */
+.cardCompletado {
+  border-left-color: var(--c-green);
+  --estado-color: var(--c-green);
+}
+
+.cardCancelado {
+  border-left-color: var(--c-border-strong);
+  --estado-color: var(--c-border-strong);
+  opacity: 0.72;
+}
+
+.cardCancelado .turnoCliente,
+.cardCancelado .semanaCliente {
+  text-decoration: line-through;
+  color: var(--c-text-3);
+}
+
+.cardNoShow {
+  border-left-color: var(--c-red);
+  --estado-color: var(--c-red);
+}
+
+/* Skeletons */
+.turnoSkeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.skeletonInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+}
+
+/* ---------- Bloqueos ---------- */
 .bloqueoCard {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.8rem 1rem;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   background: var(--c-red-dim);
-  border-color: var(--c-red);
+  border-color: var(--c-red-ink);
 }
 
 .bloqueoInfo {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  min-width: 0;
 }
 
 .bloqueoIcon {
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--c-red-ink);
 }
 
 .bloqueoTitulo {
@@ -608,76 +459,128 @@
   color: var(--c-text-2);
 }
 
-/* Sugerencia espera */
-.sugerencia {
-  text-align: center;
+/* ---------- Vista semanal ---------- */
+.semanaGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-2);
 }
 
-.sugeridoCliente {
-  font-size: 1.1rem;
+.semanaDia {
+  padding: var(--sp-3);
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+}
+
+.semanaHoy {
+  border-color: var(--c-accent);
+}
+
+.semanaHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.semanaDiaNombre {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.semanaDiaNum {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--c-text);
-  margin: 0.75rem 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.waBtn {
-  display: inline-block;
-  background: #25D366;
-  color: white;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--r-full);
-  text-decoration: none;
-}
-
-.esperaList {
-  margin-top: 1rem;
-}
-
-.esperaItem {
+.semanaTurns {
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--c-border-2);
+  flex-direction: column;
+  gap: 0.3rem;
 }
 
-.esperaPos {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  background: var(--c-accent-dim);
-  color: var(--c-accent);
-  font-weight: 700;
-  font-size: 0.85rem;
+.semanaBloqueo {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-}
-
-.esperaInfo {
-  flex: 1;
-}
-
-.esperaNombre {
-  font-size: 0.9rem;
+  gap: 0.3rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: var(--c-text);
+  color: var(--c-red-ink);
+  background: var(--c-red-dim);
+  border-radius: var(--r-sm);
+  padding: 0.3rem 0.4rem;
 }
 
-.esperaTexto {
-  font-size: 0.78rem;
+.semanaVacio {
+  color: var(--c-text-3);
+  font-size: 0.8rem;
+}
+
+.semanaTurno {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--c-surface-2);
+  border-left: 3px solid var(--estado-color, var(--c-border-strong));
+  border-radius: var(--r-sm);
+  padding: 0.2rem 0.4rem;
+  font-size: 0.72rem;
+}
+
+.semanaHora {
+  font-weight: 700;
   color: var(--c-text-2);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ─── Vista Mes (calendario mensual) ────────────── */
+.semanaCliente {
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.semanaAgregar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--sp-2);
+  width: 100%;
+  min-height: 30px;
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-text-3);
+  cursor: pointer;
+  transition: border-color var(--t-fast), color var(--t-fast);
+}
+
+.semanaAgregar:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+.semanaAgregar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- Vista mes ---------- */
 .calendar {
   background: var(--c-surface);
-  border: 1px solid var(--c-border-2);
-  border-radius: var(--r-xl);
-  box-shadow: var(--sh-xs);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
   padding: var(--sp-4);
 }
 
@@ -690,11 +593,11 @@
 
 .calendarHeadCell {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--c-text-3);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .calendarGrid {
@@ -717,15 +620,18 @@
   gap: var(--sp-1);
   padding: var(--sp-2) 0;
   min-height: 64px;
-  border: 1px solid var(--c-border-2);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   background: var(--c-surface);
-  transition: all var(--t-fast);
+  color: var(--c-text);
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast);
 }
 
 .calendarCell:hover {
   border-color: var(--c-accent);
-  background: var(--c-accent-dim);
+  background: var(--c-surface-2);
 }
 
 .calendarCell:focus-visible {
@@ -736,24 +642,24 @@
 .calendarHoy {
   border-color: var(--c-accent);
   background: var(--c-accent-dim);
-  box-shadow: inset 0 0 0 1px var(--c-accent);
 }
 
 .calendarBloqueado {
   background: var(--c-red-dim);
-  border-color: var(--c-red);
+  border-color: var(--c-red-ink);
 }
 
 .calendarNum {
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .calendarDots {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--sp-1);
   min-height: 1.1rem;
   flex-wrap: wrap;
 }
@@ -761,7 +667,7 @@
 .calendarCount {
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   background: var(--c-accent-soft);
   border-radius: var(--r-full);
   padding: 0.1rem 0.45rem;
@@ -770,64 +676,422 @@
 }
 
 .calendarLock {
-  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  color: var(--c-red-ink);
 }
 
-@media (max-width: 640px) {
-  .calendar {
-    padding: var(--sp-3);
-  }
-  .calendarCell, .calendarCellEmpty {
-    min-height: 52px;
-  }
-  .calendarNum { font-size: 0.82rem; }
-  .calendarCount { font-size: 0.62rem; padding: 0.05rem 0.3rem; min-width: 1.2rem; }
+.mesLeyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
 }
 
-/* Base para desktop (>1024px) */
-.semanaGrid {
+.leyendaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--c-text-2);
+}
+
+.leyendaPunto {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--estado-color, var(--c-text-3));
+}
+
+/* ---------- Formularios ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.formGroup {
+  margin-bottom: var(--sp-3);
+}
+
+.label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: var(--sp-1);
+  color: var(--c-text-2);
+}
+
+.select {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: 0.9375rem;
+  color: var(--c-text);
+  background-color: var(--c-surface);
+  outline: none;
+  font-family: var(--font);
+}
+
+.select:focus-visible {
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+.row {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.6rem;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
 }
 
-/* Tablet / laptops compactas (769px a 1024px): scroll horizontal para columnas legibles */
+.conflicto {
+  border: 1px solid var(--c-red);
+  background: var(--c-red-dim);
+  color: var(--c-text);
+  border-radius: var(--r-md);
+  padding: 0.6rem var(--sp-3);
+  font-size: 0.85rem;
+  margin-bottom: var(--sp-2);
+}
+
+.clienteElegido {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+  margin-top: var(--sp-1);
+}
+
+.crearClienteLink {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-accent-ink);
+  transition: color var(--t-fast);
+}
+
+.crearClienteLink:hover {
+  color: var(--c-accent-hover);
+}
+
+.crearClienteBox {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  background: var(--c-surface-2);
+}
+
+.repeticion {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.repeticion input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--c-accent);
+}
+
+.repeticionControles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.cobroServicio {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+/* ---------- Sugerencia de lista de espera ---------- */
+.sugerencia {
+  text-align: center;
+}
+
+.sugeridoCliente {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: var(--sp-3) 0;
+}
+
+.waBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--c-wa);
+  color: var(--c-wa-ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-full);
+  text-decoration: none;
+}
+
+.waBtn:hover {
+  background: var(--c-wa-hover);
+}
+
+.waLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-wa);
+  color: var(--c-wa-ink);
+  text-decoration: none;
+}
+
+.waLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.esperaList {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+}
+
+.esperaItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.esperaItem:last-child {
+  border-bottom: none;
+}
+
+.esperaPos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: var(--r-full);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.esperaInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.esperaNombre {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.esperaTexto {
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+}
+
+/* ---------- Parser de reservas por WhatsApp (IA) ---------- */
+.parseoBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.parseoTextarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 0.65rem var(--sp-3);
+  font-size: 0.88rem;
+  color: var(--c-text);
+  background: var(--c-surface);
+  font-family: var(--font);
+  line-height: 1.45;
+}
+
+.parseoTextarea:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.parseoError {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--c-red-ink);
+  background: var(--c-red-dim);
+  padding: var(--sp-2) 0.7rem;
+  border-radius: var(--r-md);
+}
+
+.parseoResultado {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  padding: var(--sp-3);
+}
+
+.parseoIaRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+
+.parseoIaHint {
+  font-size: 0.72rem;
+  color: var(--c-text-3);
+}
+
+.parseoLine {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--c-text);
+  padding: var(--sp-1) 0;
+}
+
+.parseoKey {
+  flex-shrink: 0;
+  width: 76px;
+  font-weight: 700;
+  color: var(--c-text-3);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.parseoAdvertencias {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: var(--sp-2);
+  font-size: 0.8rem;
+  color: var(--c-yellow-ink);
+  background: var(--c-yellow-dim);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  line-height: 1.5;
+}
+
+.parseoAdvertencia {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.parseoSlots {
+  margin-top: var(--sp-2);
+  font-size: 0.82rem;
+  color: var(--c-text-2);
+  line-height: 1.5;
+}
+
+.parseoOk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-green-ink);
+  background: var(--c-green-dim);
+  border: 1px solid var(--c-green);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  line-height: 1.5;
+}
+
+.parseoOkTitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
   .semanaGrid {
     display: flex;
     overflow-x: auto;
     padding-bottom: var(--sp-2);
+    scroll-snap-type: x proximity;
   }
+
   .semanaDia {
-    min-width: 130px;
+    min-width: 150px;
     flex-shrink: 0;
+    scroll-snap-align: start;
   }
 }
 
-/* Mobile (<= 768px): 1 columna apilada */
 @media (max-width: 768px) {
   .semanaGrid {
     display: grid;
     grid-template-columns: 1fr;
     overflow-x: visible;
   }
+
   .semanaDia {
     min-width: 0;
+    min-height: 0;
   }
-}
 
-/* Labels de acciones se muestran solo en mobile */
-.btnLabel { display: none; }
+  .calendar {
+    padding: var(--sp-3);
+  }
 
-@media (max-width: 600px) {
+  .calendarCell,
+  .calendarCellEmpty {
+    min-height: 52px;
+  }
+
+  .calendarNum {
+    font-size: 0.82rem;
+  }
+
+  .calendarCount {
+    font-size: 0.62rem;
+    padding: 0.05rem 0.3rem;
+    min-width: 1.2rem;
+  }
+
   .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-  }
-
-  .toolbar > :last-child {
-    margin-left: 0;
+    gap: var(--sp-2);
   }
 
   .viewToggle {
@@ -838,66 +1102,52 @@
 
   .viewBtn {
     justify-content: center;
-    padding: 0.55rem 0.5rem;
-    font-size: 0.85rem;
     min-height: 44px;
+    padding: 0.55rem var(--sp-2);
   }
 
   .dateNav {
-    order: 2;
     width: 100%;
   }
 
   .turnoCard {
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    padding: 0.875rem 1rem;
-  }
-
-  .turnoHora { min-width: 3rem; }
-
-  .turnoServicio { font-size: 0.875rem; }
-  .turnoTel { font-size: 0.875rem; }
-
-  .estadoBadge {
-    font-size: 0.8rem;
-    padding: 0.25rem 0.7rem;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: var(--sp-2) var(--sp-3);
+    padding: var(--sp-3);
   }
 
   .turnoRight {
-    width: 100%;
+    grid-column: 1 / -1;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    width: 100%;
+    padding-top: var(--sp-2);
     border-top: 1px solid var(--c-border);
-    padding-top: 0.75rem;
-    margin-top: 0.25rem;
   }
 
-  .turnoActions {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
+  .horaInicio {
+    font-size: 1.05rem;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .esperaBarBtn {
     width: 100%;
-    align-items: stretch;
+    justify-content: center;
   }
 
-  .turnoActions button,
-  .turnoActions a {
-    width: 100%;
-    min-height: 44px;
-    height: auto;
-    border: 1px solid var(--c-border);
-    background: var(--c-bg);
-    border-radius: var(--r-sm);
-    font-size: 0.85rem;
-    padding: 0.4rem 0.5rem;
+  .bloqueoCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
   }
 
-  .btnLabel {
-    display: inline;
-    font-weight: 500;
+  .franjaHeader::after {
+    display: none;
   }
-
-  .row { grid-template-columns: 1fr; }
 }

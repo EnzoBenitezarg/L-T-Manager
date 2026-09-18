@@ -1,0 +1,66 @@
+/* Skeleton.module.css — LT Manager */
+
+/* ─── Shimmer (modo por defecto) ─────────────────────────────── */
+.shimmer {
+  display: block;
+  border-radius: var(--r-md);
+  background: linear-gradient(
+    90deg,
+    var(--c-surface-2) 25%,
+    var(--c-surface-3) 50%,
+    var(--c-surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerLT 1.4s ease infinite;
+}
+
+@keyframes shimmerLT {
+  from { background-position: 200% center; }
+  to   { background-position: -200% center; }
+}
+
+/* ─── Spinner (modo retrocompat) ─────────────────────────────── */
+@keyframes pulseLT {
+  0%, 100% { opacity: 0.55; }
+  50%       { opacity: 1;    }
+}
+
+.spinnerWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text-2);
+  font-size: 0.8rem;
+}
+
+.spinnerLabel {
+  animation: pulseLT 1.4s ease-in-out infinite;
+}
+
+.circulo {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 2px solid var(--c-border);
+  border-top-color: var(--c-accent);
+  flex-shrink: 0;
+  animation: giroLT 0.8s linear infinite;
+}
+
+@keyframes giroLT {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── prefers-reduced-motion ─────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background: var(--c-surface-2);
+    background-size: auto;
+  }
+
+  .circulo,
+  .spinnerLabel {
+    animation: none;
+  }
+}

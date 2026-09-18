@@ -1,0 +1,103 @@
+/* ThemeToggle.module.css — LT Manager */
+
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+
+.toggleBtn:hover {
+  background: var(--c-surface-hover);
+  border-color: var(--c-border-strong);
+}
+
+.toggleBtn:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Variante circular o compacta para sidebars */
+.compact {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--r-full);
+}
+
+.sidebarVariant {
+  width: 100%;
+  justify-content: flex-start;
+  background: transparent;
+  border: 1px solid var(--c-navy-border);
+  color: var(--c-on-navy-mild);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.sidebarVariant:hover {
+  background: var(--c-navy-2);
+  color: var(--c-on-navy);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform var(--t-normal);
+}
+
+.toggleBtn:hover .icon {
+  transform: rotate(15deg);
+}
+
+/* ─── Mobile specific overrides ─────────────────────── */
+@media (max-width: 768px) {
+  .toggleBtn {
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .compact {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* En el menú Más móvil (que es una hoja flotante con fondo var(--c-surface)),
+     usar tokens de superficie y texto del tema para contraste perfecto */
+  .sidebarVariant {
+    min-height: 48px;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-lg);
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-border);
+    color: var(--c-text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sidebarVariant:hover,
+  .sidebarVariant:active {
+    background: var(--c-surface-hover);
+    color: var(--c-text);
+    border-color: var(--c-border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggleBtn:hover .icon {
+    transform: none;
+  }
+}

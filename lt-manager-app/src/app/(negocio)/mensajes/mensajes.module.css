@@ -5,6 +5,10 @@
   animation: fadeIn 0.3s ease;
 }
 
+.tabBar {
+  margin-bottom: 1rem;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -89,7 +93,7 @@
 
 .prefijoTok {
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: 600;
   padding: 0.1rem 0.3rem;
   border-radius: var(--r-sm);
@@ -128,7 +132,7 @@
 .chipOn {
   background: var(--c-accent);
   border-color: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
 }
 
 .chipAdd {
@@ -184,7 +188,7 @@
   cursor: pointer;
   transition: all var(--t-fast);
 }
-.varBtn:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-accent-soft); }
+.varBtn:hover { border-color: var(--c-accent-ink); color: var(--c-accent-ink); background: var(--c-accent-soft); }
 
 /* Filtros */
 .searchInput { margin-bottom: 0.6rem; }
@@ -269,7 +273,7 @@
 
 .clienteTag {
   font-size: 0.68rem;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   background: var(--c-accent-soft);
   padding: 0.1rem 0.35rem;
   border-radius: var(--r-full);
@@ -359,8 +363,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.7rem 1.25rem calc(0.7rem + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--c-surface) 92%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--c-surface);
   border-top: 1px solid var(--c-border);
   margin-left: var(--sidebar-w);
 }
@@ -378,7 +381,7 @@
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(20, 18, 35, 0.55);
+  background: var(--c-overlay);
   display: flex;
   align-items: flex-end;
   justify-content: center;

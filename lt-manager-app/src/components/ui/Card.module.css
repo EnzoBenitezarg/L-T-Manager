@@ -8,5 +8,5 @@
 
 .card:hover {
   box-shadow: var(--sh-sm);
-  border-color: var(--c-border-2);
+  border-color: var(--c-border-strong);
 }

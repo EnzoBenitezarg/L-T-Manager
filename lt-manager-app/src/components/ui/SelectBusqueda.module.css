@@ -88,7 +88,7 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   background: var(--c-accent-dim);
   border-bottom: 1px solid var(--c-border);
   transition: background var(--t-fast);
@@ -96,7 +96,7 @@
 
 .todos:hover {
   background: var(--c-accent);
-  color: white;
+  color: var(--c-on-accent);
 }
 
 .list {

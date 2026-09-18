@@ -1,8 +1,22 @@
 const DEFAULTS = {
   puntosPorPeso: 100,
+  valorPunto: 0.5,
+  tierPlata: 500,
+  tierOro: 2000,
+  fidelizacionActiva: true,
+  recordatorioHorasAntes: 24,
   branding: { color: '#7c5cff', zona: '', sobreTexto: '' },
   gastosRecurrentes: [],
   recurrentesAplicado: '',
+  automatizaciones: {
+    recordatorios: { activo: false, cuando: 1 }, // cuando = cantidad de días antes
+    parteDiario: { activo: false, hora: '19:00' },
+    cierreCaja: { activo: false, hora: '21:00' },
+    cumpleanios: { activo: false },
+    reactivacion: { activo: false, dias: 30 },
+  },
+  notificaciones: { telefono: '', horaParteDiario: '19:00', horaCierre: '21:00' },
+  ultimosJobs: {},
 };
 
 export function parseConfig(configStr) {
@@ -15,14 +29,36 @@ export function parseConfig(configStr) {
   }
 
   const puntos = Number(original.puntosPorPeso);
+  const horasAntes = Number(original.recordatorioHorasAntes);
   const brandingCrudo =
     original.branding && typeof original.branding === 'object' && !Array.isArray(original.branding)
       ? original.branding
       : {};
 
+  const automatizaciones = { ...DEFAULTS.automatizaciones };
+  for (const key of Object.keys(DEFAULTS.automatizaciones)) {
+    const incoming = original.automatizaciones?.[key];
+    if (incoming && typeof incoming === 'object') {
+      automatizaciones[key] = { ...DEFAULTS.automatizaciones[key], ...incoming };
+    } else if (incoming === true) {
+      automatizaciones[key] = { ...DEFAULTS.automatizaciones[key], activo: true };
+    }
+  }
+
+  const notificaciones = { ...DEFAULTS.notificaciones, ...(original.notificaciones || {}) };
+  const ultimosJobs = original.ultimosJobs && typeof original.ultimosJobs === 'object' ? original.ultimosJobs : {};
+
   return {
     ...original,
     puntosPorPeso: Number.isFinite(puntos) ? puntos : DEFAULTS.puntosPorPeso,
+    valorPunto: Number.isFinite(Number(original.valorPunto)) ? Number(original.valorPunto) : DEFAULTS.valorPunto,
+    tierPlata: Number.isFinite(Number(original.tierPlata)) ? Number(original.tierPlata) : DEFAULTS.tierPlata,
+    tierOro: Number.isFinite(Number(original.tierOro)) ? Number(original.tierOro) : DEFAULTS.tierOro,
+    fidelizacionActiva: original.fidelizacionActiva !== undefined ? Boolean(original.fidelizacionActiva) : DEFAULTS.fidelizacionActiva,
+    recordatorioHorasAntes:
+      Number.isFinite(horasAntes) && horasAntes > 0 && horasAntes <= 720
+        ? horasAntes
+        : DEFAULTS.recordatorioHorasAntes,
     branding: { ...DEFAULTS.branding, ...brandingCrudo },
     gastosRecurrentes: Array.isArray(original.gastosRecurrentes)
       ? original.gastosRecurrentes
@@ -31,6 +67,9 @@ export function parseConfig(configStr) {
       typeof original.recurrentesAplicado === 'string'
         ? original.recurrentesAplicado
         : DEFAULTS.recurrentesAplicado,
+    automatizaciones,
+    notificaciones,
+    ultimosJobs,
   };
 }
 

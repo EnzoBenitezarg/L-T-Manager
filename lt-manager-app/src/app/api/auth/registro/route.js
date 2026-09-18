@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { hashPassword, crearSesion } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
 import { TIPOS } from '@/lib/permisos';
+import { VERSION_TERMINOS } from '@/lib/legalTextos';
 
 // POST /api/auth/registro
 // tipo NEGOCIO (default): crea cuenta + negocio (flujo histórico)
@@ -10,13 +11,19 @@ import { TIPOS } from '@/lib/permisos';
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { nombre, email, password, negocioNombre, rubro, tipo } = body;
+    const { nombre, email, password, negocioNombre, rubro, tipo, aceptoTerminos } = body;
 
     if (!nombre?.trim() || !email?.trim() || !password) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
     }
     if (password.length < 6) {
       return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
+    }
+    if (aceptoTerminos !== true) {
+      return NextResponse.json(
+        { error: 'Debés aceptar los Términos y la Política de Privacidad para crear la cuenta' },
+        { status: 400 }
+      );
     }
 
     const tipoCuenta = TIPOS[tipo] ? tipo : TIPOS.NEGOCIO;
@@ -33,6 +40,8 @@ export async function POST(request) {
       password: hash,
       plan: 'STARTER',
       tipo: tipoCuenta,
+      aceptoTerminosVersion: VERSION_TERMINOS,
+      aceptoTerminosEn: new Date(),
     };
 
     if (tipoCuenta === TIPOS.NEGOCIO) {

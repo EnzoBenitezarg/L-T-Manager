@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario, setNegocioActivo, negociosDelUsuario } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
+import { LIMITE_PLAN } from '@/lib/planes';
 import { TIPOS } from '@/lib/permisos';
-
-const LÍMITE_PLAN = { STARTER: 1, PYME: 3, EMPRESA: 100 };
 
 // GET /api/negocios — negocios a los que el usuario tiene acceso (dueño o miembro)
 export async function GET() {
@@ -34,7 +33,7 @@ export async function POST(request) {
     const body = await request.json();
     const { nombre, rubro } = body;
 
-    const limite = LÍMITE_PLAN[usuario.plan] ?? 1;
+    const limite = LIMITE_PLAN[usuario.plan] ?? 1;
     const actuales = usuario.negocios.length;
     if (actuales >= limite) {
       return NextResponse.json({

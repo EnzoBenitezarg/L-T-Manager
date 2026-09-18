@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 // GET /api/productos
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('productos');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const productos = await prisma.producto.findMany({ where: { negocioId: negocio.id }, orderBy: { nombre: 'asc' } });
     return NextResponse.json(productos.map((p) => ({
@@ -19,8 +20,9 @@ export async function GET() {
 
 // POST /api/productos
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('productos');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     const { nombre, precio, stock, stockMinimo } = body;

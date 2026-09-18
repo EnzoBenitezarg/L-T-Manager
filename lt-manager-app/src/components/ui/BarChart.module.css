@@ -9,7 +9,7 @@
   position: relative;
   width: 100%;
   border-radius: var(--r-md);
-  overflow: hidden;
+  padding-top: 1rem;
 }
 
 .svg {
@@ -29,28 +29,31 @@
 .gridValue {
   position: absolute;
   right: 0;
-  top: -0.4rem;
+  top: -0.35rem;
   font-size: 0.6rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--c-text-3);
   background: var(--c-surface);
-  padding: 0 0.25rem;
+  padding: 0 0.3rem;
   border-radius: var(--r-sm);
 }
 
 .bar {
   fill: var(--c-accent);
-  transition: opacity var(--t-fast);
+  rx: 3px;
+  transition: opacity var(--t-fast), fill var(--t-fast);
 }
 
 @media (hover: hover) {
   .bar:hover {
-    opacity: 0.8;
+    opacity: 0.85;
+    fill: var(--c-accent-hover);
   }
 }
 
 .barEmpty {
-  fill: var(--c-border);
+  fill: var(--c-border-2);
 }
 
 .labels {

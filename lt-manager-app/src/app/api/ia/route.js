@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { getNegocioActivo, leerSesion } from '@/lib/auth';
+import { registrarDisclosure } from '@/lib/iaTransparencia';
 
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
 const CLOUDFLARE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 const MODELO_TIMEOUT_MS = 45000;
+
+// Instrucción extra cuando la consulta viene del modo voz (respuestas breves)
+const INSTRUCCION_BREVE =
+  'MODO VOZ: el usuario te está hablando, así que respondé BREVE y directo. Máximo 1-3 oraciones, con el dato clave al inicio (generalmente un monto en pesos o una conclusión). Sin tablas, sin listas largas, sin encabezados ni markdown pesado.';
 
 async function obtenerContextoDelNegocio(negocioId) {
   const [
@@ -188,6 +193,7 @@ export async function POST(request) {
 
   // Historial de conversacion (ultimos N mensajes para contexto)
   const historial = Array.isArray(body?.historial) ? body.historial.slice(-6) : [];
+  const breve = body?.breve === true;
 
   let contexto;
   try {
@@ -211,7 +217,7 @@ SECCIONES Y CÓMO SE USA CADA UNA:
 - Cobros (/cobros): registro y seguimiento de cobros de turnos y deudas. Acá se marcan clientes morosos ("Marcar como debe") y se registran abonos.
 - Ventas (/ventas): concentra el cobro de turnos y la venta de productos. Dentro hay "Cobro rápido" (cobra un turno pendiente con un click, eligiendo método de pago) y "Venta rápida de productos" (elegís producto y cantidad, se cobra y descuenta stock automáticamente). También hay una pestaña "Historial" con todos los ingresos.
 - Gastos (/gastos): registro de los gastos del negocio (concepto, monto, categoría, fecha).
-- Reportes (/reportes): métricas y resúmenes (ingresos, gastos, márgenes, top de servicios y productos).
+- Panorama (/panorama): la foto del negocio en los últimos 30 días: ingresos diarios, métodos de pago, servicios más cobrados, comisiones por profesional, productos estrella, clientes nuevos y turnos por día de la semana.
 - Mensajes (/mensajes): enviar mensajes a los clientes (recordatorios, promociones).
 - Configuración (/configuracion): datos del negocio (nombre y rubro), horarios de atención (que validan los turnos nuevos), el equipo de profesionales (cada uno con su usuario, color y % de comisión), qué secciones se muestran en la barra lateral, y la exportación de datos a CSV (respaldo o para Excel).
 - Asistente IA (/ia): acá estamos. Chat donde el usuario te consulta los datos y el funcionamiento de la app.
@@ -259,9 +265,9 @@ REGLAS PARA MENSAJES WHATSAPP:
   Y después podés agregar un breve comentario sobre el mensaje.
 
 CONTEXTO ECONÓMICO ARGENTINO (Agosto 2026):
+- El negocio opera en PESOS argentinos (ARS): todos los montos están en pesos. Nunca menciones dólares, USD ni conviertas a otra moneda.
 - Inflación acumulada del año: ~35-40%
 - Inflación mensual: ~3-4%
-- Tipo de cambio oficial: ~1400-1500 ARS/USD
 - Salario mínimo: ~650.000 ARS
 - Poder adquisitivo en contracción: los consumidores son sensibles a los precios
 - Tendencia: los negocios de servicios están subiendo precios gradualmente
@@ -284,6 +290,7 @@ Si el usuario pregunta sobre precios, subir precios, márgenes, o rentabilidad:
 9. Si el usuario tiene productos con margen bajo, explicale por qué conviene subir el precio
 
 REGLAS DE RESPUESTA:
+- TODOS los montos están en PESOS argentinos (ARS). SIEMPRE respondé en pesos, con el símbolo $; nunca hables en dólares, USD ni ofrezcas conversiones a otra moneda (ni te las pidan).
 - Respondé SIEMPRE en español neutro, con personalidad propia pero profesional (nada de regionalismos). Usá "tú" ("¿querés...?", "te conviene...").
 - USO OBLIGATORIO DE MARKDOWN: Cada respuesta DEBE tener al menos 1 negrita **...** resaltando lo más importante (un monto clave, una conclusión, un dato relevante). Si la respuesta tiene varios puntos importantes, usá más negritas. Aprovechá todo el markdown: **negritas** para datos/claves, listas con "- " cuando hay varios items, encabezados "## " para secciones, tablas si hay comparaciones.
 - Si te preguntan por los datos del negocio, usá SOLO los datos reales del contexto. No inventes cifras, nombres ni montos que no figuren.
@@ -307,13 +314,16 @@ REGLAS DE RESPUESTA:
         body: JSON.stringify({
           messages: [
             { role: 'system', content: sistema },
+            ...(breve
+              ? [{ role: 'system', content: INSTRUCCION_BREVE }]
+              : []),
             ...historial.map((m) => ({
               role: m.role === 'user' ? 'user' : 'assistant',
               content: m.content,
             })),
             { role: 'user', content: mensaje },
           ],
-          max_tokens: 1200,
+          max_tokens: breve ? 300 : 1200,
           temperature: 0.7,
           stream: false,
         }),
@@ -404,5 +414,10 @@ REGLAS DE RESPUESTA:
     return jsonError('El asistente no generó una respuesta. Probá preguntar de otra forma.', 'SIN_RESPUESTA', 502);
   }
 
-  return NextResponse.json({ respuesta });
+  // Disclosure de IA (EU AI Act Art. 50(1)): se avisa en la primera respuesta
+  // de cada consulta y se deja registro para auditoría interna.
+  const usuarioId = await leerSesion();
+  await registrarDisclosure({ negocioId: negocio.id, usuarioId, superficie: 'CHAT_IA' });
+
+  return NextResponse.json({ respuesta, avisoIA: 1 });
 }

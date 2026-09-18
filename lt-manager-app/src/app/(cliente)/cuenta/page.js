@@ -65,7 +65,7 @@ export default async function CuentaPage() {
               <div className={styles.sectionTitle}>
                 <h2>Últimas reservas</h2>
               </div>
-              {historial.map((t) => <TurnoCard key={t.id} turno={t} />)}
+              {historial.map((t) => <TurnoCard key={t.id} turno={t} verReagendar />)}
             </>
           )}
         </>

@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 // GET /api/deudas — listar deudas del negocio activo
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const deudas = await prisma.deuda.findMany({
       where: { negocioId: negocio.id },
@@ -29,8 +30,9 @@ export async function GET() {
 
 // POST /api/deudas — crear deuda suelta
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const body = await request.json();
     const { clienteId, concepto, total } = body;

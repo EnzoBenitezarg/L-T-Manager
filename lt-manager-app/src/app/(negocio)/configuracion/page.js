@@ -11,6 +11,8 @@ import styles from './configuracion.module.css';
 import { MODULOS_FIJOS, RUBRO_DESC } from '@/lib/navegacion';
 import { parseConfig } from '@/lib/negocioConfig';
 import EquipoPanel from '@/components/negocio/EquipoPanel';
+import QRReserva from '@/components/negocio/QRReserva';
+import { getTema, alternarTema } from '@/lib/tema';
 
 const DIAS_EDIT = [
   { label: 'Lunes', dia: 1 },
@@ -50,14 +52,28 @@ export default function ConfiguracionPage() {
   const [colorMarca, setColorMarca] = useState('#7c5cff');
   const [zona, setZona] = useState('');
   const [sobreTexto, setSobreTexto] = useState('');
+  const [recordatorioHoras, setRecordatorioHoras] = useState(24);
+  const [tema, setTema] = useState(() => getTema());
+  const [fidelizacionActiva, setFidelizacionActiva] = useState(true);
+  const [puntosPorPeso, setPuntosPorPeso] = useState(100);
+  const [valorPunto, setValorPunto] = useState(0.5);
+  const [tierPlata, setTierPlata] = useState(500);
+  const [tierOro, setTierOro] = useState(2000);
+  const [sellos, setSellos] = useState([]);
+  const [servicios, setServicios] = useState([]);
+  const [selloForm, setSelloForm] = useState({ nombre: '', servicioId: '', cantidadSellos: 8, recompensa: '' });
+  const [selloSaving, setSelloSaving] = useState(false);
+  const [selloMsg, setSelloMsg] = useState('');
 
   const TABS = [
     { key: 'negocio', label: 'Negocio', icon: 'store' },
     { key: 'horarios', label: 'Horarios', icon: 'clock' },
     { key: 'equipo', label: 'Equipo', icon: 'users' },
+    { key: 'fidelizacion', label: 'Fidelización', icon: 'crown' },
     { key: 'secciones', label: 'Secciones', icon: 'settings' },
     { key: 'auditoria', label: 'Auditoría', icon: 'receipt' },
     { key: 'datos', label: 'Datos', icon: 'save' },
+    { key: 'apariencia', label: 'Apariencia', icon: 'moon' },
   ];
 
   const fetchData = useCallback(async () => {
@@ -69,14 +85,89 @@ export default function ConfiguracionPage() {
       setRubro(d.negocio.rubro);
       setPublico(!!d.negocio.publico);
       setModulos(d.negocio.modulos || []);
-      const branding = parseConfig(d.negocio.config).branding;
+      const configNegocio = parseConfig(d.negocio.config);
+      const branding = configNegocio.branding;
       setColorMarca(branding.color);
       setZona(branding.zona);
       setSobreTexto(branding.sobreTexto);
+      setRecordatorioHoras(configNegocio.recordatorioHorasAntes);
+      setFidelizacionActiva(configNegocio.fidelizacionActiva);
+      setPuntosPorPeso(configNegocio.puntosPorPeso);
+      setValorPunto(configNegocio.valorPunto);
+      setTierPlata(configNegocio.tierPlata);
+      setTierOro(configNegocio.tierOro);
     }
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  const recargarSellos = useCallback(async () => {
+    const r = await fetch('/api/sellos');
+    if (r.ok) {
+      const d = await r.json();
+      if (Array.isArray(d)) setSellos(d);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'fidelizacion') return;
+    recargarSellos();
+    fetch('/api/servicios')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => { if (Array.isArray(d)) setServicios(d); })
+      .catch(() => {});
+  }, [tab, recargarSellos]);
+
+  async function crearSello() {
+    if (!selloForm.nombre.trim() || !selloForm.recompensa.trim()) {
+      setSelloMsg('❌ Completá nombre y recompensa');
+      return;
+    }
+    setSelloSaving(true);
+    setSelloMsg('');
+    try {
+      const res = await fetch('/api/sellos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...selloForm,
+          servicioId: selloForm.servicioId || null,
+          cantidadSellos: Number(selloForm.cantidadSellos),
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setSelloMsg('❌ ' + (d.error || 'No se pudo crear'));
+      } else {
+        setSelloMsg('✅ Tarjeta creada');
+        setSelloForm({ nombre: '', servicioId: '', cantidadSellos: 8, recompensa: '' });
+        await recargarSellos();
+      }
+    } catch {
+      setSelloMsg('❌ Error de conexión');
+    } finally {
+      setSelloSaving(false);
+    }
+  }
+
+  async function toggleSello(t) {
+    await fetch('/api/sellos', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: t.id, activa: !t.activa }),
+    });
+    await recargarSellos();
+  }
+
+  async function eliminarSello(t) {
+    if (!confirm(`¿Eliminar la tarjeta "${t.nombre}"? Se pierde el progreso de los clientes.`)) return;
+    await fetch(`/api/sellos?id=${t.id}`, { method: 'DELETE' });
+    await recargarSellos();
+  }
+
+  useEffect(() => {
+    setTema(getTema());
+  }, []);
 
   useEffect(() => {
     if (tab !== 'auditoria') return;
@@ -189,7 +280,15 @@ export default function ConfiguracionPage() {
           rubro,
           modulos,
           publico,
-          config: { branding: { color: colorMarca, zona, sobreTexto } },
+          config: {
+            branding: { color: colorMarca, zona, sobreTexto },
+            recordatorioHorasAntes: Number(recordatorioHoras),
+            fidelizacionActiva,
+            puntosPorPeso: Number(puntosPorPeso) || 100,
+            valorPunto: Number(valorPunto) || 0.5,
+            tierPlata: Number(tierPlata) || 500,
+            tierOro: Number(tierOro) || 2000,
+          },
         }),
       });
       if (!res.ok) {
@@ -214,6 +313,10 @@ export default function ConfiguracionPage() {
 
   function handleSaveManual() {
     guardarCambios();
+  }
+
+  function toggleTema() {
+    setTema(alternarTema());
   }
 
   if (!data) return <div className={styles.page}>Cargando...</div>;
@@ -340,6 +443,46 @@ export default function ConfiguracionPage() {
                     </div>
                   </div>
                 )}
+
+                <div className={styles.recordatorioRow}>
+                  <div className={styles.publicoInfo}>
+                    <span className={styles.publicoLabel}>Recordatorio automático</span>
+                    <span className={styles.publicoDesc}>
+                      Aparece en el panel y podés enviarlo por WhatsApp un click. Elegí cuánto
+                      antes querés avisarle a tus clientes.
+                    </span>
+                  </div>
+                  <select
+                    className={styles.recordatorioSelect}
+                    value={recordatorioHoras}
+                    onChange={(e) => setRecordatorioHoras(Number(e.target.value))}
+                    aria-label="Con cuántas horas de anticipación recordar"
+                  >
+                    {[2, 6, 12, 24, 48, 72].includes(recordatorioHoras) ? null : (
+                      <option value={recordatorioHoras}>{recordatorioHoras} horas antes</option>
+                    )}
+                    <option value={2}>2 horas antes</option>
+                    <option value={6}>6 horas antes</option>
+                    <option value={12}>12 horas antes</option>
+                    <option value={24}>24 horas antes</option>
+                    <option value={48}>2 días antes</option>
+                    <option value={72}>3 días antes</option>
+                  </select>
+                </div>
+              </Card>
+
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>QR para reservar</h2>
+                <p className={styles.hint}>
+                  Pegalo en el local o compartilo para que tus clientes reserven solos desde el celular.
+                </p>
+                {publico ? (
+                  <QRReserva />
+                ) : (
+                  <div className={styles.hint}>
+                    Activá la página pública (arriba) para generar el QR de reservas.
+                  </div>
+                )}
               </Card>
 
               <div className={styles.actions}>
@@ -418,6 +561,181 @@ export default function ConfiguracionPage() {
               <h2 className={styles.seccionTitle}>Equipo y profesionales</h2>
               <EquipoPanel />
             </Card>
+          )}
+
+          {tab === 'fidelizacion' && (
+            <form className={styles.form} onSubmit={handleSave}>
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>Programa de puntos</h2>
+                <p className={styles.hint}>
+                  Tus clientes acumulan puntos al pagar y los pueden canjear como descuento en su
+                  próximo turno desde la ficha o al registrar un cobro.
+                </p>
+
+                <div className={styles.publicoRow}>
+                  <div className={styles.publicoInfo}>
+                    <span className={styles.publicoLabel}>Activar fidelización</span>
+                    <span className={styles.publicoDesc}>
+                      Si la desactivás, dejan de acumularse y canjearse puntos.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={fidelizacionActiva}
+                    className={`${styles.switch} ${fidelizacionActiva ? styles.switchOn : ''}`}
+                    onClick={() => setFidelizacionActiva(!fidelizacionActiva)}
+                  >
+                    <span className={styles.switchKnob} />
+                  </button>
+                </div>
+
+                {fidelizacionActiva && (
+                  <>
+                    <div className={styles.fidelGrid}>
+                      <Input
+                        label="1 punto cada $"
+                        name="puntosPorPeso"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={puntosPorPeso}
+                        onChange={(e) => setPuntosPorPeso(e.target.value)}
+                      />
+                      <Input
+                        label="Vale cada punto ($)"
+                        name="valorPunto"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={valorPunto}
+                        onChange={(e) => setValorPunto(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.fidelGrid}>
+                      <Input
+                        label="Puntos para Plata"
+                        name="tierPlata"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={tierPlata}
+                        onChange={(e) => setTierPlata(e.target.value)}
+                      />
+                      <Input
+                        label="Puntos para Oro"
+                        name="tierOro"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={tierOro}
+                        onChange={(e) => setTierOro(e.target.value)}
+                      />
+                    </div>
+                    <p className={styles.hint}>
+                      Ejemplo: con &quot;1 punto cada ${puntosPorPeso || 100}&quot; y un valor de
+                      ${Number(valorPunto) || 0.5} por punto, una compra de ${(Number(puntosPorPeso) || 100) * 10}
+                      {' '}suma 10 puntos y equivale a ${((Number(puntosPorPeso) || 100) * 10 * (Number(valorPunto) || 0.5)).toLocaleString('es-AR')} de descuento.
+                    </p>
+                  </>
+                )}
+
+                <div className={styles.actions}>
+                  <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</Button>
+                </div>
+                {error && <div className={styles.error}>{error}</div>}
+                {msg && <div className={styles.msg}>{msg}</div>}
+              </Card>
+
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>Tarjetas de sellos</h2>
+                <p className={styles.hint}>
+                  &quot;Completá X servicios y llevá uno gratis&quot;. Se suma un sello al cobrar y el
+                  sistema avisa cuando se completa.
+                </p>
+
+                {sellos.length === 0 ? (
+                  <div className={styles.hint}>Todavía no creaste ninguna tarjeta.</div>
+                ) : (
+                  <div className={styles.selloList}>
+                    {sellos.map((t) => (
+                      <div key={t.id} className={styles.selloRow}>
+                        <div className={styles.selloInfo}>
+                          <span className={styles.selloNombre}>{t.nombre}</span>
+                          <span className={styles.selloMeta}>
+                            {t.cantidadSellos} sellos · {t.servicio?.nombre || 'Todos los servicios'} · {t.recompensa}
+                            {t._count?.progresos ? ` · ${t._count.progresos} cliente${t._count.progresos !== 1 ? 's' : ''}` : ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={t.activa}
+                          aria-label={`Activar ${t.nombre}`}
+                          className={`${styles.switch} ${t.activa ? styles.switchOn : ''}`}
+                          onClick={() => toggleSello(t)}
+                        >
+                          <span className={styles.switchKnob} />
+                        </button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => eliminarSello(t)}>
+                          Eliminar
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className={styles.selloForm}>
+                  <div className={styles.fidelGrid}>
+                    <Input
+                      label="Nombre"
+                      name="selloNombre"
+                      value={selloForm.nombre}
+                      onChange={(e) => setSelloForm({ ...selloForm, nombre: e.target.value })}
+                      placeholder="Ej: Tarjeta de cortes"
+                    />
+                    <Input
+                      label="Sellos para completar"
+                      name="selloCantidad"
+                      type="number"
+                      min="2"
+                      step="1"
+                      value={selloForm.cantidadSellos}
+                      onChange={(e) => setSelloForm({ ...selloForm, cantidadSellos: e.target.value })}
+                    />
+                  </div>
+                  <div className={styles.fidelGrid}>
+                    <Input
+                      label="Recompensa"
+                      name="selloRecompensa"
+                      value={selloForm.recompensa}
+                      onChange={(e) => setSelloForm({ ...selloForm, recompensa: e.target.value })}
+                      placeholder="Ej: 1 corte gratis"
+                    />
+                    <div className={styles.formGroup}>
+                      <label className={styles.fieldLabel} htmlFor="selloServicio">Servicio (opcional)</label>
+                      <select
+                        id="selloServicio"
+                        className={styles.textInput}
+                        value={selloForm.servicioId}
+                        onChange={(e) => setSelloForm({ ...selloForm, servicioId: e.target.value })}
+                      >
+                        <option value="">Todos los servicios</option>
+                        {servicios.map((s) => (
+                          <option key={s.id} value={s.id}>{s.nombre}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className={styles.actions}>
+                    <Button type="button" variant="secondary" disabled={selloSaving} onClick={crearSello}>
+                      {selloSaving ? 'Creando...' : 'Crear tarjeta'}
+                    </Button>
+                  </div>
+                </div>
+                {selloMsg && <div className={styles.msg}>{selloMsg}</div>}
+              </Card>
+            </form>
           )}
 
           {tab === 'secciones' && (
@@ -507,6 +825,32 @@ export default function ConfiguracionPage() {
               </div>
             </Card>
           )}
+
+          {tab === 'apariencia' && (
+            <Card className={styles.seccion}>
+              <h2 className={styles.seccionTitle}>Apariencia</h2>
+              <p className={styles.hint}>
+                Elegí cómo se ve la app. La preferencia se guarda en este dispositivo y se aplica en toda la cuenta.
+              </p>
+              <div className={styles.publicoRow}>
+                <div className={styles.publicoInfo}>
+                  <span className={styles.publicoLabel}>Modo oscuro</span>
+                  <span className={styles.publicoDesc}>
+                    Reduce el brillo de la pantalla y el cansancio visual en ambientes con poca luz.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={tema === 'oscuro'}
+                  className={`${styles.switch} ${tema === 'oscuro' ? styles.switchOn : ''}`}
+                  onClick={toggleTema}
+                >
+                  <span className={styles.switchKnob} />
+                </button>
+              </div>
+            </Card>
+          )}
         </div>
 
         <aside className={styles.rail}>
@@ -524,6 +868,12 @@ export default function ConfiguracionPage() {
               <span className={styles.planLabel}>Rubro</span>
               <span className={styles.planValue}>{rubroInfo?.emoji} {rubroInfo?.label}</span>
             </div>
+            <a className={styles.planCta} href="/plan?cambiar=1">
+              Cambiar mi plan
+            </a>
+            <a className={styles.planLink} href="/perfil">
+              Mi cuenta y privacidad
+            </a>
           </Card>
         </aside>
       </div>

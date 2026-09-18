@@ -6,9 +6,9 @@ import { RUBROS } from '@/lib/navegacion';
 import Icono from '@/components/ui/Icono';
 import styles from './reservar.module.css';
 
-export default function NegociosHub({ negocios }) {
+export default function NegociosHub({ negocios, rubroInicial = '' }) {
   const [busqueda, setBusqueda] = useState('');
-  const [rubroFiltro, setRubroFiltro] = useState('');
+  const [rubroFiltro, setRubroFiltro] = useState(rubroInicial);
   const [zonaFiltro, setZonaFiltro] = useState('');
 
   const zonas = useMemo(() => {

@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--sp-6);
-  background: linear-gradient(160deg, var(--c-bg), var(--c-surface-2));
+  background: var(--c-bg);
 }
 
 .card {
@@ -27,11 +27,11 @@
   margin-bottom: var(--sp-4);
   border-radius: var(--r-full);
   background: var(--c-accent-dim);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .card h1 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.4rem;
   font-weight: 800;
   margin: 0 0 var(--sp-3);
@@ -62,7 +62,7 @@
 }
 
 .ok {
-  color: var(--c-green);
+  color: var(--c-green-ink);
   font-weight: 600;
 }
 
@@ -90,13 +90,12 @@
 .btn {
   composes: btnBase;
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   border: none;
 }
 
 .btn:hover:not(:disabled) {
-  opacity: 0.92;
-  transform: translateY(-1px);
+  background: var(--c-accent-hover);
 }
 
 .btn:disabled {

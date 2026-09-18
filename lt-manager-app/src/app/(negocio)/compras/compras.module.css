@@ -54,7 +54,7 @@
 
 .tabActive {
   background: var(--c-accent);
-  color: white;
+  color: var(--c-on-accent);
   border-color: var(--c-accent);
 }
 
@@ -128,7 +128,7 @@
   left: 50%;
   transform: translateX(-50%);
   background: var(--c-navy);
-  color: #fff;
+  color: var(--c-on-navy);
   padding: 0.65rem 1.25rem;
   border-radius: var(--r-full);
   font-size: 0.875rem;
@@ -179,7 +179,7 @@
 
 .itemRemove:hover {
   background: var(--c-red-dim);
-  border-color: var(--c-red);
+  border-color: var(--c-red-ink);
 }
 
 .itemRemove:focus-visible {
@@ -270,12 +270,12 @@
 
 .tipoVenta {
   background: var(--c-red-dim);
-  color: var(--c-red);
+  color: var(--c-red-ink);
 }
 
 .tipoCompra {
   background: var(--c-green-dim);
-  color: var(--c-green);
+  color: var(--c-green-ink);
 }
 
 .tipoAjuste {
@@ -319,7 +319,7 @@
 }
 
 .movCantidadPos {
-  color: var(--c-green);
+  color: var(--c-green-ink);
 }
 
 .movStock {

@@ -138,13 +138,23 @@ export async function GET() {
           turnos: { include: { servicio: true, pago: true } },
         },
       });
-      const estados = clientesPlanes
-        .map((c) => estadoMembresia(c.turnos))
-        .filter(Boolean);
+      const estadosClientes = clientesPlanes
+        .map((c) => ({ cliente: c, estado: estadoMembresia(c.turnos) }))
+        .filter((x) => x.estado);
       membresia = {
-        activos: estados.filter((e) => e.estado === 'AL_DIA').length,
-        porVencer: estados.filter((e) => e.estado === 'POR_VENCER').length,
-        vencidos: estados.filter((e) => e.estado === 'VENCIDO').length,
+        activos: estadosClientes.filter((x) => x.estado.estado === 'AL_DIA').length,
+        porVencer: estadosClientes.filter((x) => x.estado.estado === 'POR_VENCER').length,
+        vencidos: estadosClientes.filter((x) => x.estado.estado === 'VENCIDO').length,
+        porVencerLista: estadosClientes
+          .filter((x) => x.estado.diasParaVencer >= 0 && x.estado.diasParaVencer <= 7)
+          .map((x) => ({
+            clienteId: x.cliente.id,
+            nombre: x.cliente.nombre,
+            vence: x.estado.vence,
+            dias: x.estado.diasParaVencer,
+            servicio: x.estado.servicio,
+          }))
+          .sort((a, b) => a.dias - b.dias),
       };
     }
 
@@ -171,33 +181,20 @@ export async function GET() {
       include: { cliente: true, servicio: true },
     });
 
-    // ─── Alertas: promos por vencer / vencidas y presupuestos pendientes ───
-    const en15dias = new Date();
-    en15dias.setDate(en15dias.getDate() + 15);
+    // ─── Alertas: presupuestos pendientes ───
     const hace2dias = new Date();
     hace2dias.setDate(hace2dias.getDate() - 2);
 
-    const [promosPorVencer, promosVencidas, presupuestosPendientes] = await Promise.all([
-      prisma.promo.findMany({
-        where: { negocioId: negocio.id, activa: true, hasta: { gte: new Date(), lte: en15dias } },
-        orderBy: { hasta: 'asc' },
-        take: 10,
-      }),
-      prisma.promo.findMany({
-        where: { negocioId: negocio.id, activa: true, hasta: { lt: new Date() } },
-        orderBy: { hasta: 'asc' },
-      }),
-      prisma.presupuesto.findMany({
-        where: {
-          negocioId: negocio.id,
-          estado: { in: ['NUEVO', 'ENVIADO'] },
-          creadoEn: { lt: hace2dias },
-        },
-        orderBy: { creadoEn: 'asc' },
-        take: 10,
-        include: { cliente: true },
-      }),
-    ]);
+    const presupuestosPendientes = await prisma.presupuesto.findMany({
+      where: {
+        negocioId: negocio.id,
+        estado: { in: ['NUEVO', 'ENVIADO'] },
+        creadoEn: { lt: hace2dias },
+      },
+      orderBy: { creadoEn: 'asc' },
+      take: 10,
+      include: { cliente: true },
+    });
 
     return NextResponse.json({
       rubro: negocio.rubro,
@@ -226,8 +223,6 @@ export async function GET() {
       },
       series30: series30.map((d) => ({ label: d.fecha, value: d.total })),
       top,
-      promosPorVencer,
-      promosVencidas,
       presupuestosPendientes,
     });
   } catch (error) {

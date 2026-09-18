@@ -1,0 +1,165 @@
+.wrap {
+  width: 100%;
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-md);
+  pointer-events: none;
+}
+
+.tooltipFecha {
+  font-size: 0.72rem;
+  color: var(--c-text-3);
+}
+
+.tooltipValor {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+
+.tooltipMeta {
+  font-size: 0.72rem;
+  color: var(--c-text-3);
+}
+
+.donutBox {
+  width: 100%;
+}
+
+.donutArea {
+  position: relative;
+  width: 100%;
+}
+
+.donutCentro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  pointer-events: none;
+}
+
+.donutCentroValor {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+  white-space: nowrap;
+  max-width: 78%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.donutCentroEtiqueta {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.leyenda {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--sp-3);
+}
+
+.leyendaRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  padding-inline: var(--sp-1);
+  margin-inline: calc(var(--sp-1) * -1);
+  border-top: 1px solid var(--c-border-2);
+  border-radius: var(--r-md);
+  transition: background-color var(--t-fast);
+}
+
+.leyendaRow:first-child {
+  border-top: 0;
+  padding-top: var(--sp-1);
+}
+
+.leyendaRow:last-child {
+  padding-bottom: var(--sp-1);
+}
+
+.leyendaRowActiva {
+  background: var(--c-surface-2);
+}
+
+.leyendaRowActiva .leyendaValor {
+  color: var(--c-accent);
+}
+
+.leyendaFila {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.82rem;
+}
+
+.leyendaDot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-text) 8%, transparent);
+}
+
+.leyendaTexto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-text-2);
+}
+
+.leyendaValor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+  transition: color var(--t-fast);
+}
+
+.leyendaPct {
+  min-width: 2.7rem;
+  padding: 0.125rem 0.5rem;
+  text-align: center;
+  border-radius: var(--r-full);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.leyendaTrack {
+  height: 4px;
+  border-radius: var(--r-full);
+  background: color-mix(in oklab, var(--c-accent) 10%, transparent);
+  overflow: hidden;
+}
+
+.leyendaTrackFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  transition: width var(--t-normal);
+}

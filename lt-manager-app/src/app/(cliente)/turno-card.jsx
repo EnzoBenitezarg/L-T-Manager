@@ -1,4 +1,5 @@
 import { RUBROS, rubroIcono } from '@/lib/navegacion';
+import Link from 'next/link';
 import Icono from '@/components/ui/Icono';
 import { etiquetaEstado, formatoFecha, formatearPrecio, puedeCancelar } from './helpers';
 import CancelarReserva from './cancelar-reserva';
@@ -9,10 +10,13 @@ function rubroEtiqueta(rubro) {
 }
 
 // Server-safe card: el botón de cancelar es un componente cliente aislado.
-export default function TurnoCard({ turno }) {
+export default function TurnoCard({ turno, verReagendar = false }) {
   const est = etiquetaEstado(turno.estado);
   const f = formatoFecha(turno.fecha);
   const cancelable = puedeCancelar(turno);
+  const linkReagendar = turno.negocio?.id
+    ? `/reservar/${turno.negocio.id}${turno.servicio?.id ? `?servicio=${turno.servicio.id}` : ''}`
+    : null;
 
   return (
     <article className={styles.card}>
@@ -35,6 +39,9 @@ export default function TurnoCard({ turno }) {
           {est.label}
         </span>
         {cancelable && <CancelarReserva turnoId={turno.id} />}
+        {verReagendar && linkReagendar && (
+          <Link href={linkReagendar} className={styles.reagendar}>Reservar de nuevo →</Link>
+        )}
       </div>
     </article>
   );

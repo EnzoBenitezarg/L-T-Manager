@@ -29,15 +29,16 @@
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
-  font-weight: 700;
-  color: #fff;
+  font-weight: 800;
+  font-family: var(--font-brand), var(--font);
+  color: var(--c-on-accent);
 }
 
 .title {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-display), var(--font);
   font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--c-text);
   margin: 0;
 }
@@ -187,9 +188,9 @@
   cursor: pointer;
 }
 .rubroBtnActive {
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-ink);
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: 600;
 }
 
@@ -198,7 +199,7 @@
   border: none;
   border-radius: var(--r-md);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -209,8 +210,8 @@
 .error {
   padding: var(--sp-3);
   border-radius: var(--r-md);
-  background: rgba(220,38,38,0.1);
-  color: #dc2626;
+  background: var(--c-red-dim);
+  color: var(--c-red-ink);
   font-size: 0.85rem;
 }
 
@@ -232,7 +233,7 @@
 }
 
 .emptyTitle {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-display), var(--font);
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--c-text);

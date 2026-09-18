@@ -5,9 +5,7 @@
   margin: 0 auto;
   padding: var(--sp-8) var(--sp-4);
   width: 100%;
-  background:
-    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
-    var(--c-bg);
+  background: var(--c-bg);
 }
 
 .backHome {
@@ -27,7 +25,7 @@
 .backHome:hover { color: var(--c-accent); border-color: var(--c-accent); }
 
 .hubHeader h1 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: clamp(1.6rem, 4.5vw, 2.2rem);
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -89,8 +87,7 @@
 
 .card:hover {
   box-shadow: var(--sh-md);
-  border-color: rgba(109, 90, 224, 0.4);
-  transform: translateY(-2px);
+  border-color: var(--c-accent-soft-2);
 }
 
 .cardEmoji {
@@ -120,7 +117,7 @@
 }
 
 .cardNombre {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--c-text);
@@ -173,7 +170,7 @@
 }
 
 .empty h2 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--c-text);
@@ -195,9 +192,7 @@
   margin: 0 auto;
   padding: var(--sp-8) var(--sp-4) var(--sp-12);
   width: 100%;
-  background:
-    radial-gradient(56% 70% at 92% 4%, rgba(233, 226, 253, 0.8) 0%, transparent 60%),
-    var(--c-bg);
+  background: var(--c-bg);
 }
 
 .negocioHead {
@@ -237,7 +232,7 @@
 }
 
 .negocioNombre {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -259,7 +254,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-weight: 800;
   font-size: 0.92rem;
   color: var(--c-text);
@@ -274,7 +269,7 @@
   height: 24px;
   border-radius: var(--r-full);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 0.78rem;
 }
 
@@ -301,11 +296,11 @@
 }
 
 .servicioBtn:hover {
-  border-color: rgba(109, 90, 224, 0.4);
+  border-color: var(--c-accent-soft-2);
 }
 
 .servicioBtnActive {
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-ink);
   background: var(--c-accent-dim);
   box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
@@ -315,7 +310,7 @@
 }
 
 .servicioNombre {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1rem;
   font-weight: 700;
   color: var(--c-text);
@@ -335,7 +330,7 @@
 }
 
 .servicioPrecio {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1rem;
   font-weight: 800;
   color: var(--c-accent);
@@ -369,7 +364,7 @@
 }
 
 .diaBtn:hover:not(:disabled) {
-  border-color: rgba(109, 90, 224, 0.5);
+  border-color: var(--c-accent-soft-2);
 }
 
 .diaBtn:disabled {
@@ -380,8 +375,7 @@
 .diaBtnActive {
   border-color: var(--c-accent);
   background: var(--c-accent);
-  color: #fff;
-  box-shadow: 0 4px 12px var(--c-accent-glow);
+  color: var(--c-on-accent);
 }
 
 .diaSemana {
@@ -391,7 +385,7 @@
 }
 
 .diaNumero {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-weight: 800;
   font-size: 1rem;
 }
@@ -422,7 +416,7 @@
 }
 
 .slotBtn:hover:not(:disabled) {
-  border-color: rgba(109, 90, 224, 0.5);
+  border-color: var(--c-accent-soft-2);
 }
 
 .slotBtn:disabled {
@@ -433,8 +427,7 @@
 .slotBtnActive {
   border-color: var(--c-accent);
   background: var(--c-accent);
-  color: #fff;
-  box-shadow: 0 4px 12px var(--c-accent-glow);
+  color: var(--c-on-accent);
 }
 
 .sinSlots {
@@ -481,13 +474,13 @@
   padding: var(--sp-4);
   border-radius: var(--r-md);
   background: var(--c-accent-dim);
-  color: var(--c-on-accent, #241b4d);
+  color: var(--c-text);
   font-size: 0.88rem;
   line-height: 1.6;
 }
 
 .resumen b {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-weight: 800;
 }
 
@@ -495,17 +488,15 @@
   padding: var(--sp-3);
   border-radius: var(--r-full);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 20px var(--c-accent-glow);
-  transition: background var(--t-fast), transform var(--t-normal);
+  transition: background var(--t-fast);
 }
 
 .submit:hover:not(:disabled) {
   background: var(--c-accent-hover);
-  transform: translateY(-1px);
 }
 
 .submit:disabled {
@@ -517,7 +508,7 @@
   padding: var(--sp-3);
   border-radius: var(--r-md);
   background: var(--c-red-dim);
-  color: var(--c-red);
+  color: var(--c-red-ink);
   font-size: 0.85rem;
 }
 
@@ -568,7 +559,7 @@
   background: var(--c-accent-dim);
   border-radius: var(--r-md);
   font-size: 0.8rem;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-family: var(--font-mono, ui-monospace, monospace);
   word-break: break-all;
   text-decoration: none;
@@ -594,7 +585,7 @@
 }
 
 .success h1 {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.5rem;
   font-weight: 800;
   color: var(--c-text);
@@ -624,7 +615,7 @@
 }
 
 .successDatos b {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-weight: 800;
 }
 
@@ -636,7 +627,7 @@
   margin-top: var(--sp-2);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }

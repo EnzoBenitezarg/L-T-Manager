@@ -7,6 +7,8 @@ import { esAdmin, esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
 export async function GET() {
   const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
   if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const miembro = await getMiembroActivo(negocio.id);
+  const esAdmin = esAdminDeNegocio(usuario, negocio, miembro);
   try {
     const miembros = await prisma.miembro.findMany({
       where: { negocioId: negocio.id },
@@ -23,7 +25,7 @@ export async function GET() {
         activo: m.activo,
         modulosPermitidos: m.modulosPermitidos,
         nombre: m.usuario.nombre,
-        email: m.usuario.email,
+        email: esAdmin || m.usuarioId === usuario.id ? m.usuario.email : null,
       }))
     );
   } catch (error) {

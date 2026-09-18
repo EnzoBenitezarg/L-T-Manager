@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirAdmin } from '@/lib/apiSegura';
 
 export async function PUT(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const { id } = await params;
     const body = await request.json();
@@ -28,8 +29,9 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctx = await exigirAdmin();
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
   try {
     const { id } = await params;
     await prisma.proveedor.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });

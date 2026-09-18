@@ -1,117 +1,252 @@
+/* Servicios: lista de precios sobre una sola superficie.
+   El precio es el dato que el dueño viene a leer; el resto acompaña. */
+
 .page {
-  max-width: 700px;
-  animation: fadeIn 0.3s ease;
+  max-width: 880px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+/* ── Lista ───────────────────────────────────────────────────────── */
 
-.list {
+.lista {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
 }
 
-.servicioCard {
+.fila {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  gap: var(--sp-1);
+  padding-right: var(--sp-2);
+  border-top: 1px solid var(--c-border-2);
+  transition: background-color var(--t-fast);
 }
 
-.servicioIcon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
+.fila:first-child {
+  border-top: none;
 }
 
-.servicioInfo {
-  flex: 1;
+.fila:hover,
+.fila:focus-within {
+  background: var(--c-surface-hover);
 }
 
-.servicioNombre {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.servicioDesc {
-  font-size: 0.85rem;
-  color: var(--c-text-2);
-  margin-top: 0.125rem;
-}
-
-.servicioBadges {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.badge {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: white;
+/* Barra de acento: marca la fila activa sin pintar toda la superficie */
+.fila::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
   background: var(--c-accent);
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--r-full);
+  opacity: 0;
+  transition: opacity var(--t-fast);
 }
 
-.badgeSecondary {
-  background: var(--c-accent-dim);
-  color: var(--c-accent);
+.fila:hover::before,
+.fila:focus-within::before {
+  opacity: 1;
 }
 
-.servicioActions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.empty {
-  text-align: center;
-  color: var(--c-text-2);
-  padding: 4rem 0;
-}
-
-.row {
+.filaMain {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.filaMain:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.filaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.filaNombre {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaSub {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--c-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaSubVacia {
+  opacity: 0.75;
+}
+
+.filaDatos {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  justify-self: end;
+}
+
+.precio {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.duracion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Carga ───────────────────────────────────────────────────────── */
+
+.filaEsqueleto {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--c-border-2);
+}
+
+.filaEsqueleto:first-child {
+  border-top: none;
+}
+
+.esqueletoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Vacío ───────────────────────────────────────────────────────── */
+
+.vacio {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+}
+
+/* ── Formulario (modal) ──────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 
 .sugerencias {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--sp-2);
 }
 
 .sugerencia {
-  font-size: 0.8rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px dashed var(--c-border);
+  padding: 0.35rem 0.7rem;
+  border: 1px dashed var(--c-border-strong);
   border-radius: var(--r-full);
   background: transparent;
   color: var(--c-text-2);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.12s ease;
-}
-.sugerencia:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+  transition: border-color var(--t-fast), color var(--t-fast), background-color var(--t-fast);
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
+.sugerencia:hover {
+  border-color: var(--c-accent);
+  border-style: solid;
+  color: var(--c-accent-ink);
+  background: var(--c-accent-soft);
+}
+
+.sugerencia:focus-visible {
+  outline: none;
+  border-style: solid;
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--sp-3);
 }
 
 .formActions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
 }
 
 @media (max-width: 600px) {
-  .row { grid-template-columns: 1fr; }
+  .filaMain {
+    min-height: 68px;
+    padding-left: var(--sp-3);
+  }
+
+  .filaDatos {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  /* Chips cómodos para el dedo, no para el mouse */
+  .sugerencia {
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .formActions > * {
+    flex: 1;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
 }

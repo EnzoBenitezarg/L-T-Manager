@@ -1,0 +1,68 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-x: auto;
+}
+
+.grid {
+  display: grid;
+  gap: 3px;
+  min-width: 320px;
+}
+
+.esquina {
+  width: 100%;
+}
+
+.horaLabel,
+.diaLabel {
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-3);
+}
+
+.horaLabel {
+  text-align: center;
+}
+
+.diaLabel {
+  display: flex;
+  align-items: center;
+  padding-right: var(--sp-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.celda {
+  aspect-ratio: 1;
+  min-height: 14px;
+  border-radius: var(--r-xs, 4px);
+  transition: outline-color var(--t-fast, 120ms) ease;
+}
+
+.celda:hover {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.68rem;
+  color: var(--c-text-3);
+}
+
+.leyendaCuadro {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-xs, 4px);
+}
+
+.empty {
+  color: var(--c-text-3);
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 2.5rem 0;
+}

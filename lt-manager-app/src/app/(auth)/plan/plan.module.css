@@ -19,18 +19,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-brand), var(--font);
   font-size: 1.6rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--c-on-accent);
   box-shadow: var(--sh-md);
 }
 
 .title {
-  font-family: 'Baloo 2', var(--font);
+  font-family: var(--font-display), var(--font);
   font-size: 1.7rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--c-text);
   margin: 0 0 var(--sp-2);
 }
@@ -93,7 +93,7 @@
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-full);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -102,15 +102,15 @@
 }
 
 .planNombre {
-  font-family: 'Baloo 2', var(--font);
-  font-weight: 800;
+  font-family: var(--font-display), var(--font);
+  font-weight: 700;
   font-size: 1.25rem;
   color: var(--c-text);
 }
 
 .planPrecio {
-  font-family: 'Baloo 2', var(--font);
-  font-weight: 800;
+  font-family: var(--font-display), var(--font);
+  font-weight: 700;
   font-size: 2.1rem;
   line-height: 1;
   color: var(--c-text);
@@ -153,7 +153,7 @@
   flex-shrink: 0;
   border-radius: var(--r-full);
   background: var(--c-accent-dim);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-size: 0.7rem;
   font-weight: 800;
 }
@@ -165,7 +165,7 @@
   border: none;
   border-radius: var(--r-md);
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-accent);
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
@@ -191,6 +191,26 @@
   color: var(--c-text-3);
 }
 
+.legalNota {
+  margin-top: var(--sp-3);
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--c-text-3);
+  max-width: 46ch;
+  margin-inline: auto;
+}
+
+.legalNota a {
+  color: var(--c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legalNota a:hover {
+  color: var(--c-accent);
+}
+
 .backLink {
   display: block;
   margin-top: var(--sp-6);
@@ -208,8 +228,33 @@
   margin-bottom: var(--sp-4);
   padding: var(--sp-3);
   border-radius: var(--r-md);
-  background: rgba(220, 38, 38, 0.1);
-  color: var(--c-red);
+  background: var(--c-red-dim);
+  color: var(--c-red-ink);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.pagoNota {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-accent-dim);
+  color: var(--c-text-2);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pagoNota strong {
+  color: var(--c-accent);
+}
+
+.pagoEspera {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-yellow-dim);
+  color: var(--c-yellow-ink);
   font-size: 0.85rem;
   text-align: center;
 }

@@ -11,7 +11,7 @@ const DEMO_EMAIL = 'demo@ltmanager.com';
 const DEMO_PASSWORD = 'demo1234';
 const NEGOCIO_NOMBRE = 'Barbería Demo';
 const NEGOCIO_RUBRO = 'BARBERIA';
-const MODULOS = ['dashboard', 'turnos', 'clientes', 'servicios', 'ventas', 'productos', 'gastos', 'reportes', 'mensajes'];
+const MODULOS = ['dashboard', 'turnos', 'clientes', 'servicios', 'ventas', 'productos', 'gastos', 'panorama', 'mensajes', 'ia'];
 
 // Profesionales del negocio demo (entran con su propio usuario)
 const EMPLEADOS = [
@@ -60,9 +60,6 @@ async function limpiarUsuario(usuario) {
   const deudas = await prisma.deuda.findMany({ where: { negocioId: { in: ids } }, select: { id: true } });
   await prisma.deudaAbono.deleteMany({ where: { deudaId: { in: deudas.map((d) => d.id) } } });
   await prisma.deuda.deleteMany({ where: { negocioId: { in: ids } } });
-
-  await prisma.giftCard.deleteMany({ where: { negocioId: { in: ids } } });
-  await prisma.promo.deleteMany({ where: { negocioId: { in: ids } } });
 
   await prisma.miembro.deleteMany({ where: { negocioId: { in: ids } } });
 
@@ -336,17 +333,6 @@ async function main() {
     });
   }
 
-  // ── Promo, gift card y puntos ──────────────────────────────
-  await prisma.promo.create({
-    data: { nombre: 'Lunes de corte', tipo: 'DESCUENTO_PCT', valor: 10, activa: true, negocioId: nid },
-  });
-  await prisma.promo.create({
-    data: { nombre: 'Promo estudiantes', tipo: 'DESCUENTO_FIJO', valor: 500, activa: true, negocioId: nid },
-  });
-  await prisma.giftCard.create({
-    data: { codigo: 'LT-FELIZ23', monto: 5000, saldo: 5000, clienteId: clientes[3].id, negocioId: nid },
-  });
-
   // ── Presupuesto ────────────────────────────────────────────
   const nuevo = await prisma.presupuesto.create({
     data: {
@@ -484,7 +470,7 @@ async function main() {
   console.log(`   Equipo: dueño + ${profesionales.length} profesionales (juan@/miguel@barberiademo.com)`);
   console.log(`   Clientes: ${clientes.length} · Turnos: ${turnosCreados.length} (${pagos.length} cobrados) · Productos: ${productos.length}`);
   console.log(`   Cliente demo: ${CLIENTE_DEMO_EMAIL} / ${DEMO_PASSWORD} (2 reservas futuras)`);
-  console.log(`   Demo extras: deuda con abono, 2 promos, 1 gift card, 1 presupuesto, 1 compra`);
+  console.log(`   Demo extras: deuda con abono, 1 presupuesto, 1 compra`);
 }
 
 main()

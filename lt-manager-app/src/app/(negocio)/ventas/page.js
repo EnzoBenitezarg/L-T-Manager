@@ -1,18 +1,62 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import Modal from '@/components/ui/Modal';
-import Input from '@/components/ui/Input';
-import SelectBusqueda from '@/components/ui/SelectBusqueda';
 import Icono from '@/components/ui/Icono';
-import Pill from '@/components/ui/Pill';
-import styles from './ventas.module.css';
+import Skeleton from '@/components/ui/Skeleton';
+import EmptyState from '@/components/ui/EmptyState';
+import { toast } from '@/lib/toast';
+import { formatearMonto, METODO_NOMBRE } from '@/lib/formato';
+import { diaLegible, horaCorta } from '@/lib/fecha';
 import { esRubroRetail } from '@/lib/navegacion';
+import styles from './ventas.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
+const METODO_ICONO = { EFECTIVO: 'cash', TARJETA: 'card', TRANSFERENCIA: 'bank' };
+
+function MetodoBar({ value, onChange, etiqueta = 'Cobrar con' }) {
+  return (
+    <div className={styles.metodoBar}>
+      <span className={styles.metodoLabel}>{etiqueta}</span>
+      <div className={styles.metodoBotones} role="group" aria-label={etiqueta}>
+        {METODOS.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={value === m}
+            className={`${styles.metodoBtn} ${value === m ? styles.metodoBtnActivo : ''}`}
+            onClick={() => onChange(m)}
+          >
+            <Icono nombre={METODO_ICONO[m]} size={15} />
+            {METODO_NOMBRE[m]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FilasEsqueleto({ filas = 5 }) {
+  return (
+    <ul className={styles.lista} aria-hidden="true">
+      {Array.from({ length: filas }).map((_, i) => (
+        <li key={i} className={`${styles.fila} ${styles.filaEsqueleto}`}>
+          <Skeleton width="36px" height="36px" radius="var(--r-full)" />
+          <div className={styles.filaTexto}>
+            <Skeleton width="190px" height="16px" />
+            <div style={{ marginTop: 'var(--sp-2)' }}>
+              <Skeleton width="120px" height="13px" />
+            </div>
+          </div>
+          <Skeleton width="80px" height="20px" />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function VentasPage() {
   const [productos, setProductos] = useState([]);
@@ -23,24 +67,19 @@ export default function VentasPage() {
   const [rubro, setRubro] = useState('BARBERIA');
   const [modulosActivos, setModulosActivos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('nuevo'); // nuevo | historial
-  const [tipo, setTipo] = useState('turno'); // turno | producto
+  const [tab, setTab] = useState('historial');
+  const [tabInicial, setTabInicial] = useState(false);
+  const [metodo, setMetodo] = useState('EFECTIVO');
   const [showModal, setShowModal] = useState(false);
-  const [carrito, setCarrito] = useState([]);
-  const [cobrandoId, setCobrandoId] = useState(null);
-  const [mensaje, setMensaje] = useState('');
   const [saving, setSaving] = useState(false);
-  const [turnoSeleccionado, setTurnoSeleccionado] = useState(null);
-  const [formCobro, setFormCobro] = useState({ turnoId: '', monto: '', metodo: 'EFECTIVO', propina: '' });
+  const [cobrandoId, setCobrandoId] = useState(null);
+  const [productoRapidoId, setProductoRapidoId] = useState('');
+  const [cantidad, setCantidad] = useState(1);
+  const [carrito, setCarrito] = useState([]);
+  const [metodoCarrito, setMetodoCarrito] = useState('EFECTIVO');
 
-  // Rubros que trabajan con turnos (cobro de turno/servicio)
   const usaTurnos = !esRubroRetail(rubro);
   const tieneProductos = modulosActivos.includes('productos');
-
-  const showMensaje = (texto) => {
-    setMensaje(texto);
-    setTimeout(() => setMensaje(''), 2500);
-  };
 
   const fetchData = useCallback(async () => {
     const [pRes, vRes, cRes, tRes, nRes, cbRes] = await Promise.all([
@@ -51,130 +90,199 @@ export default function VentasPage() {
       fetch('/api/negocios/activo'),
       fetch('/api/combos'),
     ]);
-    setProductos(await pRes.json());
-    setCombos(await cbRes.json().catch(() => []));
-    setVentas(await vRes.json());
-    setPagos(await cRes.json());
-    const todos = await tRes.json();
-    setTurnosSinCobrar(todos.filter((t) => !t.pago && (t.estado === 'PENDIENTE' || t.estado === 'COMPLETADO')));
+    const productosData = await pRes.json().catch(() => []);
+    const ventasData = await vRes.json().catch(() => []);
+    const pagosData = await cRes.json().catch(() => []);
+    const turnosData = await tRes.json().catch(() => []);
+    const combosData = await cbRes.json().catch(() => []);
+    setProductos(Array.isArray(productosData) ? productosData : []);
+    setVentas(Array.isArray(ventasData) ? ventasData : []);
+    setPagos(Array.isArray(pagosData) ? pagosData : []);
+    setCombos(Array.isArray(combosData) ? combosData : []);
+    const turnos = Array.isArray(turnosData) ? turnosData : [];
+    setTurnosSinCobrar(
+      turnos.filter((t) => !t.pago && (t.estado === 'PENDIENTE' || t.estado === 'COMPLETADO'))
+    );
     try {
-      const nD = await nRes.json();
-      if (nD.negocio?.rubro) setRubro(nD.negocio.rubro);
-      if (Array.isArray(nD.negocio?.modulos)) setModulosActivos(nD.negocio.modulos);
-      if (nD.negocio?.rubro && esRubroRetail(nD.negocio.rubro)) setTipo('producto');
+      const negocioData = await nRes.json();
+      if (negocioData.negocio?.rubro) setRubro(negocioData.negocio.rubro);
+      if (Array.isArray(negocioData.negocio?.modulos)) setModulosActivos(negocioData.negocio.modulos);
     } catch {}
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-  // ── COBRO RÁPIDO: 1 click, método elegido, monto = precio - seña ──
-  const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
-  const cobrarExpress = async (turno, metodo = expressMetodo) => {
-    setCobrandoId(turno.id);
-    try {
-      const saldo = Math.max(0, (turno.servicio?.precio || 0) - (turno.senia || 0));
-      const res = await fetch('/api/cobros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          turnoId: turno.id,
-          monto: saldo,
-          metodo,
-          propina: 0,
-          descuento: 0,
-        }),
-      });
-      if (!res.ok) throw new Error('No se pudo cobrar');
-      const etiqueta = metodo === 'EFECTIVO' ? '💰' : metodo === 'TARJETA' ? '💳' : '🏦';
-      showMensaje(`✅ ${etiqueta} Cobrado $${saldo.toLocaleString('es-AR')} — ${turno.cliente?.nombre} (${metodo})`);
-      await fetchData();
-    } catch (e) {
-      showMensaje('❌ No se pudo cobrar');
-    } finally {
-      setCobrandoId(null);
-    }
-  };
+  const productoRapido = productos.find((p) => p.id === Number(productoRapidoId));
+  const totalRapido = productoRapido ? productoRapido.precio * cantidad : 0;
 
-  const marcarDeudaExpress = async (turno) => {
-    setCobrandoId(turno.id);
-    await fetch('/api/cobros', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ turnoId: turno.id, accion: 'FALTA_PAGAR' }),
+  const totalCarrito = carrito.reduce((acc, i) => acc + i.cantidad * Number(i.precio), 0);
+
+  const idsSegmentos = useMemo(() => {
+    const lista = [];
+    if (tieneProductos) lista.push('productos');
+    if (combos.length > 0) lista.push('combos');
+    lista.push('historial');
+    return lista;
+  }, [tieneProductos, combos.length]);
+
+  useEffect(() => {
+    if (loading || tabInicial) return;
+    setTab(idsSegmentos.includes('productos') ? 'productos' : idsSegmentos[0]);
+    setTabInicial(true);
+  }, [loading, tabInicial, idsSegmentos]);
+
+  const historial = useMemo(
+    () =>
+      [
+        ...pagos.map((p) => ({
+          key: `c-${p.id}`,
+          pagoId: p.id,
+          fecha: p.fecha,
+          tipo: 'turno',
+          titulo: p.turno?.cliente?.nombre || 'Cobro de turno',
+          sub: p.turno?.servicio?.nombre || '',
+          detalle: `${METODO_NOMBRE[p.metodo] || p.metodo}${
+            Number(p.propina) > 0 ? ` · Propina ${formatearMonto(p.propina)}` : ''
+          }`,
+          monto: Number(p.monto) || 0,
+        })),
+        ...ventas.map((v) => ({
+          key: `v-${v.id}`,
+          pagoId: null,
+          fecha: v.fecha,
+          tipo: 'producto',
+          titulo: v.items.map((i) => `${i.cantidad}× ${i.nombre}`).join(' · '),
+          sub: 'Venta de productos',
+          detalle: METODO_NOMBRE[v.metodo] || v.metodo,
+          monto: v.items.reduce((acc, i) => acc + i.cantidad * Number(i.precio), 0),
+        })),
+      ].sort((a, b) => new Date(b.fecha) - new Date(a.fecha)),
+    [pagos, ventas]
+  );
+
+  const hoy = new Date().toDateString();
+  const ventasHoy = ventas.filter((v) => new Date(v.fecha).toDateString() === hoy);
+  const pagosHoy = pagos.filter((p) => new Date(p.fecha).toDateString() === hoy);
+  const vendidoHoy = ventasHoy.reduce(
+    (acc, v) => acc + v.items.reduce((a, i) => a + i.cantidad * Number(i.precio), 0),
+    0
+  );
+  const cobradoHoy = pagosHoy.reduce((acc, p) => acc + Number(p.monto || 0), 0);
+  const stockBajo = productos.filter((p) => p.stock <= 3);
+  const totalHistorial = historial.reduce((acc, h) => acc + h.monto, 0);
+  const totalPorCobrar = turnosSinCobrar.reduce(
+    (acc, t) => acc + Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0)),
+    0
+  );
+
+  const kpis = [
+    {
+      label: 'Vendido hoy',
+      valor: formatearMonto(vendidoHoy),
+      sub:
+        ventasHoy.length === 0
+          ? 'Sin ventas de productos hoy'
+          : `${ventasHoy.length} venta${ventasHoy.length === 1 ? '' : 's'} de productos`,
+      tono: vendidoHoy > 0 ? 'ok' : '',
+    },
+    {
+      label: 'Cobrado hoy',
+      valor: formatearMonto(cobradoHoy),
+      sub:
+        pagosHoy.length === 0
+          ? 'Sin cobros de turnos hoy'
+          : `${pagosHoy.length} turno${pagosHoy.length === 1 ? '' : 's'} cobrado${
+              pagosHoy.length === 1 ? '' : 's'
+            }`,
+      tono: '',
+    },
+  ];
+  if (tieneProductos) {
+    kpis.push({
+      label: 'Stock bajo',
+      valor: String(stockBajo.length),
+      sub:
+        stockBajo.length === 0
+          ? 'Todo con stock suficiente'
+          : `${stockBajo.length === 1 ? 'Queda' : 'Quedan'} 3 o menos unidades`,
+      tono: stockBajo.length > 0 ? 'aviso' : '',
     });
-    showMensaje(`⏳ Marcado como debe — ${turno.cliente?.nombre}`);
-    await fetchData();
-    setCobrandoId(null);
-  };
+  }
 
   const addProducto = (p) => {
     setCarrito((prev) => {
       const existente = prev.find((i) => i.productoId === p.id);
+      const yaEnCarrito = existente?.cantidad || 0;
+      if (yaEnCarrito >= p.stock) return prev;
       if (existente) {
-        return prev.map((i) => i.productoId === p.id ? { ...i, cantidad: i.cantidad + 1 } : i);
+        return prev.map((i) =>
+          i.productoId === p.id ? { ...i, cantidad: i.cantidad + 1 } : i
+        );
       }
       return [...prev, { productoId: p.id, cantidad: 1, precio: p.precio, nombre: p.nombre }];
     });
   };
 
-  const totalVenta = carrito.reduce((acc, i) => acc + i.cantidad * Number(i.precio), 0);
+  const quitarProducto = (productoId) => {
+    setCarrito((prev) => prev.filter((i) => i.productoId !== productoId));
+  };
 
-  const handleVentaProducto = async (metodo) => {
+  const cerrarModal = () => {
+    setShowModal(false);
+    setCarrito([]);
+  };
+
+  const venderRapido = async () => {
+    if (!productoRapido) return;
     setSaving(true);
     try {
       const res = await fetch('/api/ventas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: carrito, metodo }),
+        body: JSON.stringify({
+          items: [{ productoId: productoRapido.id, cantidad }],
+          metodo,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
-      showMensaje(`✅ Venta registrada por $${totalVenta.toLocaleString('es-AR')}`);
+      toast.success(`Vendido: ${cantidad}× ${productoRapido.nombre} por ${formatearMonto(totalRapido)}.`);
       await fetchData();
-      setCarrito([]);
-      setShowModal(false);
-    } catch (e) {
-      showMensaje(`❌ ${e?.message || 'No se pudo registrar la venta'}`);
+      setProductoRapidoId('');
+      setCantidad(1);
+    } catch (error) {
+      toast.error(error.message);
     } finally {
       setSaving(false);
     }
   };
 
-  // ── VENTA EXPRESS de producto: 1 click, auto-cobrado ──
-  const [exprProductoId, setExprProductoId] = useState('');
-  const [exprCantidad, setExprCantidad] = useState(1);
-  const [exprSaving, setExprSaving] = useState(false);
-
-  const exprProducto = productos.find((p) => p.id === Number(exprProductoId));
-  const exprTotal = exprProducto ? exprProducto.precio * exprCantidad : 0;
-
-  const venderExpress = async (metodo = 'EFECTIVO') => {
-    if (!exprProducto) return;
-    setExprSaving(true);
+  const venderCarrito = async () => {
+    if (carrito.length === 0) return;
+    setSaving(true);
     try {
       const res = await fetch('/api/ventas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [{ productoId: exprProducto.id, cantidad: exprCantidad }],
-          metodo,
-        }),
+        body: JSON.stringify({ items: carrito, metodo: metodoCarrito }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar');
-      showMensaje(`✅ Vendido ${exprCantidad}× ${exprProducto.nombre} por $${exprTotal.toLocaleString('es-AR')} — cobro automático`);
+      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
+      toast.success(`Venta registrada por ${formatearMonto(totalCarrito)}.`);
       await fetchData();
-      setExprProductoId('');
-      setExprCantidad(1);
-    } catch (e) {
-      showMensaje(`❌ ${e?.message || 'No se pudo registrar'}`);
+      setCarrito([]);
+      setShowModal(false);
+    } catch (error) {
+      toast.error(error.message);
     } finally {
-      setExprSaving(false);
+      setSaving(false);
     }
   };
 
-  const venderCombo = async (combo, metodo = 'EFECTIVO') => {
+  const venderCombo = async (combo) => {
     setCobrandoId(combo.id);
     try {
       const res = await fetch('/api/ventas', {
@@ -183,368 +291,373 @@ export default function VentasPage() {
         body: JSON.stringify({ tipo: 'COMBO', comboId: combo.id, metodo }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar');
-      showMensaje(`✅ Combo vendido: ${combo.nombre} por $${Number(combo.precio).toLocaleString('es-AR')} (${metodo})`);
+      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
+      toast.success(`Combo vendido: ${combo.nombre} por ${formatearMonto(combo.precio)}.`);
       await fetchData();
-    } catch (e) {
-      showMensaje(`❌ ${e?.message || 'No se pudo registrar'}`);
+    } catch (error) {
+      toast.error(error.message);
     } finally {
       setCobrandoId(null);
     }
   };
 
-  const cambiarTurnoCobro = (id) => {
-    const t = turnosSinCobrar.find((x) => x.id === Number(id));
-    setTurnoSeleccionado(t);
-    setFormCobro({ ...formCobro, turnoId: id, monto: t?.servicio?.precio || '' });
-  };
-
-  const handleCobroTurno = async (e) => {
-    if (e) e.preventDefault();
-    setSaving(true);
-    try {
-      await fetch('/api/cobros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formCobro),
-      });
-      showMensaje(`✅ Cobrado a ${turnoSeleccionado?.cliente?.nombre}`);
-      await fetchData();
-      setShowModal(false);
-      setTurnoSeleccionado(null);
-      setFormCobro({ turnoId: '', monto: '', metodo: 'EFECTIVO', propina: '' });
-    } catch {
-      showMensaje('❌ No se pudo cobrar');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeuda = async (turnoId) => {
-    setSaving(true);
-    await fetch('/api/cobros', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ turnoId, accion: 'FALTA_PAGAR' }),
-    });
-    await fetchData();
-    setSaving(false);
-    setShowModal(false);
-    setTurnoSeleccionado(null);
-  };
-
-  // Historial combinado: cobros de turnos + ventas de productos
-  const historial = [
-    ...pagos.map((p) => ({
-      id: `c-${p.id}`,
-      fecha: p.fecha,
-      descripcion: `${p.turno?.cliente?.nombre} — ${p.turno?.servicio?.nombre}`,
-      detalle: p.metodo + (p.propina > 0 ? ` · propina $${Number(p.propina).toLocaleString('es-AR')}` : ''),
-      monto: Number(p.monto),
-      metodo: p.metodo,
-      tipo: 'turno',
-    })),
-    ...ventas.map((v) => ({
-      id: `v-${v.id}`,
-      fecha: v.fecha,
-      descripcion: `Venta de productos: ${v.items.map((i) => `${i.cantidad}× ${i.nombre}`).join(', ')}`,
-      detalle: v.metodo,
-      monto: v.items.reduce((a, i) => a + i.cantidad * Number(i.precio), 0),
-      metodo: v.metodo,
-      tipo: 'producto',
-    })),
-  ].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
-  const totalIngresos = historial.reduce((acc, h) => acc + h.monto, 0);
+  const segmentos = [
+    ...(tieneProductos
+      ? [{ id: 'productos', label: 'Productos', count: productos.length }]
+      : []),
+    ...(combos.length > 0 ? [{ id: 'combos', label: 'Combos', count: combos.length }] : []),
+    { id: 'historial', label: 'Historial', count: historial.length },
+  ];
 
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Ventas y Cobros"
-        subtitle="Cobrá rápido o vendé productos, mirá todo el ingreso junto"
-        action={<Button onClick={() => setShowModal(true)}>+ Nueva venta</Button>}
+        title="Ventas"
+        subtitle="Vendé productos y combos del mostrador; el stock y el historial se actualizan solos."
+        action={
+          tieneProductos ? (
+            <Button onClick={() => setShowModal(true)}>Venta con carrito</Button>
+          ) : null
+        }
       />
 
-      <div className={styles.totalBar}>
-        <span>Ingresos registrados</span>
-        <strong>${totalIngresos.toLocaleString('es-AR')}</strong>
-      </div>
-
-      {mensaje && <div className={styles.toast}>{mensaje}</div>}
-
-      <div className={styles.tabs}>
-        <button className={`${styles.tab} ${tab === 'nuevo' ? styles.tabActive : ''}`} onClick={() => setTab('nuevo')}>Registrar</button>
-        <button className={`${styles.tab} ${tab === 'historial' ? styles.tabActive : ''}`} onClick={() => setTab('historial')}>Historial</button>
-      </div>
-
-      {loading ? (
-        <div className={styles.empty}>Cargando...</div>
-      ) : tab === 'historial' ? (
-        historial.length === 0 ? (
-          <div className={styles.empty}>Todavía no registraste ninguna venta ni cobro.</div>
-        ) : (
-          <div className={styles.list}>
-            {historial.map((h) => (
-              <Card key={h.id} className={styles.ventaCard}>
-                <Pill tone={h.tipo === 'turno' ? 'green' : 'accent'}>
-                  <Icono nombre={h.tipo === 'turno' ? 'scissors' : 'package'} size={16} />
-                </Pill>
-                <div className={styles.info}>
-                  <div className={styles.desc}>{h.descripcion}</div>
-                  <div className={styles.meta}>
-                    {new Date(h.fecha).toLocaleString('es-AR')} • {h.detalle}
-                  </div>
-                </div>
-                <div className={styles.ventaRight}>
-                  <div className={styles.monto}>${h.monto.toLocaleString('es-AR')}</div>
-                </div>
-              </Card>
-            ))}
+      {usaTurnos && turnosSinCobrar.length > 0 && (
+        <div className={styles.aviso}>
+          <span className={styles.avisoIcono}>
+            <Icono nombre="clock" size={18} />
+          </span>
+          <div className={styles.avisoTexto}>
+            <span className={styles.avisoTitulo}>
+              {turnosSinCobrar.length} turno{turnosSinCobrar.length === 1 ? '' : 's'} sin cobrar
+            </span>
+            <span className={styles.avisoSub}>
+              {formatearMonto(totalPorCobrar)} esperando cobro
+            </span>
           </div>
-        )
-      ) : (
-        <div className={styles.registrar}>
-          {usaTurnos && (
-            <section className={styles.expressSection}>
-              <div className={styles.expressTitle}>
-                <span><Icono nombre="zap" size={16} /> Cobro rápido</span>
-                <span className={styles.expressCount}>{turnosSinCobrar.length} pendientes</span>
-              </div>
-              {turnosSinCobrar.length === 0 ? (
-                <div className={styles.expressEmpty}>No hay turnos sin cobrar. ¡Todo al día!</div>
-              ) : (
-                <>
-                  <div className={styles.expressMetodos}>
-                    <span className={styles.expressMetodosLabel}>Método:</span>
-                    {METODOS.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        className={`${styles.expressMetodoBtn} ${expressMetodo === m ? styles.expressMetodoBtnActive : ''}`}
-                        onClick={() => setExpressMetodo(m)}
-                      >
-                        <Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> {m}
-                      </button>
-                    ))}
-                  </div>
-                  <div className={styles.list}>
-                    {turnosSinCobrar.map((t) => (
-                      <Card key={t.id} className={styles.expressItem}>
-                        <div className={styles.expressInfo}>
-                          <div className={styles.expressNombre}>{t.cliente?.nombre}</div>
-                          <div className={styles.expressServicio}>
-                            {t.servicio?.nombre} · {new Date(t.fecha).toLocaleDateString('es-AR')} {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
-                          </div>
-                        </div>
-                        <div className={styles.expressPrecio}>${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}</div>
-                        <div className={styles.expressBtns}>
-                          <button className={styles.cobrarBtn} onClick={() => cobrarExpress(t, expressMetodo)} disabled={cobrandoId === t.id}>
-                            {cobrandoId === t.id ? '...' : `Cobrar (${expressMetodo})`}
-                          </button>
-                          <button className={styles.debeBtn} onClick={() => marcarDeudaExpress(t)} disabled={cobrandoId === t.id}>
-                            Marcar debe
-                          </button>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-          )}
-
-          {combos.length > 0 && (
-            <section className={styles.expressSection}>
-              <div className={styles.expressTitle}>
-                <span><Icono nombre="gift" size={16} /> Venta de combos</span>
-                <span className={styles.expressCount}>precio promocional</span>
-              </div>
-              <div className={styles.list}>
-                {combos.map((c) => (
-                  <Card key={c.id} className={styles.expressItem}>
-                    <div className={styles.expressInfo}>
-                      <div className={styles.expressNombre}>{c.nombre}</div>
-                      <div className={styles.expressServicio}>
-                        {c.servicios.map((s) => s.nombre).join(' + ')}
-                      </div>
-                    </div>
-                    <div className={styles.expressPrecio}>${Number(c.precio).toLocaleString('es-AR')}</div>
-                    <div className={styles.expressBtns}>
-                      {METODOS.map((m) => (
-                        <button
-                          key={m}
-                          className={styles.cobrarBtn}
-                          onClick={() => venderCombo(c, m)}
-                          disabled={cobrandoId === c.id}
-                        >
-                          {cobrandoId === c.id ? '...' : (<><Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> {m}</>)}
-                        </button>
-                      ))}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {tieneProductos && (
-            <section className={styles.expressSection}>
-              <div className={styles.expressTitle}>
-                <span><Icono nombre="zap" size={16} /> Venta rápida de productos</span>
-                <span className={styles.expressCount}>descuenta stock</span>
-              </div>
-              <p className={styles.expressHint}>
-                Elegí un producto y la cantidad; la venta se registra al instante y el stock se descuenta solo.
-              </p>
-              <div className={styles.exprBox}>
-                <select
-                  value={exprProductoId}
-                  onChange={(e) => setExprProductoId(e.target.value)}
-                  className={styles.exprSelect}
-                  disabled={productos.length === 0}
-                >
-                  <option value="">{productos.length === 0 ? 'No hay productos disponibles' : 'Seleccionar producto...'}</option>
-                  {productos.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} — ${Number(p.precio).toLocaleString('es-AR')} (stock {p.stock})
-                    </option>
-                  ))}
-                </select>
-
-                <div className={styles.exprQty}>
-                  <button
-                    type="button"
-                    className={styles.exprQtyBtn}
-                    onClick={() => setExprCantidad((c) => Math.max(1, c - 1))}
-                    disabled={!exprProducto || exprSaving}
-                  >−</button>
-                  <input
-                    type="number"
-                    min="1"
-                    max={exprProducto?.stock ?? 1}
-                    value={exprCantidad}
-                    onChange={(e) => setExprCantidad(Math.max(1, Number(e.target.value) || 1))}
-                    className={styles.exprQtyInput}
-                    disabled={!exprProducto || exprSaving}
-                  />
-                  <button
-                    type="button"
-                    className={styles.exprQtyBtn}
-                    onClick={() => setExprCantidad((c) => Math.min(exprProducto?.stock ?? c, c + 1))}
-                    disabled={!exprProducto || exprSaving}
-                  >+</button>
-                </div>
-
-                <div className={styles.exprTotal}>
-                  <span className={styles.exprTotalLabel}>Total</span>
-                  <strong className={styles.exprTotalValue}>${exprTotal.toLocaleString('es-AR')}</strong>
-                </div>
-
-                <div className={styles.exprBtns}>
-                  {METODOS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      className={styles.exprPagar}
-                      onClick={() => venderExpress(m)}
-                      disabled={!exprProducto || exprSaving}
-                    >
-                      {exprSaving ? '...' : (<><Icono nombre={m === 'EFECTIVO' ? 'cash' : m === 'TARJETA' ? 'card' : 'bank'} size={15} /> Vender {m}</>)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button className={styles.venderBtn} onClick={() => { setTipo('producto'); setShowModal(true); }}>
-                + Venta por carrito (varios productos)
-              </button>
-              <p className={styles.expressHint}>Para vender varios productos juntos, usá el carrito.</p>
-            </section>
-          )}
+          <Link href="/cobros" className={styles.avisoLink}>
+            Cobrar en Cobros
+          </Link>
         </div>
       )}
 
-      {showModal && (
-        <Modal
-          title={tipo === 'turno' && usaTurnos ? 'Cobrar turno' : 'Venta de productos'}
-          size="lg"
-          onClose={() => { setShowModal(false); setCarrito([]); setTurnoSeleccionado(null); }}
-        >
-          {tipo === 'turno' && usaTurnos ? (
-            <form onSubmit={handleCobroTurno} className={styles.form}>
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Turno a cobrar *</label>
-                <SelectBusqueda
-                  options={turnosSinCobrar.map((t) => ({
-                    id: t.id,
-                    nombre: `${t.cliente?.nombre} (${t.servicio?.nombre})`,
-                    telefono: new Date(t.fecha).toLocaleDateString('es-AR'),
-                  }))}
-                  valueKey="id"
-                  labelKey="nombre"
-                  secondary="telefono"
-                  placeholder="Seleccionar turno sin cobrar..."
-                  searchPlaceholder="🔍 Buscar por cliente o servicio..."
-                  onSelect={(v) => cambiarTurnoCobro(v)}
-                />
+      {loading ? (
+        <div className={styles.kpis} aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={styles.kpi}>
+              <Skeleton width="90px" height="13px" />
+              <div style={{ marginTop: 'var(--sp-2)' }}>
+                <Skeleton width="120px" height="26px" />
               </div>
-              {turnoSeleccionado && (
-                <>
-                  <div className={styles.row}>
-                    <Input label="Monto ($) *" type="number" min="0" step="0.01" value={formCobro.monto} onChange={(e) => setFormCobro({ ...formCobro, monto: e.target.value })} required />
-                    <Input label="Propina ($)" type="number" min="0" step="0.01" value={formCobro.propina || ''} onChange={(e) => setFormCobro({ ...formCobro, propina: e.target.value })} />
-                  </div>
-                </>
-              )}
-              <div className={styles.formActions}>
-                <Button type="button" variant="ghost" onClick={() => { if (formCobro.turnoId) handleDeuda(formCobro.turnoId); }} disabled={!formCobro.turnoId || saving}>
-                  Marcar como debe
-                </Button>
-                <Button type="submit" disabled={!formCobro.turnoId || saving}>{saving ? 'Guardando...' : 'Cobrar turno'}</Button>
-              </div>
-            </form>
-          ) : (
-            <div className={styles.venta}>
-              <div className={styles.catalogo}>
-                {productos.length === 0 ? (
-                  <div className={styles.empty} style={{ padding: '1rem', border: '1px dashed var(--c-border)', borderRadius: 'var(--r-md)' }}>
-                    No hay productos. Agregalos desde la sección Productos.
-                  </div>
-                ) : (
-                  productos.map((p) => (
-                    <button key={p.id} className={styles.catItem} onClick={() => addProducto(p)} disabled={p.stock === 0}>
-                      <div>
-                        <div className={styles.catNombre}>{p.nombre}</div>
-                        <div className={styles.catStock}>Stock: {p.stock}</div>
-                      </div>
-                      <div className={styles.catPrecio}>${Number(p.precio).toLocaleString('es-AR')}</div>
-                    </button>
-                  ))
-                )}
-              </div>
-              <div className={styles.carrito}>
-                <div className={styles.carritoTitulo}>Carrito</div>
-                {carrito.length === 0 ? (
-                  <div className={styles.carritoVacio}>Tocá productos para agregarlos</div>
-                ) : (
-                  carrito.map((i) => (
-                    <div key={i.productoId} className={styles.carritoItem}>
-                      <span>{i.cantidad} × {i.nombre}</span>
-                      <span>${(i.cantidad * Number(i.precio)).toLocaleString('es-AR')}</span>
-                    </div>
-                  ))
-                )}
-                <div className={styles.carritoTotal}>Total: ${totalVenta.toLocaleString('es-AR')}</div>
-                <div className={styles.ventaBtns}>
-                  {METODOS.map((m) => (
-                    <Button key={m} variant="secondary" onClick={() => handleVentaProducto(m)} disabled={carrito.length === 0 || saving}>
-                      {m}
-                    </Button>
-                  ))}
-                </div>
+              <div style={{ marginTop: 'var(--sp-2)' }}>
+                <Skeleton width="110px" height="12px" />
               </div>
             </div>
+          ))}
+        </div>
+      ) : (
+        <div className={styles.kpis}>
+          {kpis.map((k) => (
+            <div key={k.label} className={styles.kpi}>
+              <span className={styles.kpiLabel}>{k.label}</span>
+              <span
+                className={`${styles.kpiValor} ${
+                  k.tono === 'ok' ? styles.kpiValorOk : k.tono === 'aviso' ? styles.kpiValorAviso : ''
+                }`}
+              >
+                {k.valor}
+              </span>
+              <span className={styles.kpiSub}>{k.sub}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.segmentos} role="group" aria-label="Secciones de Ventas">
+        {segmentos.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={tab === s.id}
+            className={`${styles.segmento} ${tab === s.id ? styles.segmentoActivo : ''}`}
+            onClick={() => setTab(s.id)}
+          >
+            {s.label}
+            <span className={styles.segmentoCount}>{s.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <FilasEsqueleto />
+      ) : (
+        <>
+          {tab !== 'historial' && <MetodoBar value={metodo} onChange={setMetodo} />}
+
+          {tab === 'productos' && (
+            <div>
+              {productos.length === 0 ? (
+                <div className={styles.vacio}>
+                  <EmptyState
+                    icono="package"
+                    titulo="Todavía no cargaste productos"
+                    detalle="Agregalos en Productos para venderlos desde acá, con el stock descontándose solo."
+                  >
+                    <Link href="/productos" className={styles.enlace}>
+                      Ir a Productos
+                    </Link>
+                  </EmptyState>
+                </div>
+              ) : (
+                <div className={styles.ventaRapida}>
+                  <div className={styles.campo}>
+                    <label className={styles.label} htmlFor="productoRapido">
+                      Producto
+                    </label>
+                    <select
+                      id="productoRapido"
+                      className={styles.select}
+                      value={productoRapidoId}
+                      onChange={(e) => {
+                        setProductoRapidoId(e.target.value);
+                        setCantidad(1);
+                      }}
+                    >
+                      <option value="">Elegir producto...</option>
+                      {productos.map((p) => (
+                        <option key={p.id} value={p.id} disabled={p.stock === 0}>
+                          {p.nombre} · {formatearMonto(p.precio)} (stock {p.stock})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className={styles.campo}>
+                    <span className={styles.label}>Cantidad</span>
+                    <div className={styles.qty}>
+                      <button
+                        type="button"
+                        className={styles.qtyBtn}
+                        onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+                        disabled={!productoRapido || saving}
+                        aria-label="Quitar una unidad"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max={productoRapido?.stock ?? 1}
+                        value={cantidad}
+                        onChange={(e) => {
+                          const pedido = Number(e.target.value);
+                          const tope = productoRapido?.stock ?? 1;
+                          setCantidad(
+                            Number.isNaN(pedido) ? 1 : Math.min(Math.max(1, pedido), Math.max(1, tope))
+                          );
+                        }}
+                        className={styles.qtyInput}
+                        disabled={!productoRapido || saving}
+                        aria-label="Cantidad a vender"
+                      />
+                      <button
+                        type="button"
+                        className={styles.qtyBtn}
+                        onClick={() => setCantidad((c) => Math.min(productoRapido?.stock ?? c, c + 1))}
+                        disabled={!productoRapido || saving}
+                        aria-label="Agregar una unidad"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={styles.ventaTotal}>
+                    <span className={styles.ventaTotalLabel}>Total</span>
+                    <span className={styles.ventaTotalValor}>{formatearMonto(totalRapido)}</span>
+                    <span className={styles.ventaTotalNota}>
+                      {productoRapido
+                        ? `${cantidad} × ${productoRapido.nombre} · stock ${productoRapido.stock} → ${Math.max(0, productoRapido.stock - cantidad)}`
+                        : 'Elegí un producto para ver el total'}
+                    </span>
+                  </div>
+
+                  <Button onClick={venderRapido} disabled={!productoRapido || saving}>
+                    {saving ? (
+                      'Registrando...'
+                    ) : (
+                      <>
+                        Vender
+                        <span className={styles.btnMetodo}> · {METODO_NOMBRE[metodo]}</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
+
+          {tab === 'combos' && (
+            <div>
+              <ul className={styles.lista}>
+                <li className={styles.listaResumen}>
+                  {combos.length} combo{combos.length === 1 ? '' : 's'} · precio promocional
+                </li>
+                {combos.map((c) => (
+                  <li key={c.id} className={styles.fila}>
+                    <span className={styles.filaTile}>
+                      <Icono nombre="gift" size={18} />
+                    </span>
+                    <div className={styles.filaTexto}>
+                      <span className={styles.filaNombre}>{c.nombre}</span>
+                      <span className={styles.filaSub}>
+                        {c.servicios.map((s) => s.nombre).join(' + ')}
+                      </span>
+                    </div>
+                    <div className={styles.filaMonto}>
+                      <span className={styles.montoValor}>{formatearMonto(c.precio)}</span>
+                    </div>
+                    <div className={styles.filaAcciones}>
+                      <Button size="sm" onClick={() => venderCombo(c)} disabled={cobrandoId === c.id}>
+                        {cobrandoId === c.id ? 'Vendiendo...' : 'Vender'}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {tab === 'historial' && (
+            <div>
+              {historial.length === 0 ? (
+                <div className={styles.vacio}>
+                  <EmptyState
+                    icono="receipt"
+                    titulo="Todavía no hay movimientos"
+                    detalle="Los cobros de turnos y las ventas de productos van a aparecer acá, ordenados por fecha."
+                  />
+                </div>
+              ) : (
+                <ul className={styles.lista}>
+                  <li className={styles.listaResumen}>
+                    {historial.length} movimiento{historial.length === 1 ? '' : 's'} ·{' '}
+                    {formatearMonto(totalHistorial)} registrados
+                  </li>
+                  {historial.map((m) => (
+                    <li key={m.key} className={styles.fila}>
+                      <span className={styles.filaTile}>
+                        <Icono nombre={m.tipo === 'turno' ? 'scissors' : 'package'} size={18} />
+                      </span>
+                      <div className={styles.filaTexto}>
+                        <span className={`${styles.filaNombre} ${styles.nombreLargo}`}>
+                          {m.titulo}
+                        </span>
+                        {m.sub && <span className={styles.filaSub}>{m.sub}</span>}
+                        <span className={styles.filaMeta}>
+                          {diaLegible(m.fecha)} {horaCorta(m.fecha)} · {m.detalle}
+                        </span>
+                      </div>
+                      <div className={styles.filaMonto}>
+                        <span className={styles.montoValor}>{formatearMonto(m.monto)}</span>
+                      </div>
+                      <div className={styles.filaAcciones}>
+                        {m.pagoId && (
+                          <Link href={`/comprobante/${m.pagoId}`} className={styles.comprobante}>
+                            <Icono nombre="receipt" size={16} />
+                            <span className={styles.comprobanteTexto}>Comprobante</span>
+                          </Link>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {showModal && (
+        <Modal title="Venta con carrito" size="lg" onClose={cerrarModal}>
+          <div className={styles.venta}>
+            <div className={styles.catalogo}>
+              {productos.length === 0 ? (
+                <EmptyState
+                  icono="package"
+                  titulo="No hay productos cargados"
+                  detalle="Agregalos desde la sección Productos para venderlos acá."
+                />
+              ) : (
+                productos.map((p) => {
+                  const enCarrito = carrito.find((i) => i.productoId === p.id)?.cantidad || 0;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={styles.catItem}
+                      onClick={() => addProducto(p)}
+                      disabled={p.stock === 0 || enCarrito >= p.stock}
+                    >
+                      <span className={styles.catNombre}>{p.nombre}</span>
+                      <span className={styles.catMeta}>
+                        {formatearMonto(p.precio)} · stock {p.stock}
+                      </span>
+                      <span className={styles.catAgregar}>
+                        <Icono nombre="plus" size={16} />
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className={styles.carrito}>
+              <div className={styles.carritoHead}>
+                <span className={styles.carritoTitulo}>Carrito</span>
+                {carrito.length > 0 && (
+                  <button type="button" className={styles.carritoLimpiar} onClick={() => setCarrito([])}>
+                    Vaciar
+                  </button>
+                )}
+              </div>
+
+              {carrito.length === 0 ? (
+                <p className={styles.carritoVacio}>Tocá un producto para agregarlo.</p>
+              ) : (
+                <ul className={styles.carritoLista}>
+                  {carrito.map((i) => (
+                    <li key={i.productoId} className={styles.carritoItem}>
+                      <span className={styles.carritoCantidad}>{i.cantidad}×</span>
+                      <span className={styles.carritoNombre}>{i.nombre}</span>
+                      <span className={styles.carritoPrecio}>
+                        {formatearMonto(i.cantidad * Number(i.precio))}
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.carritoQuitar}
+                        onClick={() => quitarProducto(i.productoId)}
+                        aria-label={`Quitar ${i.nombre}`}
+                      >
+                        <Icono nombre="trash" size={15} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className={styles.carritoTotal}>
+                <span>Total</span>
+                <span className={styles.montoValor}>{formatearMonto(totalCarrito)}</span>
+              </div>
+
+              <MetodoBar value={metodoCarrito} onChange={setMetodoCarrito} />
+
+              <Button onClick={venderCarrito} disabled={carrito.length === 0 || saving}>
+                {saving ? 'Registrando...' : `Registrar venta · ${formatearMonto(totalCarrito)}`}
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

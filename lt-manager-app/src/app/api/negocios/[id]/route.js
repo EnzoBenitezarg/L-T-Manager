@@ -45,8 +45,8 @@ export async function PATCH(request, { params }) {
     const body = await request.json();
     const { nombre, rubro, modulos, publico, config } = body;
     const data = {};
-    if (nombre != null) data.nombre = nombre.trim();
-    if (rubro != null) data.rubro = rubro;
+    if (typeof nombre === 'string' && nombre.trim()) data.nombre = nombre.trim();
+    if (typeof rubro === 'string') data.rubro = rubro;
     if (modulos != null) data.modulos = JSON.stringify(modulos);
     if (publico != null) data.publico = Boolean(publico);
     if (config != null) {
