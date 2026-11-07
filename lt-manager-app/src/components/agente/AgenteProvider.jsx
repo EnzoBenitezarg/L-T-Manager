@@ -81,43 +81,21 @@ function colocarCerca(r) {
   return { x: mejor.x, y: mejor.y };
 }
 
-function calcularBurbuja(pos, objetivo) {
+function calcularBurbuja() {
   if (typeof window === 'undefined') return undefined;
 
   if (window.innerWidth <= 768) {
     return { left: 12, right: 12, bottom: 104, top: 'auto', width: 'auto', maxHeight: '62vh' };
   }
 
-  const ancho = 340;
-  const alto = Math.min(460, window.innerHeight - 150);
-  const top = Math.min(Math.max(pos.y + TAM / 2 - alto / 2, 12), window.innerHeight - alto - 12);
-
-  const aLaDerecha = { left: pos.x + TAM + 14, top };
-  const aLaIzquierda = { left: pos.x - ancho - 14, top };
-
-  const dentro = (c) => c.left >= 12 && c.left + ancho <= window.innerWidth - 12;
-
-  let elegido = null;
-  for (const c of [aLaDerecha, aLaIzquierda]) {
-    if (!dentro(c)) continue;
-    const caja = { x: c.left, y: c.top, w: ancho, h: alto };
-    if (!objetivo || areaSolape(caja, objetivo) === 0) {
-      elegido = c;
-      break;
-    }
-  }
-
-  if (!elegido) {
-    elegido = dentro(aLaDerecha) ? aLaDerecha : aLaIzquierda;
-  }
-
+  // Panel acoplado a la derecha, del mismo alto que la ventana útil.
   return {
-    left: Math.min(Math.max(elegido.left, 12), window.innerWidth - ancho - 12),
-    top,
-    right: 'auto',
-    bottom: 'auto',
-    width: ancho,
-    maxHeight: alto,
+    left: 'auto',
+    right: 24,
+    top: 24,
+    bottom: 24,
+    width: 400,
+    maxHeight: 'none',
   };
 }
 
@@ -138,7 +116,6 @@ export default function AgenteProvider({ children }) {
   const [esperando, setEsperando] = useState(false);
   const [progreso, setProgreso] = useState({ actual: 0, total: 0 });
   const [oculto, setOculto] = useState(false);
-  const [objetivo, setObjetivo] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
   const [deshacer, setDeshacer] = useState(null);
   const [estadoAgente, setEstadoAgente] = useState(null);
@@ -237,7 +214,6 @@ export default function AgenteProvider({ children }) {
     casaRef.current = c;
     setEstado('reposo');
     setMarca(null);
-    setObjetivo(null);
     setEsperando(false);
     const resolver = avanceRef.current;
     avanceRef.current = null;
@@ -256,10 +232,12 @@ export default function AgenteProvider({ children }) {
     return () => clearInterval(id);
   }, [abierto]);
 
-  // Al abrir el chat se alegra un instante.
+  // Al abrir el chat se alegra un instante y se corre al costado del panel.
   useEffect(() => {
     if (!abierto) return undefined;
-    fijarPos({ ...casaRef.current, ms: 320 });
+    const anchoPanel = window.innerWidth > 768 ? 424 : 0;
+    const x = Math.max(limiteIzquierda(), window.innerWidth - TAM - 24 - anchoPanel);
+    fijarPos({ x, y: window.innerHeight - TAM - 24, ms: 320 });
     setEstado('feliz');
     const t = setTimeout(() => setEstado('reposo'), 700);
     return () => clearTimeout(t);
@@ -333,11 +311,9 @@ export default function AgenteProvider({ children }) {
     marcadoRef.current = el || null;
     if (!el) {
       setMarca(null);
-      setObjetivo(null);
       return;
     }
     const r = el.getBoundingClientRect();
-    setObjetivo({ x: r.left - 10, y: r.top - 10, w: r.width + 20, h: r.height + 20 });
     setMarca({ x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 });
   }, []);
 
@@ -349,7 +325,6 @@ export default function AgenteProvider({ children }) {
       const el = marcadoRef.current;
       if (!el || !document.contains(el)) return;
       const r = el.getBoundingClientRect();
-      setObjetivo({ x: r.left - 10, y: r.top - 10, w: r.width + 20, h: r.height + 20 });
       setMarca({ x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 });
     };
     window.addEventListener('scroll', sincronizar, true);
@@ -750,7 +725,7 @@ export default function AgenteProvider({ children }) {
     return ['Qué podés hacer', 'Andá a turnos', 'Cargá 5 clientes'];
   }, [estadoAgente, pathname]);
 
-  const estiloBurbuja = calcularBurbuja(pos, objetivo);
+  const estiloBurbuja = calcularBurbuja();
 
   return (
     <AgenteCtx.Provider value={{ estado, mensajes, abierto, alternar, responder, cerrar }}>
@@ -828,4 +803,5 @@ export default function AgenteProvider({ children }) {
     </AgenteCtx.Provider>
   );
 }
+
 

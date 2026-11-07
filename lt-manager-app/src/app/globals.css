@@ -2,92 +2,85 @@
    las variables --font-inter / --font-jakarta / --font-baloo. */
 
 /* ─── Design Tokens ─────────────────────────────────────────── */
+/* Misma paleta que la landing y el login: papel cálido, tinta casi negra y un
+   violeta profundo. Sin sombras: la jerarquía se hace con tono y espacio. */
 :root {
-  /* Paleta única: Lavanda / índigo suave + acento violeta (2026)
-     Fondo cálido pero fresco, de baja fatiga para uso diario. */
-  --c-bg:         #f6f5fb;      /* lavanda-blancuzca cálida, no estéril */
+  --c-bg:         #fbfaf6;
   --c-surface:    #ffffff;
-  --c-surface-2:  #f2f0fc;      /* tarjetas secundarias (lavanda suave) */
-  --c-surface-3:  #e8e4fa;      /* chips, badges suaves, bandas */
+  --c-surface-2:  #f1efe9;
+  --c-surface-3:  #e8e5db;
 
-  --c-text:       #201f2b;      /* gris-índigo profundo, menos agresivo que negro */
-  --c-text-2:     #5f5c72;      /* subtextos lavanda-gris (AA sobre superficies claras) */
-  --c-text-3:     #67647a;      /* placeholders / metadatos (AA sobre superficies claras) */
+  --c-text:       #17160f;
+  --c-text-2:     #5c5a52;
+  --c-text-3:     #7d7a70;
 
-  --c-border:     #e5e2f2;      /* borde por defecto */
-  --c-border-2:   #efedf8;      /* borde sutil (divisores) */
-  --c-border-strong: #cfcae4;   /* inputs foco / hover marcado */
-  --c-surface-hover:  #eceaf7;  /* hover sobre filas y ítems neutros */
+  --c-border:     #e4e1d7;
+  --c-border-2:   #efece3;
+  --c-border-strong: #cfcabb;
+  --c-surface-hover:  #f0ede4;
 
-  --c-accent:     #6d5ae0;      /* violeta / índigo vibrante */
-  --c-accent-dim: #e9e6fb;      /* fondo de badges accent (lavanda) */
-  --c-accent-hover: #5a48c4;
-  --c-accent-ink:   #5a48c4;    /* texto/íconos accent sobre fondos lavanda (AA) */
-  --c-accent-soft:  rgba(109,90,224,0.12);   /* focus rings / hovers suaves */
-  --c-accent-soft-2: rgba(109,90,224,0.2);   /* rings más marcados */
-  --c-accent-glow:  rgba(109,90,224,0.25);   /* sombras de botones primarios */
-  --c-accent-rgb:   109, 90, 224;            /* accent en formato r,g,b (para rgba()) */
+  --c-accent:     #3a1f86;
+  --c-accent-dim: #e9e2fb;
+  --c-accent-hover: #2f186d;
+  --c-accent-ink:   #3a1f86;
+  --c-accent-soft:  rgba(58, 31, 134, 0.10);
+  --c-accent-soft-2: rgba(58, 31, 134, 0.18);
+  --c-accent-glow:  rgba(58, 31, 134, 0.20);
+  --c-accent-rgb:   58, 31, 134;
 
-  --c-navy:       #1d1b2e;      /* sidebar / bottom-bar (índigo profundo) */
-  --c-navy-2:     #2a2742;      /* hover sidebar */
-  --c-navy-dim:   rgba(29, 27, 46, 0.08); /* badges navy suaves */
+  --c-navy:       #17160f;
+  --c-navy-2:     #23221b;
+  --c-navy-dim:   rgba(23, 22, 15, 0.08);
 
-  --c-on-accent:  #ffffff;      /* texto/íconos sobre --c-accent */
-  --c-on-navy:    #f1effa;      /* texto principal sobre navy */
-  --c-on-navy-mild: #bdb8d3;    /* texto secundario sobre navy */
-  --c-on-navy-faint: #8a85a3;   /* labels / deshabilitado sobre navy */
-  --c-navy-border:  rgba(255, 255, 255, 0.09);
-  --c-surface-glass: rgba(255, 255, 255, 0.86); /* nav y overlays translúcidos */
+  --c-on-accent:  #ffffff;
+  --c-on-navy:    #f4f2ec;
+  --c-on-navy-mild: #c2bdad;
+  --c-on-navy-faint: #948f80;
+  --c-navy-border:  rgba(255, 255, 255, 0.10);
+  --c-surface-glass: rgba(251, 250, 246, 0.86);
 
-  --c-green:      #2f9e73;      /* completado */
-  --c-green-dim:  #ddf2e9;
-  --c-green-hover: #27895f;     /* hover sobre --c-green */
-  --c-green-ink:  #1d6b4a;      /* texto sobre --c-green-dim */
-  --c-red:        #c7443a;      /* error/cancelado */
-  --c-red-dim:    #fbe9e7;
-  --c-red-ink:    #9e2f26;      /* texto rojo sobre --c-red-dim (AA) */
-  --c-yellow:     #c78a1f;      /* pendiente */
-  --c-yellow-dim: #fdf1db;
-  --c-yellow-ink: #8a5d10;      /* texto sobre --c-yellow-dim */
+  --c-green:      #1f7a4d;
+  --c-green-dim:  #e2f3ea;
+  --c-green-hover: #196240;
+  --c-green-ink:  #14563a;
+  --c-red:        #a8322a;
+  --c-red-dim:    #fbe9e6;
+  --c-red-ink:    #8a271f;
+  --c-yellow:     #8a5d10;
+  --c-yellow-dim: #fbf0d9;
+  --c-yellow-ink: #6f4a0c;
 
-  /* Rellenos semánticos con texto blanco (AA garantizado) */
-  --c-green-solid:  #1f7a58;
-  --c-red-solid:    #c7443a;
-  --c-yellow-solid: #9a6a10;
+  --c-green-solid:  #1f7a4d;
+  --c-red-solid:    #a8322a;
+  --c-yellow-solid: #8a5d10;
 
-  /* WhatsApp (marca): fondo, hover y tinta sobre el fondo */
   --c-wa:         #25d366;
   --c-wa-hover:   #1db959;
   --c-wa-ink:     #083c27;
 
-  /* Capa de overlay/backdrop unificada (modales, paneles) */
-  --c-overlay:    rgba(20, 18, 32, 0.5);
+  --c-overlay:    rgba(23, 22, 15, 0.5);
+  --c-bg-radial:  var(--c-bg);
 
-  /* Fondo radial lavanda del flujo público (auth/cliente/reservar) */
-  --c-bg-radial: radial-gradient(56% 70% at 92% 4%, rgba(var(--c-accent-rgb), 0.1) 0%, transparent 60%), var(--c-bg);
-
-  /* Focus ring para estados de error */
   --focus-ring-error: 0 0 0 3px var(--c-red-dim);
 
-  /* Typography */
-  --font:     var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
-  --font-brand:   var(--font-baloo), var(--font-inter), system-ui, sans-serif;
+  /* Tipografía: cuerpo en Jakarta, títulos en Baloo (redondeada). */
+  --font:     var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-jakarta), system-ui, sans-serif;
+  --font-brand:   var(--font-baloo), var(--font-jakarta), system-ui, sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', monospace;
 
-  /* Escala tipográfica — 6 pasos densos sobre base 16px; los displays usan
-     clamp() con --font-display. Normalizar font-size de los módulos a estos. */
-  --t-xxs:  0.6875rem;  /* 11px — kbd, badges micro */
-  --t-xs:   0.75rem;    /* 12px — labels, meta, tablas compactas */
-  --t-sm:   0.8125rem;  /* 13px — cuerpo secundario (buscar, navItem) */
-  --t-base: 0.875rem;   /* 14px — cuerpo/UI default del panel */
-  --t-lg:   1rem;       /* 16px — títulos de sección, botones primarios */
-  --t-xl:   1.125rem;   /* 18px — encabezados de panel/página */
+  /* Escala tipográfica — base 14 px para UI densa de panel. */
+  --t-xxs:  0.6875rem;
+  --t-xs:   0.75rem;
+  --t-sm:   0.8125rem;
+  --t-base: 0.875rem;
+  --t-lg:   1rem;
+  --t-xl:   1.125rem;
 
   /* Layout */
   --header-h: 60px;
-  --sidebar-w: 220px;
-  --sidebar-w-collapsed: 64px;
+  --sidebar-w: 224px;
+  --sidebar-w-collapsed: 68px;
   --tabbar-h: 60px;
 
   /* Spacing scale */
@@ -101,34 +94,34 @@
   --sp-10: 2.5rem;
   --sp-12: 3rem;
 
-  /* Radii — suavemente redondeados, look moderno */
-  --r-sm:   6px;
-  --r-md:   10px;
-  --r-lg:   14px;
-  --r-xl:   18px;
+  /* Filas: mismo alto en tablas y listas para que nada quede apretado. */
+  --fila-y: 0.75rem;
+  --fila-y-compacta: 0.5rem;
+
+  /* Radios */
+  --r-sm:   8px;
+  --r-md:   12px;
+  --r-lg:   16px;
+  --r-xl:   20px;
   --r-full: 9999px;
 
-  /* Shadows — sutiles, con tinte lavanda (no negro puro) */
-  --sh-xs: 0 1px 2px rgba(32,31,43,0.05);
-  --sh-sm: 0 1px 4px rgba(32,31,43,0.06), 0 1px 2px rgba(32,31,43,0.05);
-  --sh-md: 0 4px 14px rgba(109,90,224,0.10), 0 1px 3px rgba(32,31,43,0.05);
-  --sh-lg: 0 10px 28px rgba(32,31,43,0.12), 0 2px 6px rgba(32,31,43,0.06);
+  /* Sin sombras en reposo: solo el overlay de modales lleva elevación. */
+  --sh-xs: none;
+  --sh-sm: none;
+  --sh-md: none;
+  --sh-lg: none;
+  --sh-overlay: 0 18px 48px rgba(23, 22, 15, 0.18);
 
-  /* Focus ring token */
   --focus-ring: 0 0 0 3px var(--c-accent-soft);
 
-  /* Transitions */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --t-fast:   120ms var(--ease);
   --t-normal: 220ms var(--ease);
   --t-slow:   350ms var(--ease);
 
-  /* Layers & Z-index */
   --z-modal: 1000;
   --z-toast: 9999;
 }
-
-
 
 /* ─── Reset & Base ───────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -151,6 +144,11 @@ input, select, textarea { font-family: inherit; }
 /* Prevenir auto-zoom de iOS al enfocar campos */
 input, select, textarea { font-size: 16px; }
 
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
 /* ─── Accesibilidad ──────────────────────────────── */
 :focus-visible {
   outline: none;
@@ -158,15 +156,13 @@ input, select, textarea { font-size: 16px; }
   border-radius: var(--r-sm);
 }
 
-/* Feedback táctil en dispositivos táctiles (el hover no existe en touch) */
 @media (hover: none) {
   button:active, [role="button"]:active, a:active { opacity: 0.72; }
 }
 
 @media (max-width: 768px) {
-  :root { --c-text-2: #555366; --c-text-3: #67647a; }
+  :root { --c-text-2: #55524a; --c-text-3: #6b6860; }
 
-  /* Mobile: controles estándar con área táctil cómoda, sin forzar elementos compactos ni enlaces inline */
   button:not([class*="compact"]):not([class*="dateBtn"]):not([class*="close"]):not([class*="hamburguesa"]):not([class*="stripChip"]):not([class*="tab"]),
   [role="button"]:not([class*="compact"]):not([class*="chip"]):not([class*="badge"]),
   input:not([type="checkbox"]):not([type="radio"]),
@@ -175,7 +171,6 @@ input, select, textarea { font-size: 16px; }
   }
 }
 
-/* Base form focus-visible consistency */
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -185,7 +180,6 @@ textarea:focus-visible {
 }
 img { display: block; max-width: 100%; }
 
-/* ─── Prefers reduced motion ──────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -195,67 +189,66 @@ img { display: block; max-width: 100%; }
   }
 }
 
-/* ─── Scrollbar ──────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: var(--r-full); }
+::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: var(--r-full); }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-text-3); }
 
 /* ─── Modo oscuro ───────────────────────────────────────────── */
-/* La app se tiñe redefiniendo los tokens: para activarlo basta
-   poner data-theme="dark" en <html> (ver src/lib/tema.js). */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg:         #16151f;      /* índigo-muy-oscuro, no negro puro */
-  --c-surface:    #1e1d2a;
-  --c-surface-2:  #252432;
-  --c-surface-3:  #2d2c3d;
+  --c-bg:         #08080b;
+  --c-surface:    #0d0d12;
+  --c-surface-2:  #111116;
+  --c-surface-3:  #18181f;
 
-  --c-text:       #f2f1f7;
-  --c-text-2:     #b8b5cc;
-  --c-text-3:     #8f8ca4;
+  --c-text:       #f3f1ec;
+  --c-text-2:     #a5a29a;
+  --c-text-3:     #8a877f;
 
-  --c-border:     #35333f;
-  --c-border-2:   #2b2a38;
-  --c-border-strong: rgba(255, 255, 255, 0.22);
-  --c-surface-hover:  #33313f;
+  --c-border:     #23232c;
+  --c-border-2:   #1b1b22;
+  --c-border-strong: #34343f;
+  --c-surface-hover:  #17171e;
 
-  --c-accent:       #6d5ae0;    /* se mantiene: blanco sobre accent pasa AA */
-  --c-accent-dim:   rgba(109, 90, 224, 0.22);
-  --c-accent-hover: #8877f2;
-  --c-accent-ink:   #a99bf5;    /* accent legible sobre fondos lavanda oscuros */
-  --c-accent-soft:  rgba(109, 90, 224, 0.28);
-  --c-accent-soft-2: rgba(109, 90, 224, 0.42);
+  --c-accent:       #c4b0ff;
+  --c-accent-dim:   #221a3d;
+  --c-accent-hover: #b39cff;
+  --c-accent-ink:   #c4b0ff;
+  --c-accent-soft:  rgba(196, 176, 255, 0.14);
+  --c-accent-soft-2: rgba(196, 176, 255, 0.22);
   --c-accent-glow:  rgba(0, 0, 0, 0.45);
-  --c-accent-rgb:   109, 90, 224;
+  --c-accent-rgb:   196, 176, 255;
 
+  --c-navy:         #0b0b0f;
+  --c-navy-2:       #17171c;
   --c-navy-dim:     rgba(255, 255, 255, 0.08);
-  --c-navy-border:  rgba(255, 255, 255, 0.12);
-  --c-on-navy-faint: #9a96b4;
-  --c-surface-glass: rgba(30, 29, 42, 0.85);
+  --c-navy-border:  rgba(255, 255, 255, 0.10);
+  --c-on-navy:      #f3f1ec;
+  --c-on-navy-mild: #b3b0a6;
+  --c-on-navy-faint: #8a877f;
+  --c-surface-glass: rgba(8, 8, 11, 0.86);
 
-  --c-green:        #3fae81;
-  --c-green-hover:  #34906a;
-  --c-green-dim:    rgba(47, 158, 115, 0.2);
-  --c-green-ink:    #9fe0c5;
+  --c-on-accent:    #0b0b10;
 
-  --c-red:          #e2574e;
-  --c-red-dim:      rgba(199, 68, 58, 0.2);
-  --c-red-ink:      #f0a49d;
+  --c-green:        #6fe0a0;
+  --c-green-dim:    rgba(111, 224, 160, 0.14);
+  --c-green-hover:  #57c98a;
+  --c-green-ink:    #9be8bd;
+  --c-red:          #ff9d94;
+  --c-red-dim:      rgba(255, 157, 148, 0.14);
+  --c-red-ink:      #ffc4bd;
+  --c-yellow:       #f0b429;
+  --c-yellow-dim:   rgba(240, 180, 41, 0.16);
+  --c-yellow-ink:   #f7d488;
 
-  --c-yellow:       #d69d2d;
-  --c-yellow-dim:   rgba(199, 138, 31, 0.22);
-  --c-yellow-ink:   #f2cf8b;
+  --c-green-solid:  #1f7a4d;
+  --c-red-solid:    #a8322a;
+  --c-yellow-solid: #8a5d10;
 
-  --c-green-solid:  #1f7a58;
-  --c-red-solid:    #c0453c;
-  --c-yellow-solid: #9a6a10;
+  --c-overlay:      rgba(0, 0, 0, 0.66);
+  --c-bg-radial:    var(--c-bg);
 
-  --c-overlay:      rgba(0, 0, 0, 0.6);
-
-  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sh-sm: 0 1px 4px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sh-md: 0 4px 14px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --sh-lg: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --sh-overlay: 0 18px 48px rgba(0, 0, 0, 0.55);
 }

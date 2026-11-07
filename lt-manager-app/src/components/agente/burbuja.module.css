@@ -1,49 +1,48 @@
+/* Panel de Milo: acoplado a la derecha, mismo lenguaje que el resto del panel. */
+
 .burbuja {
   position: fixed;
-  right: 160px;
-  bottom: 24px;
-  width: 340px;
-  max-height: min(460px, calc(100vh - 150px));
   display: flex;
   flex-direction: column;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-lg);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-overlay);
   overflow: hidden;
   pointer-events: auto;
   z-index: 141;
-  transition: left 320ms cubic-bezier(0.33, 1, 0.68, 1), top 320ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-3) var(--sp-4);
-  border-bottom: 1px solid var(--c-border-2);
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  background: var(--c-surface);
 }
 
 .titulo {
-  font-size: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
+  letter-spacing: -0.01em;
+  color: var(--c-text);
 }
 
 .headAcciones {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
 }
 
 .ocultar {
   min-height: 32px;
   padding: 0 var(--sp-2);
-  border-radius: var(--r-md);
-  font-size: 0.72rem;
-  color: var(--c-text-3);
+  border-radius: var(--r-full);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--c-text-2);
 }
 
 .ocultar:hover {
@@ -54,9 +53,9 @@
 .cerrar {
   width: 32px;
   height: 32px;
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   color: var(--c-text-2);
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   line-height: 1;
 }
 
@@ -69,44 +68,47 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-4);
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
 }
 
 .vacio {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
   color: var(--c-text-2);
-  line-height: 1.5;
 }
 
 .usuario,
 .agente {
   max-width: 92%;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-md);
-  font-size: 0.85rem;
-  line-height: 1.45;
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 .usuario {
   align-self: flex-end;
   background: var(--c-accent);
-  color: var(--c-on-accent, #fff);
+  color: var(--c-on-accent);
+  border-bottom-right-radius: 6px;
 }
 
 .agente {
   align-self: flex-start;
   background: var(--c-surface-2);
   color: var(--c-text);
+  border-bottom-left-radius: 6px;
 }
 
 .pensando {
   align-self: flex-start;
   display: flex;
   gap: 4px;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-md);
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
   background: var(--c-surface-2);
 }
 
@@ -138,84 +140,52 @@
   }
 }
 
-.form input:disabled,
-.form button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 .bandeja {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-top: 1px solid var(--c-border-2);
+  padding: 0 var(--sp-4) var(--sp-3);
 }
 
 .bandeja button {
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 var(--sp-3);
-  border: 1px solid var(--c-border);
   border-radius: var(--r-full);
-  font-size: 0.74rem;
-  color: var(--c-text-2);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .bandeja button:hover {
-  border-color: var(--c-accent);
-  color: var(--c-text);
+  background: var(--c-accent-soft-2);
 }
 
-.confirmar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
-  border-top: 1px solid var(--c-border-2);
-  background: var(--c-surface-2);
-}
-
-.confirmarTexto {
-  font-size: 0.82rem;
-  color: var(--c-text);
-}
-
+.confirmar,
+.paso,
 .deshacerBarra {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-top: 1px solid var(--c-border-2);
-  font-size: 0.75rem;
-  color: var(--c-text-3);
-}
-
-.deshacer {
-  min-height: 32px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-md);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--c-accent-ink);
-}
-
-.deshacer:hover {
+  padding: var(--sp-3) var(--sp-4);
   background: var(--c-surface-2);
 }
 
-.paso {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.confirmar {
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--sp-2);
-  padding: var(--sp-3);
-  border-top: 1px solid var(--c-border-2);
-  background: var(--c-surface-2);
 }
 
-.pasoTexto {
-  font-size: 0.75rem;
+.confirmarTexto {
+  font-size: 0.86rem;
+  color: var(--c-text);
+}
+
+.pasoTexto,
+.deshacerBarra span {
+  font-size: 0.78rem;
   color: var(--c-text-2);
 }
 
@@ -227,27 +197,45 @@
 .terminar {
   min-height: 36px;
   padding: 0 var(--sp-3);
-  border-radius: var(--r-md);
-  font-size: 0.78rem;
+  border-radius: var(--r-full);
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--c-text-2);
 }
 
 .terminar:hover {
   color: var(--c-text);
+  background: var(--c-surface-3);
 }
 
-.siguiente {
+.siguiente,
+.form button {
   min-height: 36px;
   padding: 0 var(--sp-4);
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   background: var(--c-accent);
-  color: var(--c-on-accent, #fff);
-  font-size: 0.8rem;
+  color: var(--c-on-accent);
+  font-size: 0.82rem;
   font-weight: 700;
 }
 
-.siguiente:hover {
-  background: var(--c-accent-hover, var(--c-accent));
+.siguiente:hover,
+.form button:hover {
+  background: var(--c-accent-hover);
+}
+
+.deshacer {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-full);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--c-accent-ink);
+  background: var(--c-surface);
+}
+
+.deshacer:hover {
+  background: var(--c-surface-3);
 }
 
 .sugerencias {
@@ -262,7 +250,8 @@
   padding: 0 var(--sp-3);
   border: 1px solid var(--c-border);
   border-radius: var(--r-full);
-  font-size: 0.78rem;
+  background: var(--c-surface);
+  font-size: 0.8rem;
   color: var(--c-text-2);
 }
 
@@ -274,58 +263,59 @@
 .form {
   display: flex;
   gap: var(--sp-2);
-  padding: var(--sp-3);
-  border-top: 1px solid var(--c-border-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
 }
 
 .form input {
   flex: 1;
-  min-height: 40px;
-  padding: 0 var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-bg);
+  border-radius: var(--r-full);
+  background: var(--c-surface-2);
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+}
+
+.form input::placeholder {
+  color: var(--c-text-3);
 }
 
 .form input:focus-visible {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--c-accent);
+  background: var(--c-surface);
+}
+
+.form input:disabled,
+.form button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .form button {
-  width: 40px;
-  min-height: 40px;
-  border-radius: var(--r-md);
-  background: var(--c-accent);
-  color: var(--c-on-accent, #fff);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   font-size: 1rem;
-  font-weight: 700;
-}
-
-.form button:hover {
-  background: var(--c-accent-hover, var(--c-accent));
 }
 
 .cuota {
   padding: 0 var(--sp-4);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: var(--c-accent-ink);
 }
 
 .aviso {
-  padding: 0 var(--sp-4) var(--sp-3);
-  font-size: 0.68rem;
+  padding: 6px var(--sp-4) var(--sp-4);
+  font-size: 0.7rem;
   color: var(--c-text-3);
 }
 
 @media (max-width: 768px) {
   .burbuja {
-    left: 12px;
-    right: 12px;
-    bottom: 104px;
-    width: auto;
-    max-height: 62vh;
+    border-radius: var(--r-xl);
   }
 }

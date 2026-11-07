@@ -8,7 +8,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: 0.01em;
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast),
     box-shadow var(--t-fast), transform var(--t-fast);
   text-align: center;
@@ -87,8 +87,8 @@
 
 /* Sizes */
 .sm { font-size: 0.8125rem; padding: 0.35rem 0.75rem; }
-.md { padding: 0.5rem 1rem; }
-.lg { font-size: 1rem; padding: 0.625rem 1.25rem; }
+.md { min-height: 40px; padding: 0.5rem 1.15rem; }
+.lg { min-height: 44px; font-size: 1rem; padding: 0.625rem 1.35rem; }
 
 /* Variante compacta para acciones de listas (iconx) */
 .iconSm { padding: 0.35rem; gap: 0.35rem; font-size: 0.75rem; }
