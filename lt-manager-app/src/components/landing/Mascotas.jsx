@@ -1,4 +1,4 @@
-// Tito cambia de forma según el rubro. Glifos simples, trazo grueso, mismo lenguaje.
+// Milo cambia de forma según el rubro. Glifos simples, trazo grueso, mismo lenguaje.
 
 const ICONOS = {
   barberia: (
@@ -84,3 +84,4 @@ export function GlifoRubro({ icono }) {
     </svg>
   );
 }
+

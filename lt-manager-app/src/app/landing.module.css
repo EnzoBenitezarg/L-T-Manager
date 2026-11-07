@@ -9,9 +9,9 @@
   --row: #f6f4ee;
   --ink: #17160f;
   --muted: #5c5a52;
-  --accent: #4b2aae;
+  --accent: #3a1f86;
   --accent-suave: #ece6fb;
-  --cta-bg: #4b2aae;
+  --cta-bg: #3a1f86;
   --cta-ink: #ffffff;
   --ok: #1f7a4d;
   --warn: #8a5a00;
@@ -36,9 +36,9 @@
   --row: #15151b;
   --ink: #f3f1ec;
   --muted: #a5a29a;
-  --accent: #b9a3ff;
+  --accent: #c4b0ff;
   --accent-suave: #1b1630;
-  --cta-bg: #7c5cff;
+  --cta-bg: #c4b0ff;
   --cta-ink: #0a0a10;
   --ok: #6fe0a0;
   --warn: #f0b429;
@@ -859,9 +859,9 @@
   line-height: 1.35;
 }
 
-/* ── Tito ───────────────────────────────────────────── */
+/* ── Milo ───────────────────────────────────────────── */
 
-.tito {
+.milo {
   max-width: 1180px;
   margin: 0 auto;
   padding: clamp(48px, 7vw, 88px) clamp(18px, 4vw, 48px);
@@ -871,11 +871,11 @@
   align-items: start;
 }
 
-.titoTexto .bajada:last-of-type {
+.miloTexto .bajada:last-of-type {
   margin-bottom: 0;
 }
 
-.titoGrid {
+.miloGrid {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -884,7 +884,7 @@
   gap: 8px;
 }
 
-.titoItem {
+.miloItem {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -895,7 +895,7 @@
   text-align: center;
 }
 
-.titoIcono {
+.miloIcono {
   display: grid;
   place-items: center;
   width: 44px;
@@ -905,30 +905,266 @@
   border-radius: 12px;
 }
 
-.titoIcono svg {
+.miloIcono svg {
   width: 26px;
   height: 26px;
 }
 
-.titoRubro {
+.miloRubro {
   font-size: 0.84rem;
   font-weight: 600;
 }
 
-.titoForma {
+.miloForma {
   font-size: 0.72rem;
   line-height: 1.3;
   color: var(--muted);
 }
 
 @media (max-width: 960px) {
-  .tito {
+  .milo {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 560px) {
-  .titoGrid {
+  .miloGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ── Contraste de botones ───────────────────────────── */
+
+.boton {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  padding: 0 24px;
+}
+
+.enlace {
+  font-weight: 500;
+}
+
+/* ── Aire: nada pegado ──────────────────────────────── */
+
+.headerAcciones {
+  gap: 18px;
+}
+
+.accionesHero {
+  gap: 26px;
+}
+
+.nota {
+  margin-top: 22px;
+}
+
+.panelMetricas {
+  padding-bottom: 22px;
+  gap: 14px;
+}
+
+.panelLista li {
+  padding: 11px 12px;
+}
+
+.panelLista li + li {
+  margin-top: 4px;
+}
+
+.plan {
+  gap: 16px;
+}
+
+.faq summary {
+  padding: 20px 22px;
+}
+
+.faq p {
+  padding: 0 22px 22px;
+}
+
+.footerColumnas {
+  gap: 36px;
+}
+
+.incluyeLista {
+  gap: 10px;
+}
+
+.miloGrid {
+  gap: 10px;
+}
+
+/* ── Intro: la marca entra y la página se revela ────── */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  animation: cortina 820ms cubic-bezier(0.76, 0, 0.24, 1) 1450ms forwards;
+  pointer-events: none;
+}
+
+.introCaja {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.introMarca {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  animation: marcaEntra 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.introBarra {
+  width: 168px;
+  height: 3px;
+  background: var(--tone);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.introBarra span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transform-origin: left center;
+  animation: barraCrece 1280ms cubic-bezier(0.65, 0, 0.35, 1) 220ms both;
+}
+
+@keyframes marcaEntra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes barraCrece {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cortina {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-101%);
+  }
+}
+
+/* Contenido: dos tiempos, sin rebote */
+
+.entrada {
+  animation: subeEntrada 760ms cubic-bezier(0.22, 1, 0.36, 1) 1650ms both;
+}
+
+.entradaPanel {
+  animation: subeEntrada 760ms cubic-bezier(0.22, 1, 0.36, 1) 1820ms both;
+}
+
+@keyframes subeEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panelLista li {
+  animation: filaEntra 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.panelLista li:nth-child(1) {
+  animation-delay: 2000ms;
+}
+
+.panelLista li:nth-child(2) {
+  animation-delay: 2090ms;
+}
+
+.panelLista li:nth-child(3) {
+  animation-delay: 2180ms;
+}
+
+@keyframes filaEntra {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Si ya la vio en esta sesión, no se repite */
+
+:global(html[data-intro='off']) .intro {
+  display: none;
+}
+
+:global(html[data-intro='off']) .sube,
+:global(html[data-intro='off']) .entradaPanel,
+:global(html[data-intro='off']) .panelLista li {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+
+  .entrada,
+  .entradaPanel,
+  .panelLista li,
+  .introMarca,
+  .introBarra span {
+    animation: none !important;
+  }
+}
+
+
+/* Animación del bloque de texto del hero (el párrafo no la repite) */
+.sube {
+  animation: subeEntrada 760ms cubic-bezier(0.22, 1, 0.36, 1) 1650ms both;
+}
+
+.entrada {
+  animation: none;
+}
+
+:global(html[data-intro='off']) .sube {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sube {
+    animation: none !important;
+  }
+}
+

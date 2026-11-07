@@ -7,33 +7,37 @@ export default function ToggleTema() {
   const [tema, setTema] = useState('claro');
 
   useEffect(() => {
-    const actual = document.documentElement.dataset.landing || 'claro';
-    setTema(actual);
+    setTema(document.documentElement.dataset.landing === 'oscuro' ? 'oscuro' : 'claro');
   }, []);
 
-  function alternar() {
-    const nuevo = tema === 'claro' ? 'oscuro' : 'claro';
+  function aplicar(nuevo) {
     document.documentElement.dataset.landing = nuevo;
     try {
       localStorage.setItem('bt-landing-tema', nuevo);
     } catch {
-      /* sin almacenamiento: queda el cambio en la sesión */
+      /* sin almacenamiento: el cambio vale para esta sesión */
     }
     setTema(nuevo);
   }
 
-  const esOscuro = tema === 'oscuro';
-
   return (
-    <button
-      type="button"
-      className={styles.boton}
-      onClick={alternar}
-      aria-pressed={esOscuro}
-      aria-label={esOscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-      title={esOscuro ? 'Tema claro' : 'Tema oscuro'}
-    >
-      <span aria-hidden="true">{esOscuro ? 'Claro' : 'Oscuro'}</span>
-    </button>
+    <div className={styles.grupo} role="group" aria-label="Tema de la página">
+      <button
+        type="button"
+        className={styles.opcion}
+        aria-pressed={tema === 'claro'}
+        onClick={() => aplicar('claro')}
+      >
+        Claro
+      </button>
+      <button
+        type="button"
+        className={styles.opcion}
+        aria-pressed={tema === 'oscuro'}
+        onClick={() => aplicar('oscuro')}
+      >
+        Oscuro
+      </button>
+    </div>
   );
 }

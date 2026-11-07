@@ -66,9 +66,9 @@ export default function BurbujaChat({
   };
 
   return (
-    <section className={styles.burbuja} style={estilo} role="dialog" aria-label="Chat con Tito">
+    <section className={styles.burbuja} style={estilo} role="dialog" aria-label="Chat con Milo">
       <header className={styles.head}>
-        <span className={styles.titulo}>Tito</span>
+        <span className={styles.titulo}>Milo</span>
         <div className={styles.headAcciones}>
           <button type="button" className={styles.ocultar} onClick={onOcultar}>
             Ocultar
@@ -203,3 +203,4 @@ export default function BurbujaChat({
     </section>
   );
 }
+

@@ -202,15 +202,15 @@ export default function AgenteProvider({ children }) {
     }
   }, [mensajes]);
 
-  // Tito se presenta una vez por sesión, sin abrir la burbuja de golpe.
+  // Milo se presenta una vez por sesión, sin abrir la burbuja de golpe.
   useEffect(() => {
     try {
-      if (sessionStorage.getItem('bt-tito-saludo')) return undefined;
-      sessionStorage.setItem('bt-tito-saludo', '1');
+      if (sessionStorage.getItem('bt-milo-saludo')) return undefined;
+      sessionStorage.setItem('bt-milo-saludo', '1');
     } catch {
       return undefined;
     }
-    setMensajes((m) => (m.length ? m : [{ de: 'agente', texto: 'Hola, soy Tito. Te ayudo con el negocio.' }]));
+    setMensajes((m) => (m.length ? m : [{ de: 'agente', texto: 'Hola, soy Milo. Te ayudo con el negocio.' }]));
     setEstado('feliz');
     const t = setTimeout(() => setEstado('reposo'), 2200);
     return () => clearTimeout(t);
@@ -793,7 +793,7 @@ export default function AgenteProvider({ children }) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            aria-label={abierto ? 'Cerrar el chat de Tito' : 'Hablar con Tito'}
+            aria-label={abierto ? 'Cerrar el chat de Milo' : 'Hablar con Milo'}
             aria-expanded={abierto}
             title="Tocame o arrastrame"
           >
@@ -828,3 +828,4 @@ export default function AgenteProvider({ children }) {
     </AgenteCtx.Provider>
   );
 }
+

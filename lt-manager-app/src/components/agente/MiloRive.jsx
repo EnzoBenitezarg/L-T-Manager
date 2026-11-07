@@ -16,9 +16,9 @@ const ESTADOS = [
   'dormido',
 ];
 
-export default function TitoRive({ estado = 'reposo' }) {
+export default function MiloRive({ estado = 'reposo' }) {
   const { rive, RiveComponent } = useRive({
-    src: '/rive/tito.riv',
+    src: '/rive/milo.riv',
     stateMachines: 'estado',
     autoplay: true,
   });
@@ -41,3 +41,4 @@ export default function TitoRive({ estado = 'reposo' }) {
     </div>
   );
 }
+

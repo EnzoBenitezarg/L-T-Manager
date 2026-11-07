@@ -20,11 +20,11 @@ export const metadata = {
   },
 };
 
-const SIN_PARpadeo = `(()=>{try{var t=localStorage.getItem('bt-landing-tema');document.documentElement.dataset.landing=t==='oscuro'?'oscuro':'claro';}catch(e){document.documentElement.dataset.landing='claro';}})()`;
+const SIN_PARpadeo = `(()=>{try{var t=localStorage.getItem('bt-landing-tema');document.documentElement.dataset.landing=t==='oscuro'?'oscuro':'claro';if(sessionStorage.getItem('bt-landing-intro')){document.documentElement.dataset.intro='off';}else{sessionStorage.setItem('bt-landing-intro','1');}}catch(e){document.documentElement.dataset.landing='claro';}})()`;
 
 const NAV = [
   { label: 'Qué incluye', href: '#incluye' },
-  { label: 'Tito', href: '#tito' },
+  { label: 'Milo', href: '#milo' },
   { label: 'Precios', href: '#precios' },
   { label: 'Preguntas', href: '#preguntas' },
 ];
@@ -106,6 +106,15 @@ export default async function LandingPage() {
     <div className={styles.page}>
       <script dangerouslySetInnerHTML={{ __html: SIN_PARpadeo }} />
 
+      <div className={styles.intro} aria-hidden="true">
+        <div className={styles.introCaja}>
+          <p className={styles.introMarca}>B&amp;T Manager</p>
+          <div className={styles.introBarra}>
+            <span />
+          </div>
+        </div>
+      </div>
+
       <a className={styles.skip} href="#contenido">
         Saltar al contenido
       </a>
@@ -144,7 +153,7 @@ export default async function LandingPage() {
 
       <main id="contenido">
         <section className={styles.hero}>
-          <div className={styles.heroTexto}>
+          <div className={`${styles.heroTexto} ${styles.sube}`}>
             <h1 className={styles.titulo}>
               El agente de IA que
               <br />
@@ -165,7 +174,7 @@ export default async function LandingPage() {
             <p className={styles.nota}>Sin tarjeta. Sin comisión por turno.</p>
           </div>
 
-          <figure className={styles.panelFigura}>
+          <figure className={`${styles.panelFigura} ${styles.entradaPanel}`}>
             <div className={styles.panel}>
               <div className={styles.panelCabecera}>
                 <span>Hoy</span>
@@ -232,10 +241,10 @@ export default async function LandingPage() {
           </ul>
         </section>
 
-        <section id="tito" className={styles.tito} aria-labelledby="tito-titulo">
-          <div className={styles.titoTexto}>
-            <h2 id="tito-titulo" className={styles.h2}>
-              Tito, el que te ayuda.
+        <section id="milo" className={styles.milo} aria-labelledby="milo-titulo">
+          <div className={styles.miloTexto}>
+            <h2 id="milo-titulo" className={styles.h2}>
+              Milo, el que te ayuda.
             </h2>
             <p className={styles.bajada}>
               Es la cara del agente. Cambia de forma según tu rubro, te saluda cuando abrís el panel y
@@ -247,14 +256,14 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          <ul className={styles.titoGrid}>
+          <ul className={styles.miloGrid}>
             {MASCOTAS.map((m) => (
-              <li key={m.rubro} className={styles.titoItem}>
-                <span className={styles.titoIcono}>
+              <li key={m.rubro} className={styles.miloItem}>
+                <span className={styles.miloIcono}>
                   <GlifoRubro icono={m.icono} />
                 </span>
-                <span className={styles.titoRubro}>{m.rubro}</span>
-                <span className={styles.titoForma}>{m.forma}</span>
+                <span className={styles.miloRubro}>{m.rubro}</span>
+                <span className={styles.miloForma}>{m.forma}</span>
               </li>
             ))}
           </ul>
@@ -383,3 +392,6 @@ export default async function LandingPage() {
     </div>
   );
 }
+
+
+

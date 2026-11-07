@@ -221,12 +221,12 @@ clientes” devuelve los tres items y “cuántos clientes tengo” responde con
 
 Hoy el bichito entiende pedidos de navegación con el router local; no llama al modelo todavía.
 
-## Fase 6 — Tito, el bichito con Rive
+## Fase 6 — Milo, el bichito con Rive
 
 ### El nombre
 
-Se llama **Tito**. Corto, se dice igual en todo el país, suena a persona y no compite con la marca.
-Se presenta una vez por sesión: *"Hola, soy Tito. Te ayudo con el negocio."* — y saluda con la mano.
+Se llama **Milo**. Corto, se dice igual en todo el país, suena a persona y no compite con la marca.
+Se presenta una vez por sesión: *"Hola, soy Milo. Te ayudo con el negocio."* — y saluda con la mano.
 
 Descartados: Beto (genérico), Rulo (solo barbería), Nino (infantil), Lumo (suena a producto yanqui).
 
@@ -244,7 +244,7 @@ necesitábamos para "animaciones para todo" sin depender de un editor gráfico.
 ### Integración
 
 - Runtime **`@rive-app/react-canvas`** (Canvas 2D), no el de WebGL: en el Celeron prioriza compatibilidad.
-- Un solo `<Rive>` dentro de la capa del agente, con `stateMachines="Tito"` y `autoplay`.
+- Un solo `<Rive>` dentro de la capa del agente, con `stateMachines="Milo"` y `autoplay`.
 - Inputs de la máquina de estados: `saludando`, `pensando`, `senalando`, `tocando`, `feliz`,
   `alerta`, `dormido`, más un trigger `saludar`.
 - Data binding para el nombre del negocio y el contador de pendientes.
@@ -275,14 +275,14 @@ necesitábamos para "animaciones para todo" sin depender de un editor gráfico.
 
 ### Tareas
 
-1. `rive create tito` y escena base con el esqueleto que ya existe (cuerpo, ojos, boca, manos, pies).
+1. `rive create milo` y escena base con el esqueleto que ya existe (cuerpo, ojos, boca, manos, pies).
 2. Máquina de estados con los siete estados y el saludo.
-3. Compilar `public/rive/tito.riv` y versionarlo.
+3. Compilar `public/rive/milo.riv` y versionarlo.
 4. Instalar el runtime y crear `MascotaRive.jsx` con la misma interfaz que `Bichito`.
 5. Bandera, fallback y medición en el equipo real.
-6. Voz: Tito se presenta usando las voces naturales de Edge.
+6. Voz: Milo se presenta usando las voces naturales de Edge.
 
-**Listo cuando:** Tito saluda al abrir la web, responde a los siete estados, no rompe sin red y
+**Listo cuando:** Milo saluda al abrir la web, responde a los siete estados, no rompe sin red y
 respeta los presupuestos de peso y CPU.
 
 ## Fuera de alcance
@@ -295,3 +295,4 @@ las fases 3 y 4, cuando el bichito genérico ya ejecute acciones sobre datos.
 Un usuario entra al panel, toca el bichito, escribe "quiero cobrarle a Pepa", y ve al bichito caminar
 hasta Cobros, abrir la pantalla, señalar el turno de Pepa y dejar la tarjeta de cobro lista para
 confirmar. Sin tocar el menú.
+
