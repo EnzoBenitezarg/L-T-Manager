@@ -4,8 +4,8 @@ import { TERMINOS, LEGAL_ACTUALIZADO, VERSION_LEGAL } from '@/lib/legalTextos';
 import styles from './page.module.css';
 
 export const metadata = {
-  title: 'Términos y Condiciones · L&T Manager',
-  description: 'Términos y condiciones de uso de L&T Manager.',
+  title: 'Términos y Condiciones · B&T Manager',
+  description: 'Términos y condiciones de uso de B&T Manager.',
 };
 
 export default async function TerminosPage({ searchParams }) {

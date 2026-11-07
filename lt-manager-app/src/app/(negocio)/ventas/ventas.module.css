@@ -7,6 +7,13 @@
   width: 100%;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
 /* ---------- Aviso de turnos sin cobrar ---------- */
 
 .aviso {
@@ -288,6 +295,27 @@
   pointer-events: none;
 }
 
+.filaAnulada {
+  background: var(--c-surface-3);
+}
+
+.filaAnulada:hover,
+.filaAnulada:focus-within {
+  background: var(--c-surface-3);
+}
+
+.nombreAnulada,
+.montoAnulada {
+  color: var(--c-text-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.motivoAnulacion {
+  color: var(--c-text-3);
+  font-style: italic;
+}
+
 .filaTile {
   display: inline-flex;
   align-items: center;
@@ -436,6 +464,10 @@
   min-width: 0;
 }
 
+.campoFull {
+  grid-column: 1 / -1;
+}
+
 .label {
   font-size: 0.82rem;
   font-weight: 600;
@@ -551,6 +583,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+.recibido {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.recibido .select {
+  width: 160px;
+}
+
+.vuelto {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-accent-ink);
+}
+
 .ventaRapida > button {
   grid-column: 1 / -1;
   justify-self: end;
@@ -568,11 +620,52 @@
 .catalogo {
   display: flex;
   flex-direction: column;
-  max-height: 380px;
+  max-height: 420px;
   overflow-y: auto;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
+}
+
+.catalogoFiltro {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border-2);
+}
+
+.catalogoFiltroIcono {
+  position: absolute;
+  left: calc(var(--sp-3) + var(--sp-3));
+  display: inline-flex;
+  color: var(--c-text-3);
+  pointer-events: none;
+}
+
+.catalogoFiltroInput {
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--sp-3) 0 calc(var(--sp-3) + 22px);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.catalogoFiltroInput:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.catalogoFiltroInput::-webkit-search-cancel-button {
+  cursor: pointer;
 }
 
 .catItem {
@@ -703,7 +796,7 @@
 
 .carritoItem {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--sp-2);
 }
@@ -724,11 +817,51 @@
   font-size: 0.88rem;
 }
 
-.carritoPrecio {
+.descWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.descInput {
+  width: 48px;
+  height: 30px;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.descInput:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.descInput::-webkit-inner-spin-button,
+.descInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.descPct {
+  margin-left: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.carritoSubtotal {
   font-size: 0.88rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
+  white-space: nowrap;
 }
 
 .carritoQuitar {
@@ -766,6 +899,30 @@
   color: var(--c-text-2);
 }
 
+.carritoTotalIva {
+  margin-top: -0.75rem;
+  font-size: 0.78rem;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.carritoTotalNota {
+  margin-top: -0.75rem;
+  font-size: 0.78rem;
+  color: var(--c-accent-ink);
+  font-weight: 600;
+}
+
+.carritoAcciones {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.carritoAcciones > button {
+  flex: 1;
+}
+
 .carrito .metodoBar {
   flex-direction: column;
   align-items: stretch;
@@ -783,8 +940,28 @@
   border-radius: var(--r-sm);
 }
 
-.carrito > button:last-child {
-  width: 100%;
+/* ---------- Anulación de venta ---------- */
+
+.anulacionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.anulacionTexto {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--c-text-2);
+  line-height: 1.5;
+}
+
+.anulacionAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-border);
 }
 
 /* ---------- Mobile ---------- */
@@ -925,6 +1102,19 @@
   .enlace {
     min-height: 44px;
   }
+
+  .anulacionAcciones {
+    flex-direction: column-reverse;
+    width: 100%;
+    gap: var(--sp-2);
+  }
+
+  .anulacionAcciones button {
+    width: 100%;
+    min-height: 48px;
+    border-radius: var(--r-lg);
+    justify-content: center;
+  }
 }
 
 @media (max-width: 480px) {
@@ -936,5 +1126,52 @@
     width: 44px;
     justify-content: center;
     padding: 0;
+  }
+
+  .carritoItem {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    row-gap: var(--sp-1);
+  }
+
+  .carritoCantidad {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .carritoNombre {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .carritoSubtotal {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .carritoQuitar {
+    grid-row: 1;
+    grid-column: 4;
+    width: 40px;
+    height: 40px;
+  }
+
+  .descWrap {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .descInput {
+    width: 56px;
+    height: 36px;
+  }
+
+  .carritoAcciones {
+    flex-direction: column-reverse;
+  }
+
+  .carritoAcciones > button {
+    width: 100%;
+    min-height: 44px;
   }
 }

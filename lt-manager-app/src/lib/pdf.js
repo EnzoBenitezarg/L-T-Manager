@@ -351,3 +351,56 @@ export function generateReportePDF(datos = {}, rango = {}, negocio = {}) {
 
   doc.save(`reporte-${rango.archivo || 'periodo'}.pdf`);
 }
+
+export function generateReciboAbonoPDF(deuda, abono, negocio = {}) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const abonado = Number(abono?.monto) || 0;
+  const saldoAnterior = (Number(deuda.saldo) || 0) + abonado;
+  const { W, M, y: y0 } = encabezado(
+    doc,
+    negocio,
+    'RECIBO DE ABONO',
+    `Nº ${abono?.id || '-'} · ${fecha(abono?.fecha)}`
+  );
+  let y = y0;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(...AZUL);
+  doc.text('Cliente:', M, y);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...GRIS);
+  doc.text(deuda.cliente?.nombre || 'Sin cliente', M + 18, y);
+  if (deuda.cliente?.telefono) doc.text(deuda.cliente.telefono, M + 18, y + 5);
+  y += 12;
+
+  y = tabla(
+    doc,
+    W,
+    M,
+    y,
+    [
+      { key: 'concepto', label: 'Concepto', x: M + 2 },
+      { key: 'anterior', label: 'Saldo anterior', x: W - M - 62, align: 'right' },
+      { key: 'abono', label: 'Abono', x: W - M - 34, align: 'right' },
+      { key: 'saldo', label: 'Saldo actual', x: W - M - 2, align: 'right' },
+    ],
+    [
+      {
+        concepto: deuda.concepto || 'Deuda',
+        anterior: plata(saldoAnterior),
+        abono: plata(abonado),
+        saldo: plata(deuda.saldo),
+      },
+    ]
+  );
+
+  y += 10;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...GRIS);
+  doc.text(`Método de pago: ${abono?.metodo || 'EFECTIVO'}`, M, y);
+
+  const nombre = (deuda.cliente?.nombre || 'cliente').replace(/\s+/g, '-').toLowerCase();
+  doc.save(`abono-${abono?.id || 0}-${nombre}.pdf`);
+}

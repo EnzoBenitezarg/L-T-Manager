@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
+import { parseConfig } from '@/lib/negocioConfig';
+import { moraDeDeuda } from '@/lib/fiados';
+
+function conMora(deuda, fiados) {
+  if (!deuda) return deuda;
+  return { ...deuda, ...moraDeDeuda(deuda, fiados) };
+}
 
 async function deudaConDetalle(negocioId, id) {
   return prisma.deuda.findFirst({
@@ -20,6 +27,7 @@ export async function POST(request, { params }) {
   const negocio = ctx.negocio;
   try {
     const { id } = await params;
+    const fiados = parseConfig(negocio.config).fiados;
     const deuda = await deudaConDetalle(negocio.id, Number(id));
     if (!deuda) return NextResponse.json({ error: 'Deuda no encontrada' }, { status: 404 });
     if (deuda.estado !== 'ABIERTA') {
@@ -56,7 +64,7 @@ export async function POST(request, { params }) {
       }),
     ]);
 
-    return NextResponse.json(actualizada);
+    return NextResponse.json(conMora(actualizada, fiados));
   } catch (error) {
     return NextResponse.json({ error: 'Error al registrar abono' }, { status: 500 });
   }

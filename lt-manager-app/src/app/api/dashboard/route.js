@@ -1,9 +1,9 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 import { estadoMembresia } from '@/lib/membresia';
 import { esRubroRetail } from '@/lib/navegacion';
-import { ultimos30Dias, serieVentas30, statsSerie, topServicios, topProductos } from '@/lib/reportes';
+import { diasEntre, ultimosNDias, serieVentas30, statsSerie, topServicios, topProductos } from '@/lib/reportes';
 import { toDateString } from '@/lib/fecha';
 
 // Total de ingresos de un set de pagos + ventas
@@ -22,22 +22,35 @@ function variacion(actual, anterior) {
   return Math.round(((actual - anterior) / anterior) * 1000) / 10;
 }
 
-export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+export async function GET(request) {
+  const ctxGuard = await exigirModulo('dashboard');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
     const finHoy = new Date();
     finHoy.setHours(23, 59, 59, 999);
 
+    // Rango de análisis del gráfico: presets `?dias=7|30|90` o rango custom `?desde=&hasta=`.
+    // Default: últimos 30 días (comportamiento previo).
+    const { searchParams } = new URL(request.url);
+    const desdeParam = searchParams.get('desde');
+    const hastaParam = searchParams.get('hasta');
+    const diasParam = parseInt(searchParams.get('dias') || '30', 10);
+    let diasList;
+    if (desdeParam && hastaParam && desdeParam <= hastaParam) {
+      diasList = diasEntre(desdeParam, hastaParam);
+    } else {
+      const n = [7, 30, 90].includes(diasParam) ? diasParam : 30;
+      diasList = ultimosNDias(n);
+    }
+    const inicioRango = new Date(`${diasList[0]}T00:00:00`);
+
     const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
     const inicioMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-    const inicioPeriodo30 = new Date(hoy);
-    inicioPeriodo30.setDate(inicioPeriodo30.getDate() - 29);
-    inicioPeriodo30.setHours(0, 0, 0, 0);
 
-    const [totalClientes, totalServicios, totalProductos, turnosHoy, turnosPendientes, turnosDeuda, deudasAbiertas, stockBajo, ventasHoyData, gastosHoy, pagos, ventas] = await Promise.all([
+    const [totalClientes, totalServicios, totalProductos, turnosHoy, turnosPendientes, turnosDeuda, deudasAbiertas, stockBajo, productosPorVencer, ventasHoyData, gastosHoy, pagos, ventas] = await Promise.all([
       prisma.cliente.count({ where: { negocioId: negocio.id } }),
       prisma.servicio.count({ where: { negocioId: negocio.id } }),
       prisma.producto.count({ where: { negocioId: negocio.id } }),
@@ -57,6 +70,22 @@ export async function GET() {
         where: { negocioId: negocio.id, stockMinimo: { gt: 0 } },
         orderBy: { nombre: 'asc' },
       }).then((ps) => ps.filter((p) => p.stock <= p.stockMinimo)),
+      prisma.producto.findMany({
+        where: { negocioId: negocio.id, vencimiento: { not: null } },
+        orderBy: { vencimiento: 'asc' },
+      }).then((ps) => {
+        const limite30 = new Date(hoy);
+        limite30.setDate(limite30.getDate() + 30);
+        return ps
+          .filter((p) => p.vencimiento < limite30)
+          .map((p) => ({
+            id: p.id,
+            nombre: p.nombre,
+            stock: p.stock,
+            vencimiento: p.vencimiento,
+            diasParaVencer: Math.round((p.vencimiento.getTime() - hoy.getTime()) / 86400000),
+          }));
+      }),
       prisma.venta.findMany({
         where: { negocioId: negocio.id, fecha: { gte: hoy, lte: finHoy } },
         include: { items: true },
@@ -69,12 +98,12 @@ export async function GET() {
         _sum: { monto: true },
       }).then((g) => g._sum.monto || 0),
       prisma.pago.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: inicioPeriodo30 } },
+        where: { negocioId: negocio.id, fecha: { gte: inicioRango } },
         include: { turno: { include: { servicio: true } } },
         orderBy: { fecha: 'asc' },
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: inicioPeriodo30 } },
+        where: { negocioId: negocio.id, fecha: { gte: inicioRango } },
         include: { items: true },
         orderBy: { fecha: 'asc' },
       }),
@@ -100,19 +129,49 @@ export async function GET() {
       }),
     ]).then(([pA, vA]) => { mesAntPagos.push(...pA); mesAntVentas.push(...vA); });
 
-    const series30 = serieVentas30(pagos, ventas, ultimos30Dias());
-    const stats = statsSerie(series30);
+    const seriesRango = serieVentas30(pagos, ventas, diasList);
+    const stats = statsSerie(seriesRango);
 
     const ingresosHoy = ingresosDe(hoyPagos, hoyVentas);
     const ingresosMes = ingresosDe(mesPagos, mesVentas);
 
     await promesAnt;
+
     const ingresosMesAnterior = ingresosDe(mesAntPagos, mesAntVentas);
+
+    // Período anterior de igual largo (para la comparativa del gráfico según el rango)
+    const inicioRangoAnterior = new Date(inicioRango);
+    inicioRangoAnterior.setDate(inicioRangoAnterior.getDate() - diasList.length);
+    const finRangoAnterior = new Date(inicioRango);
+    const [rangAntPagos, rangAntVentas] = await Promise.all([
+      prisma.pago.findMany({
+        where: { negocioId: negocio.id, fecha: { gte: inicioRangoAnterior, lt: finRangoAnterior } },
+        include: { turno: { include: { servicio: true } } },
+      }),
+      prisma.venta.findMany({
+        where: { negocioId: negocio.id, fecha: { gte: inicioRangoAnterior, lt: finRangoAnterior } },
+        include: { items: true },
+      }),
+    ]);
+    const ingresosRangoAnterior = ingresosDe(rangAntPagos, rangAntVentas);
 
     const esRetail = esRubroRetail(negocio.rubro);
 
     const deudoresTurno = turnosDeuda.map((t) => t.id);
-    const deudores = [...turnosDeuda];
+
+    // Saldo real por turno: si tiene deuda ABIERTA manda el saldo de la deuda;
+    // si no, se debe el precio del servicio (misma regla que usa Cobros).
+    const saldoPorTurno = new Map();
+    for (const d of deudasAbiertas) {
+      if (!d.turnoId) continue;
+      saldoPorTurno.set(d.turnoId, (saldoPorTurno.get(d.turnoId) || 0) + d.saldo);
+    }
+
+    const deudores = turnosDeuda.map((t) => ({
+      ...t,
+      saldo: saldoPorTurno.has(t.id) ? saldoPorTurno.get(t.id) : t.servicio?.precio || 0,
+    }));
+
     for (const d of deudasAbiertas) {
       if (d.turnoId && deudoresTurno.includes(d.turnoId)) continue;
       deudores.push({
@@ -125,6 +184,8 @@ export async function GET() {
         servicio: { nombre: d.turno?.servicio?.nombre || d.concepto },
       });
     }
+
+    const porCobrar = deudores.reduce((sum, d) => sum + (Number(d.saldo) || 0), 0);
 
     // Top según rubro: servicios (con turnos) vs productos (retail)
     const top = esRetail ? topProductos(ventas).slice(0, 5) : topServicios(pagos).slice(0, 5);
@@ -207,7 +268,9 @@ export async function GET() {
       proximosTurnos,
       nuevasReservas,
       deudores,
+      porCobrar,
       stockBajo,
+      productosPorVencer,
       ventasHoy: ventasHoyData,
       gastosHoy,
       membresia,
@@ -220,8 +283,13 @@ export async function GET() {
         ultimos30: stats.total,
         promedioDiario: stats.promedio,
         mejorDia: stats.mejor,
+        // Comparativa del rango elegido vs período anterior de igual largo
+        rangoAnterior: ingresosRangoAnterior,
+        vsRangoAnterior: variacion(stats.total, ingresosRangoAnterior),
+        tieneRangoAnterior: ingresosRangoAnterior > 0,
       },
-      series30: series30.map((d) => ({ label: d.fecha, value: d.total })),
+      series30: seriesRango.map((d) => ({ label: d.fecha, value: d.total })),
+      rango: { desde: diasList[0], hasta: diasList[diasList.length - 1], dias: diasList.length },
       top,
       presupuestosPendientes,
     });

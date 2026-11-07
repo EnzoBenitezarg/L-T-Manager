@@ -1,0 +1,331 @@
+.burbuja {
+  position: fixed;
+  right: 160px;
+  bottom: 24px;
+  width: 340px;
+  max-height: min(460px, calc(100vh - 150px));
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+  pointer-events: auto;
+  z-index: 141;
+  transition: left 320ms cubic-bezier(0.33, 1, 0.68, 1), top 320ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--c-border-2);
+}
+
+.titulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.headAcciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ocultar {
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  font-size: 0.72rem;
+  color: var(--c-text-3);
+}
+
+.ocultar:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.cerrar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  color: var(--c-text-2);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.cerrar:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.hilo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.vacio {
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+  line-height: 1.5;
+}
+
+.usuario,
+.agente {
+  max-width: 92%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.usuario {
+  align-self: flex-end;
+  background: var(--c-accent);
+  color: var(--c-on-accent, #fff);
+}
+
+.agente {
+  align-self: flex-start;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.pensando {
+  align-self: flex-start;
+  display: flex;
+  gap: 4px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.pensando span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-text-3);
+  animation: parpadear 1s ease-in-out infinite;
+}
+
+.pensando span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.pensando span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes parpadear {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.form input:disabled,
+.form button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bandeja {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+}
+
+.bandeja button {
+  min-height: 30px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  font-size: 0.74rem;
+  color: var(--c-text-2);
+}
+
+.bandeja button:hover {
+  border-color: var(--c-accent);
+  color: var(--c-text);
+}
+
+.confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+  background: var(--c-surface-2);
+}
+
+.confirmarTexto {
+  font-size: 0.82rem;
+  color: var(--c-text);
+}
+
+.deshacerBarra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+  font-size: 0.75rem;
+  color: var(--c-text-3);
+}
+
+.deshacer {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--c-accent-ink);
+}
+
+.deshacer:hover {
+  background: var(--c-surface-2);
+}
+
+.paso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+  background: var(--c-surface-2);
+}
+
+.pasoTexto {
+  font-size: 0.75rem;
+  color: var(--c-text-2);
+}
+
+.pasoBotones {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.terminar {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+}
+
+.terminar:hover {
+  color: var(--c-text);
+}
+
+.siguiente {
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-accent);
+  color: var(--c-on-accent, #fff);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.siguiente:hover {
+  background: var(--c-accent-hover, var(--c-accent));
+}
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.sugerencias button {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+}
+
+.sugerencias button:hover {
+  border-color: var(--c-accent);
+  color: var(--c-text);
+}
+
+.form {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+}
+
+.form input {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-size: 0.85rem;
+}
+
+.form input:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}
+
+.form button {
+  width: 40px;
+  min-height: 40px;
+  border-radius: var(--r-md);
+  background: var(--c-accent);
+  color: var(--c-on-accent, #fff);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.form button:hover {
+  background: var(--c-accent-hover, var(--c-accent));
+}
+
+.cuota {
+  padding: 0 var(--sp-4);
+  font-size: 0.68rem;
+  color: var(--c-accent-ink);
+}
+
+.aviso {
+  padding: 0 var(--sp-4) var(--sp-3);
+  font-size: 0.68rem;
+  color: var(--c-text-3);
+}
+
+@media (max-width: 768px) {
+  .burbuja {
+    left: 12px;
+    right: 12px;
+    bottom: 104px;
+    width: auto;
+    max-height: 62vh;
+  }
+}

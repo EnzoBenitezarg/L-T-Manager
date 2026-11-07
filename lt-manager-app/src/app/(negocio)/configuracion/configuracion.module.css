@@ -764,3 +764,29 @@
     width: 100%;
   }
 }
+
+/* ─── Ayuda ────────────────────────────────────── */
+.ayudaBox {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--sp-4);
+}
+
+.ayudaEnlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
+}
+
+.externalLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  transition: color var(--t-fast);
+}
+
+.externalLink:hover {
+  color: var(--c-accent);
+}

@@ -9,7 +9,10 @@ import PageHeader from '@/components/ui/PageHeader';
 import Pill from '@/components/ui/Pill';
 import Skeleton from '@/components/ui/Skeleton';
 import StatCard from '@/components/ui/StatCard';
+import RangoSelector from '@/components/ui/RangoSelector';
+import BannerTrial from '@/components/negocio/BannerTrial';
 import { formatearMonto } from '@/lib/formato';
+import { fechaCorta } from '@/lib/fecha';
 import styles from './dashboard.module.css';
 
 const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
@@ -22,13 +25,22 @@ export default function Dashboard() {
   const [marcando, setMarcando] = useState(null);
   const [avisosActivos, setAvisosActivos] = useState(false);
   const [permisoAvisos, setPermisoAvisos] = useState('default');
+  const [rango, setRango] = useState({ tipo: 'preset', dias: 30 });
   const conteoAnterior = useRef(0);
 
   const statsRef = useRef(null);
 
-  const cargarDashboard = useCallback(async () => {
+  const cargarDashboard = useCallback(async (rangoSel) => {
     try {
-      const r = await fetch('/api/dashboard');
+      const rangoElegido = rangoSel || { tipo: 'preset', dias: 30 };
+      const q = new URLSearchParams();
+      if (rangoElegido.tipo === 'custom' && rangoElegido.desde && rangoElegido.hasta) {
+        q.set('desde', rangoElegido.desde);
+        q.set('hasta', rangoElegido.hasta);
+      } else {
+        q.set('dias', String(rangoElegido.dias));
+      }
+      const r = await fetch(`/api/dashboard?${q.toString()}`);
       const d = await r.json();
       if (!r.ok) throw new Error(d?.error || 'Error al cargar el panel');
       const normalizado = {
@@ -68,10 +80,10 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    cargarDashboard();
-    const id = setInterval(cargarDashboard, 30000);
+    cargarDashboard(rango);
+    const id = setInterval(() => cargarDashboard(rango), 30000);
     return () => clearInterval(id);
-  }, [cargarDashboard]);
+  }, [cargarDashboard, rango]);
 
   const fetchRecords = async () => {
     try {
@@ -94,7 +106,7 @@ export default function Dashboard() {
     setAvisosActivos(true);
     if (typeof Notification !== 'undefined' && records.length > 0) {
       conteoAnterior.current = records.length;
-      new Notification('L&T Manager', { body: `${records.length} cliente(s) tienen turno pronto para recordar.` });
+      new Notification('B&T Manager', { body: `${records.length} cliente(s) tienen turno pronto para recordar.` });
     }
   };
 
@@ -107,7 +119,7 @@ export default function Dashboard() {
         const lista = Array.isArray(d) ? d : Array.isArray(d?.turnos) ? d.turnos : [];
         if (lista.length > conteoAnterior.current && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           const nuevos = lista.length - conteoAnterior.current;
-          new Notification('L&T Manager', {
+          new Notification('B&T Manager', {
             body: `Tenés ${nuevos} recordatorio(s) nuevo(s) por enviar.`,
           });
         }
@@ -173,16 +185,27 @@ export default function Dashboard() {
     return { dir: 'flat', texto: '0%' };
   })();
 
+  // Tendencia del gráfico según el rango elegido vs período anterior de igual largo
+  const chartVs = ing.vsRangoAnterior;
   let badgeText = null;
   let badgeDir = null;
   let changeTone = 'changeFlat';
-  if (typeof vsActual === 'number') {
-    if (vsActual > 0) { badgeText = `${vsActual}%`; badgeDir = 'up'; changeTone = 'changeUp'; }
-    else if (vsActual < 0) { badgeText = `${Math.abs(vsActual)}%`; badgeDir = 'down'; changeTone = 'changeDown'; }
-    else { badgeText = '0%'; }
+  if (typeof chartVs === 'number') {
+    if (chartVs > 0) { badgeText = `${chartVs}%`; badgeDir = 'up'; changeTone = 'changeUp'; }
+    else if (chartVs < 0) { badgeText = `${Math.abs(chartVs)}%`; badgeDir = 'down'; changeTone = 'changeDown'; }
+    else { badgeText = '0%'; badgeDir = 'flat'; }
   }
 
   const tendenciaTono = badgeDir === 'up' ? 'statUp' : badgeDir === 'down' ? 'statDown' : 'statNeutral';
+
+  const etiquetaRango = (() => {
+    if (rango.tipo === 'custom') {
+      return stats?.rango
+        ? `${fechaCorta(stats.rango.desde)} → ${fechaCorta(stats.rango.hasta)}`
+        : `${fechaCorta(rango.desde)} → ${fechaCorta(rango.hasta)}`;
+    }
+    return `últimos ${rango.dias} días`;
+  })();
 
   return (
     <div className={styles.page}>
@@ -190,6 +213,8 @@ export default function Dashboard() {
         title={greeting}
         subtitle={new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
       />
+
+      <BannerTrial />
 
       {loading ? (
         <>
@@ -415,21 +440,22 @@ export default function Dashboard() {
             <Card className={styles.mainCard}>
               <div className={styles.chartHeader}>
                 <div className={styles.chartTitleGroup}>
-                  <h2 className={styles.sectionTitle}>Ingresos últimos 30 días</h2>
+                  <h2 className={styles.sectionTitle}>Ingresos {etiquetaRango}</h2>
                   <p className={styles.chartSub}>
-                    {formatearMonto(ing.ultimos30)} en total · {formatearMonto(ing.mesAnterior)} el mes pasado
+                    {formatearMonto(ing.ultimos30)} en total
+                    {Number(ing.rangoAnterior) > 0 && ` · ${formatearMonto(ing.rangoAnterior)} en el período anterior`}
                   </p>
                 </div>
               <div className={styles.chartStat}>
                 <span className={`${styles.chartStatValue} ${styles[tendenciaTono]}`}>
                   {(() => {
-                    const diff = (ing.ultimos30 || 0) - (ing.mesAnterior || 0);
-                    if (!stats.tieneMesAnterior) return formatearMonto(ing.ultimos30);
-                    return `${diff >= 0 ? '+' : '-'}${formatearMonto(Math.abs(diff))} vs mes pasado`;
+                    const diff = (ing.ultimos30 || 0) - (ing.rangoAnterior || 0);
+                    if (!ing.tieneRangoAnterior) return formatearMonto(ing.ultimos30);
+                    return `${diff >= 0 ? '+' : '-'}${formatearMonto(Math.abs(diff))} vs período anterior`;
                   })()}
                 </span>
                 <span className={`${styles.chartStatChange} ${styles[changeTone]}`}>
-                  {stats.tieneMesAnterior ? (
+                  {ing.tieneRangoAnterior ? (
                     <>
                       {badgeDir === 'up' && <Icono nombre="trendingUp" size={12} />}
                       {badgeDir === 'down' && <Icono nombre="trendingDown" size={12} />}
@@ -438,6 +464,10 @@ export default function Dashboard() {
                   ) : 'Sin datos anteriores'}
                 </span>
               </div>
+              </div>
+
+              <div className={styles.chartRangoRow}>
+                <RangoSelector value={rango} onChange={setRango} />
               </div>
 
               <Grafico type="area" data={stats.series30} height={220} formatearValor={formatearMonto} />

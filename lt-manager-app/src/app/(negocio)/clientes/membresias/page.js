@@ -5,6 +5,8 @@ import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 import Icono from '@/components/ui/Icono';
 import EmptyState from '@/components/ui/EmptyState';
 import Skeleton from '@/components/ui/Skeleton';
@@ -23,29 +25,48 @@ const FILTROS = [
 const fechaHora = (d) =>
   new Date(d).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+const hoyISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const FORM_VACIO = { clienteId: '', servicioId: '', inicio: hoyISO(), cobrar: true, metodo: 'EFECTIVO' };
+
 export default function MembresiasPage() {
   const [rubro, setRubro] = useState(null);
   const [clientes, setClientes] = useState([]);
   const [checkIns, setCheckIns] = useState([]);
+  const [cuotas, setCuotas] = useState(null);
+  const [planes, setPlanes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('TODAS');
   const [registrando, setRegistrando] = useState(null);
+  const [modal, setModal] = useState(false);
+  const [form, setForm] = useState(FORM_VACIO);
+  const [guardando, setGuardando] = useState(false);
+  const [generando, setGenerando] = useState(false);
 
   const fetchTodo = useCallback(async () => {
     setLoading(true);
     try {
-      const [resActivo, resClientes, resCheckins] = await Promise.all([
+      const [resActivo, resClientes, resCheckins, resCuotas, resServicios] = await Promise.all([
         fetch('/api/negocios/activo'),
         fetch('/api/clientes'),
         fetch('/api/checkin'),
+        fetch('/api/cuotas'),
+        fetch('/api/servicios'),
       ]);
       const activo = resActivo.ok ? await resActivo.json() : null;
       const cli = resClientes.ok ? await resClientes.json() : [];
       const chk = resCheckins.ok ? await resCheckins.json() : [];
+      const cts = resCuotas.ok ? await resCuotas.json() : null;
+      const srv = resServicios.ok ? await resServicios.json() : [];
       setRubro(activo?.negocio?.rubro || null);
       setClientes(Array.isArray(cli) ? cli : []);
       setCheckIns(Array.isArray(chk) ? chk : []);
+      setCuotas(cts && !cts.error ? cts : null);
+      setPlanes(Array.isArray(srv) ? srv.filter((s) => Number(s.duracion) >= 1) : []);
     } finally {
       setLoading(false);
     }
@@ -78,6 +99,67 @@ export default function MembresiasPage() {
       toast.error('Error de conexión');
     } finally {
       setRegistrando(null);
+    }
+  };
+
+  const crearMembresia = async (e) => {
+    e.preventDefault();
+    if (!form.clienteId || !form.servicioId) {
+      toast.error('Elegí el socio y el plan');
+      return;
+    }
+    setGuardando(true);
+    try {
+      const res = await fetch('/api/membresias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clienteId: Number(form.clienteId),
+          servicioId: Number(form.servicioId),
+          inicio: form.inicio,
+          cobrar: form.cobrar,
+          metodo: form.metodo,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        toast.error(d.error || 'No se pudo crear la membresía');
+        return;
+      }
+      toast.success(form.cobrar ? 'Membresía creada y cobrada' : 'Membresía creada');
+      setModal(false);
+      setForm(FORM_VACIO);
+      await fetchTodo();
+    } catch {
+      toast.error('Error de conexión');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const generarCuotas = async () => {
+    setGenerando(true);
+    try {
+      const res = await fetch('/api/cuotas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        toast.error(d.error || 'No se pudieron generar las cuotas');
+        return;
+      }
+      toast.success(
+        d.generadas
+          ? `${d.generadas} cuotas generadas${d.yaExistian ? ` · ${d.yaExistian} ya existían` : ''}`
+          : 'Las cuotas de este mes ya estaban generadas'
+      );
+      await fetchTodo();
+    } catch {
+      toast.error('Error de conexión');
+    } finally {
+      setGenerando(false);
     }
   };
 
@@ -114,13 +196,41 @@ export default function MembresiasPage() {
       <PageHeader
         title="Membresías"
         subtitle={`${activas} activas · ${porVencer} por vencer · ${vencidas} vencidas`}
-        action={<Link href="/clientes" className={styles.volver}><Icono nombre="chevronLeft" size={15} /> Clientes</Link>}
+        action={
+          <div className={styles.acciones}>
+            <Button size="sm" onClick={() => setModal(true)}>Nueva membresía</Button>
+            <Link href="/clientes" className={styles.volver}>
+              <Icono nombre="chevronLeft" size={15} /> Clientes
+            </Link>
+          </div>
+        }
       />
+
+      {cuotas && (
+        <Card className={styles.cuotasCard}>
+          <div className={styles.cuotasHead}>
+            <div>
+              <h2 className={styles.cuotasTitulo}>Cuotas de {cuotas.periodo}</h2>
+              <p className={styles.cuotasSub}>
+                {cuotas.resumen.total} socios · {cuotas.resumen.cobradas} cobradas ·{' '}
+                {cuotas.resumen.vencidas} vencidas · {cuotas.resumen.pendientes} pendientes
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={generarCuotas} disabled={generando}>
+              {generando ? 'Generando...' : 'Generar cuotas del mes'}
+            </Button>
+          </div>
+          <div className={styles.cuotasBarra} aria-hidden="true">
+            <span style={{ width: `${cuotas.resumen.porcentajeCobrado}%` }} />
+          </div>
+          <p className={styles.cuotasPct}>{cuotas.resumen.porcentajeCobrado}% cobrado</p>
+        </Card>
+      )}
 
       <div className={styles.controles}>
         <div className={styles.busqueda}>
           <Input
-            placeholder="Buscar cliente..."
+            placeholder="Buscar socio..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
@@ -151,8 +261,8 @@ export default function MembresiasPage() {
           titulo={busqueda ? 'Sin resultados' : 'Nada por acá'}
           detalle={
             busqueda
-              ? `Ningún cliente coincide con “${busqueda}”.`
-              : 'No hay clientes con ese criterio todavía.'
+              ? `Ningún socio coincide con “${busqueda}”.`
+              : 'No hay socios con ese criterio todavía.'
           }
         />
       ) : (
@@ -185,6 +295,84 @@ export default function MembresiasPage() {
           </div>
         )}
       </Card>
+
+      {modal && (
+        <Modal title="Nueva membresía" onClose={() => setModal(false)}>
+          <form className={styles.form} onSubmit={crearMembresia}>
+            <label className={styles.campo}>
+              <span>Socio</span>
+              <select
+                value={form.clienteId}
+                onChange={(e) => setForm({ ...form, clienteId: e.target.value })}
+                required
+              >
+                <option value="">Elegí un socio</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className={styles.campo}>
+              <span>Plan</span>
+              <select
+                value={form.servicioId}
+                onChange={(e) => setForm({ ...form, servicioId: e.target.value })}
+                required
+              >
+                <option value="">Elegí un plan</option>
+                {planes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre} · {p.duracion} días · ${Number(p.precio).toLocaleString('es-AR')}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className={styles.campo}>
+              <span>Inicio</span>
+              <Input
+                type="date"
+                value={form.inicio}
+                onChange={(e) => setForm({ ...form, inicio: e.target.value })}
+              />
+            </label>
+
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={form.cobrar}
+                onChange={(e) => setForm({ ...form, cobrar: e.target.checked })}
+              />
+              Cobrar ahora
+            </label>
+
+            {form.cobrar && (
+              <label className={styles.campo}>
+                <span>Método</span>
+                <select
+                  value={form.metodo}
+                  onChange={(e) => setForm({ ...form, metodo: e.target.value })}
+                >
+                  <option value="EFECTIVO">Efectivo</option>
+                  <option value="TRANSFERENCIA">Transferencia</option>
+                  <option value="TARJETA">Tarjeta</option>
+                  <option value="MERCADO_PAGO">Mercado Pago</option>
+                </select>
+              </label>
+            )}
+
+            <div className={styles.formAcciones}>
+              <Button type="button" variant="ghost" onClick={() => setModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando...' : 'Crear membresía'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

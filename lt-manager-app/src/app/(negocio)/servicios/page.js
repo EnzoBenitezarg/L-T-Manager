@@ -10,9 +10,12 @@ import Skeleton from '@/components/ui/Skeleton';
 import MenuAcciones from '@/components/ui/MenuAcciones';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Icono from '@/components/ui/Icono';
+import Pill from '@/components/ui/Pill';
+import Tooltip from '@/components/ui/Tooltip';
 import { toast } from '@/lib/toast';
 import styles from './servicios.module.css';
 import { esRubroRetail, RUBROS } from '@/lib/navegacion';
+import { catalogoPara } from '@/lib/catalogoRubros';
 
 const RUBRO_META = {
   BARBERIA: { label: 'Duración', unidad: 'min' },
@@ -37,7 +40,7 @@ function precioLegible(precio) {
 function ServicioForm({ inicial, onSave, onCancel, loading, rubro, conDuracion }) {
   const meta = RUBRO_META[rubro] || RUBRO_META.BARBERIA;
   const [form, setForm] = useState(
-    inicial || { nombre: '', descripcion: '', precio: '', duracion: conDuracion ? '30' : '' }
+    inicial || { nombre: '', descripcion: '', precio: '', duracion: conDuracion ? '30' : '', iva: '', capacidad: '1' }
   );
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const handleSubmit = (e) => { e.preventDefault(); onSave(form); };
@@ -107,6 +110,40 @@ function ServicioForm({ inicial, onSave, onCancel, loading, rubro, conDuracion }
         )}
       </div>
 
+      {conDuracion && (
+        <div className={styles.capacidadRow}>
+          <Input
+            label="Capacidad (personas por horario)"
+            name="capacidad"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            step="1"
+            value={form.capacidad}
+            onChange={handleChange}
+            placeholder="1"
+            className={styles.capacidadInput}
+          />
+          <Tooltip label="Ej: 15 lugares para una clase. Con más de 1, se permiten varios turnos en el mismo horario hasta llenar el cupo." side="top">
+            <button type="button" className={styles.capacidadInfo} aria-label="Qué significa la capacidad">
+              <Icono nombre="info" size={15} />
+            </button>
+          </Tooltip>
+        </div>
+      )}
+
+      <Input
+        label="IVA (%)"
+        name="iva"
+        type="number"
+        min="0"
+        max="100"
+        step="0.01"
+        value={form.iva}
+        onChange={handleChange}
+        placeholder="21"
+      />
+
       <div className={styles.formActions}>
         <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
         <Button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</Button>
@@ -124,6 +161,7 @@ export default function ServiciosPage() {
   const [editing, setEditing] = useState(null);
   const [aEliminar, setAEliminar] = useState(null);
   const [borrando, setBorrando] = useState(false);
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(false);
 
   const conDuracion = !esRubroRetail(rubro);
   const meta = RUBRO_META[rubro] || RUBRO_META.BARBERIA;
@@ -193,6 +231,30 @@ export default function ServiciosPage() {
     }
   };
 
+  const cargarCatalogo = async () => {
+    const items = catalogoPara(rubro)?.servicios || [];
+    if (items.length === 0) {
+      toast.info('Todavía no hay catálogo sugerido para este rubro');
+      return;
+    }
+    setCargandoCatalogo(true);
+    let ok = 0;
+    for (const s of items) {
+      try {
+        const res = await fetch('/api/servicios', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(s),
+        });
+        if (res.ok) ok++;
+      } catch {}
+    }
+    setCargandoCatalogo(false);
+    await fetchData();
+    if (ok > 0) toast.success(`Cargamos ${ok} servicio${ok !== 1 ? 's' : ''} sugerido${ok !== 1 ? 's' : ''}`);
+    else toast.error('No se pudo cargar el catálogo');
+  };
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -227,6 +289,11 @@ export default function ServiciosPage() {
           <Button onClick={openNew}>
             <Icono nombre="plus" size={16} /> Nuevo servicio
           </Button>
+          {catalogoPara(rubro)?.servicios?.length > 0 && (
+            <Button variant="secondary" onClick={cargarCatalogo} disabled={cargandoCatalogo}>
+              <Icono nombre="sparkles" size={16} /> {cargandoCatalogo ? 'Cargando...' : 'Cargar catálogo sugerido'}
+            </Button>
+          )}
         </EmptyState>
       ) : (
         <ul className={styles.lista}>
@@ -236,7 +303,7 @@ export default function ServiciosPage() {
                 type="button"
                 className={styles.filaMain}
                 onClick={() => openEdit(s)}
-                aria-label={`Editar ${s.nombre}, ${precioLegible(s.precio)}${conDuracion ? `, ${s.duracion} ${meta.unidad}` : ''}`}
+                aria-label={`Editar ${s.nombre}, ${precioLegible(s.precio)}${conDuracion ? `, ${s.duracion} ${meta.unidad}` : ''}${Number(s.capacidad) > 1 ? `, ${s.capacidad} cupos` : ''}`}
               >
                 <span className={styles.filaTexto}>
                   <span className={styles.filaNombre}>{s.nombre}</span>
@@ -253,6 +320,12 @@ export default function ServiciosPage() {
                       <Icono nombre="clock" size={13} /> {s.duracion} {meta.unidad}
                     </span>
                   )}
+                  {Number(s.capacidad) > 1 && (
+                    <span className={styles.cupos}>
+                      <Icono nombre="users" size={13} /> Cupos: {s.capacidad}
+                    </span>
+                  )}
+                  {Number(s.iva) > 0 && <Pill tone="accent">IVA {Number(s.iva)}%</Pill>}
                 </span>
               </button>
               <MenuAcciones

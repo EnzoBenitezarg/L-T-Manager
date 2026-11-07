@@ -37,6 +37,10 @@ export default function EquipoPanel() {
   });
   const [permisosPara, setPermisosPara] = useState(null);
   const [seleccionados, setSeleccionados] = useState([]);
+  const [recesos, setRecesos] = useState([]);
+  const [recesosPara, setRecesosPara] = useState(null);
+  const [recesoForm, setRecesoForm] = useState({ fechaInicio: '', fechaFin: '', motivo: '' });
+  const [guardandoReceso, setGuardandoReceso] = useState(false);
 
   const fetchMiembros = useCallback(async () => {
     setLoading(true);
@@ -45,7 +49,16 @@ export default function EquipoPanel() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchMiembros(); }, [fetchMiembros]);
+  const fetchRecesos = useCallback(async () => {
+    try {
+      const res = await fetch('/api/recesos');
+      setRecesos(await res.json());
+    } catch {
+      setRecesos([]);
+    }
+  }, []);
+
+  useEffect(() => { fetchMiembros(); fetchRecesos(); }, [fetchMiembros, fetchRecesos]);
 
   const showMsg = (t) => {
     setMsg(t);
@@ -54,8 +67,8 @@ export default function EquipoPanel() {
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!form.nombre.trim() || !form.email.trim() || form.password.length < 6) {
-      setError('Completá nombre, email y una contraseña de al menos 6 caracteres');
+    if (!form.nombre.trim() || !form.email.trim() || form.password.length < 8) {
+      setError('Completá nombre, email y una contraseña de al menos 8 caracteres');
       return;
     }
     setError('');
@@ -113,6 +126,63 @@ export default function EquipoPanel() {
     showMsg('Miembro quitado');
   };
 
+  const recesosDelMiembro = (id) => recesos.filter((r) => r.profesionalId === id);
+
+  const toggleRecesos = (id) => {
+    setRecesosPara((prev) => (prev === id ? null : id));
+    setRecesoForm({ fechaInicio: '', fechaFin: '', motivo: '' });
+  };
+
+  const handleAddReceso = async (e, profesionalId) => {
+    e.preventDefault();
+    if (!recesoForm.fechaInicio || !recesoForm.fechaFin) {
+      setError('Completá las fechas del receso');
+      return;
+    }
+    setError('');
+    setGuardandoReceso(true);
+    try {
+      const res = await fetch('/api/recesos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profesionalId,
+          fechaInicio: recesoForm.fechaInicio,
+          fechaFin: recesoForm.fechaFin,
+          motivo: recesoForm.motivo.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo agregar el receso');
+        return;
+      }
+      await fetchRecesos();
+      setRecesoForm({ fechaInicio: '', fechaFin: '', motivo: '' });
+      showMsg(data.turnosAfectados ? `Días libres cargados · Afecta ${data.turnosAfectados} turno${data.turnosAfectados === 1 ? '' : 's'}` : 'Días libres cargados');
+    } catch {
+      setError('Error de conexión');
+    } finally {
+      setGuardandoReceso(false);
+    }
+  };
+
+  const handleDeleteReceso = async (r) => {
+    if (!confirm('¿Quitar estos días libres? Los turnos y la agenda no se modifican.')) return;
+    try {
+      const res = await fetch(`/api/recesos/${r.id}`, { method: 'DELETE' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error || 'No se pudo quitar');
+        return;
+      }
+      await fetchRecesos();
+      showMsg('Días libres quitados');
+    } catch {
+      setError('Error de conexión');
+    }
+  };
+
   const setPct = (m, value) => {
     const pct = Math.max(0, Math.min(100, Number(value) || 0));
     handlePatch(m.id, { porcentajeComision: pct });
@@ -153,7 +223,8 @@ export default function EquipoPanel() {
           <div className={styles.empty}>Todavía no hay equipo. Agregá a tus profesionales para ver la agenda por columna.</div>
         ) : (
           miembros.map((m) => (
-            <div key={m.id} className={`${styles.row} ${m.activo ? '' : styles.inactivo}`}>
+            <div key={m.id} className={styles.miembro}>
+              <div className={`${styles.row} ${m.activo ? '' : styles.inactivo}`}>
               <span className={styles.dot} style={{ background: m.color }} />
               <div className={styles.info}>
                 <div className={styles.nombre}>{m.nombre}</div>
@@ -199,6 +270,9 @@ export default function EquipoPanel() {
 
               <div className={styles.actions}>
                 <Button variant="ghostAccent" size="sm" className={styles.permisosBtn} title="Qué módulos puede ver" onClick={() => abrirPermisos(m)}>Permisos</Button>
+                <Button variant="ghostAccent" size="sm" className={styles.permisosBtn} title="Días libres del profesional" onClick={() => toggleRecesos(m.id)}>
+                  Días libres{recesosDelMiembro(m.id).length > 0 ? ` (${recesosDelMiembro(m.id).length})` : ''}
+                </Button>
                 <select
                   className={styles.selectColor}
                   value={m.color}
@@ -222,6 +296,68 @@ export default function EquipoPanel() {
                   </>
                 ) : null}
               </div>
+              </div>
+
+              {recesosPara === m.id && (
+                <div className={styles.recesoSection}>
+                  <div className={styles.recesoTitulo}>
+                    <Icono nombre="calendarRange" size={15} /> Días libres de {m.nombre}
+                  </div>
+                  {recesosDelMiembro(m.id).length === 0 ? (
+                    <p className={styles.recesoVacio}>No tiene días libres cargados. Agregá un rango para que no se le agenden turnos.</p>
+                  ) : (
+                    <ul className={styles.recesoLista}>
+                      {recesosDelMiembro(m.id).map((r) => (
+                        <li key={r.id} className={styles.recesoItem}>
+                          <span className={styles.recesoRango}>
+                            {r.fechaInicio} → {r.fechaFin}
+                            {r.motivo ? ` · ${r.motivo}` : ''}
+                          </span>
+                          <span className={`${styles.recesoAfecta} ${r.turnosAfectados > 0 ? styles.recesoAfectaOn : ''}`}>
+                            Afecta {r.turnosAfectados} turno{r.turnosAfectados === 1 ? '' : 's'}
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.recesoDelete}
+                            title="Quitar días libres"
+                            aria-label={`Quitar días libres del ${r.fechaInicio} al ${r.fechaFin}`}
+                            onClick={() => handleDeleteReceso(r)}
+                          >
+                            <Icono nombre="trash" size={14} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <form onSubmit={(e) => handleAddReceso(e, m.id)} className={styles.recesoForm}>
+                    <input
+                      type="date"
+                      className={styles.recesoInput}
+                      value={recesoForm.fechaInicio}
+                      onChange={(e) => setRecesoForm({ ...recesoForm, fechaInicio: e.target.value })}
+                      aria-label="Desde"
+                    />
+                    <input
+                      type="date"
+                      className={styles.recesoInput}
+                      value={recesoForm.fechaFin}
+                      onChange={(e) => setRecesoForm({ ...recesoForm, fechaFin: e.target.value })}
+                      aria-label="Hasta"
+                    />
+                    <input
+                      type="text"
+                      className={styles.recesoInput}
+                      value={recesoForm.motivo}
+                      onChange={(e) => setRecesoForm({ ...recesoForm, motivo: e.target.value })}
+                      placeholder="Motivo (opcional)"
+                      aria-label="Motivo"
+                    />
+                    <Button type="submit" size="sm" disabled={guardandoReceso}>
+                      {guardandoReceso ? 'Guardando...' : 'Agregar días libres'}
+                    </Button>
+                  </form>
+                </div>
+              )}
             </div>
           ))
         )}
@@ -234,7 +370,7 @@ export default function EquipoPanel() {
           <div className={styles.formGrid}>
             <Input label="Nombre *" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Juan Pérez" />
             <Input label="Email (para entrar) *" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value.toLowerCase() })} placeholder="ejemplo@mail.com" />
-            <Input label="Contraseña *" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Mínimo 6 caracteres" />
+            <Input label="Contraseña *" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Mínimo 8 caracteres" />
             <div>
               <label className={styles.label}>Rol</label>
               <select className={styles.selectFull} value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value })}>

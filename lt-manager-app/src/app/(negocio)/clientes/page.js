@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import Button from '@/components/ui/Button';
@@ -17,6 +17,7 @@ import { camposFicha, ETIQUETAS_SUG, parsearFicha } from '@/lib/ficha';
 import { getTier } from '@/lib/puntos';
 import { parseConfig } from '@/lib/negocioConfig';
 import TarjetaSelloCard from '@/components/negocio/TarjetaSelloCard';
+import ReciboAbonoBtn from '@/components/negocio/ReciboAbonoBtn';
 import styles from './clientes.module.css';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
@@ -43,9 +44,9 @@ const MEM_ESTADO = {
   VENCIDO: { label: 'Vencido', cls: 'memVencido', tone: 'red', icono: 'alertCircle' },
 };
 
-function ClienteForm({ inicial, onSave, onCancel, loading }) {
+function ClienteForm({ inicial, topeDefault, onSave, onCancel, loading }) {
   const [form, setForm] = useState(
-    inicial || { nombre: '', dni: '', telefono: '', email: '', notas: '', etiquetas: '' }
+    inicial || { nombre: '', dni: '', telefono: '', email: '', notas: '', etiquetas: '', topeCredito: '' }
   );
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -63,6 +64,16 @@ function ClienteForm({ inicial, onSave, onCancel, loading }) {
       <Input label="Email (opcional)" name="email" type="email" value={form.email || ''} onChange={handleChange} placeholder="Ej: juan@email.com" />
       <Input label="Etiquetas" name="etiquetas" value={form.etiquetas || ''} onChange={handleChange} placeholder='Ej: Alérgico a tintura, Prefiere tijera (separadas por coma)' />
       <Input label="Notas / preferencias" name="notas" value={form.notas || ''} onChange={handleChange} placeholder="Notas privadas del cliente" />
+      <Input
+        label="Tope de crédito ($)"
+        name="topeCredito"
+        type="number"
+        min="0"
+        step="0.01"
+        value={form.topeCredito ?? ''}
+        onChange={handleChange}
+        placeholder={topeDefault ? `Ej: ${topeDefault} — vacío usa el default` : 'Ej: 5000 — vacío = sin límite'}
+      />
       <div className={styles.formActions}>
         <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
         <Button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</Button>
@@ -390,6 +401,71 @@ function EtiquetasSection({ detail, onRecargar }) {
   );
 }
 
+function FiadoSection({ detail, config }) {
+  const deudas = detail.deudas || [];
+  const abiertas = deudas.filter((d) => d.estado === 'ABIERTA');
+  const tope = detail.topeCredito !== null && detail.topeCredito !== undefined
+    ? detail.topeCredito
+    : config?.fiados?.topeDefault ?? null;
+  const enMora = abiertas.filter((d) => d.enMora);
+
+  return (
+    <div className={styles.fichaSection}>
+      <div className={styles.fichaSectionTitle}>Fiado / deudas</div>
+
+      <div className={styles.fiadoResumen}>
+        <div className={styles.fiadoChip}>
+          <span className={styles.fiadoChipLabel}>Tope de crédito</span>
+          <span className={styles.fiadoChipValor}>
+            {tope !== null ? `$${Number(tope).toLocaleString('es-AR')}` : 'Sin límite'}
+          </span>
+        </div>
+        <div className={`${styles.fiadoChip} ${Number(detail.totalDeuda || 0) > 0 ? styles.fiadoChipDeuda : ''}`}>
+          <span className={styles.fiadoChipLabel}>Deuda actual</span>
+          <span className={styles.fiadoChipValor}>
+            {Number(detail.totalDeuda || 0) > 0
+              ? `$${Number(detail.totalDeuda).toLocaleString('es-AR')}`
+              : 'Al día'}
+          </span>
+        </div>
+        {Number(detail.totalMora || 0) > 0 && (
+          <Pill tone="red">Recargo por mora: ${Number(detail.totalMora).toLocaleString('es-AR')}</Pill>
+        )}
+      </div>
+
+      {abiertas.length === 0 ? (
+        <div className={styles.fichaEmpty}>Sin deudas. ¡Todo al día!</div>
+      ) : (
+        <div className={styles.deudasLista}>
+          {abiertas.map((d) => {
+            const ultimoAbono = d.abonos?.[0];
+            return (
+              <div key={d.id} className={styles.deudaRow}>
+                <div className={styles.deudaInfo}>
+                  <div className={styles.deudaNombre}>{d.concepto}</div>
+                  <div className={styles.deudaSaldo}>
+                    Debe ${Number(d.saldo).toLocaleString('es-AR')}
+                    {d.enMora && (
+                      <Pill tone="red">En mora +${Number(d.moraImporte).toLocaleString('es-AR')}</Pill>
+                    )}
+                  </div>
+                  {ultimoAbono && (
+                    <div className={styles.deudaAbono}>
+                      Último abono: ${Number(ultimoAbono.monto).toLocaleString('es-AR')}{' '}
+                      ({new Date(ultimoAbono.fecha).toLocaleDateString('es-AR')})
+                    </div>
+                  )}
+                </div>
+                {ultimoAbono && <ReciboAbonoBtn deuda={d} abono={ultimoAbono} />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function HistorialSection({ actividad }) {
   if (!actividad || actividad.length === 0) {
     return <div className={styles.fichaEmpty}>Todavía no hay actividad registrada.</div>;
@@ -412,11 +488,19 @@ function HistorialSection({ actividad }) {
   );
 }
 
-function FichaCliente({ cliente, rubro, config, onClose }) {
+function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [registrando, setRegistrando] = useState(false);
   const [checkInMsg, setCheckInMsg] = useState('');
+  const [blockSaving, setBlockSaving] = useState(false);
+  const [fusionAbierta, setFusionAbierta] = useState(false);
+  const [fusionDestino, setFusionDestino] = useState('');
+  const [fusionSaving, setFusionSaving] = useState(false);
+
+  const otrosClientes = (clientes || [])
+    .filter((c) => c.id !== cliente.id)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
   const recargar = useCallback(async () => {
     const r = await fetch(`/api/clientes/${cliente.id}`);
@@ -449,6 +533,67 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
       setCheckInMsg('Error de conexión');
     } finally {
       setRegistrando(false);
+    }
+  };
+
+  const toggleBloqueo = async () => {
+    setBlockSaving(true);
+    try {
+      const res = await fetch(`/api/clientes/${detail.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bloqueado: !detail.bloqueado }),
+      });
+      if (!res.ok) throw new Error('bloqueo');
+      toast.success(detail.bloqueado ? 'Cliente desbloqueado' : 'Cliente bloqueado');
+      await recargar();
+    } catch {
+      toast.error('No se pudo actualizar el bloqueo');
+    } finally {
+      setBlockSaving(false);
+    }
+  };
+
+  const toggleMayorista = async () => {
+    setBlockSaving(true);
+    try {
+      const res = await fetch(`/api/clientes/${detail.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ esMayorista: !detail.esMayorista }),
+      });
+      if (!res.ok) throw new Error('mayorista');
+      toast.success(detail.esMayorista ? 'Dejó de ser mayorista' : 'Ahora es mayorista');
+      await recargar();
+    } catch {
+      toast.error('No se pudo actualizar el perfil de mayorista');
+    } finally {
+      setBlockSaving(false);
+    }
+  };
+
+  const fusionar = async (e) => {
+    e.preventDefault();
+    if (!fusionDestino) return;
+    setFusionSaving(true);
+    try {
+      const res = await fetch('/api/clientes/fusionar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ origenId: detail.id, destinoId: Number(fusionDestino) }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        toast.error(d.error || 'No se pudieron unir los clientes');
+        return;
+      }
+      toast.success('Clientes unidos. El duplicado se eliminó y todo su historial quedó en el cliente elegido.');
+      setFusionAbierta(false);
+      onFusionada?.();
+    } catch {
+      toast.error('Error de conexión');
+    } finally {
+      setFusionSaving(false);
     }
   };
 
@@ -485,9 +630,11 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
     : null;
 
   const mem = detail.membresia;
+  const noShows = Number(detail.noShows || 0);
 
   return (
-    <div className={styles.ficha}>
+    <>
+      <div className={styles.ficha}>
       <div className={styles.fichaHeader}>
         <div className={styles.clienteAvatar}>{detail.nombre.charAt(0).toUpperCase()}</div>
         <div>
@@ -514,6 +661,19 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
           </a>
         )}
       </div>
+
+      {(detail.bloqueado || noShows > 0) && (
+        <div className={styles.bloqueoBar}>
+          {detail.bloqueado && (
+            <Pill tone="red" solido>
+              <Icono nombre="lock" size={13} /> Cliente bloqueado (por inasistencias)
+            </Pill>
+          )}
+          <Button variant="secondary" size="sm" onClick={toggleBloqueo} disabled={blockSaving}>
+            {blockSaving ? '...' : detail.bloqueado ? 'Desbloquear' : 'Bloquear cliente'}
+          </Button>
+        </div>
+      )}
 
       {mem && (
         <div className={`${styles.memCard} ${styles[MEM_ESTADO[mem.estado]?.cls]}`}>
@@ -554,6 +714,12 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
           <div className={styles.fichaStatLabel}>Completados</div>
         </div>
         <div className={styles.fichaStat}>
+          <div className={`${styles.fichaStatValue} ${noShows > 0 ? styles.fichaStatDanger : ''}`}>
+            {noShows}
+          </div>
+          <div className={styles.fichaStatLabel}>No vino</div>
+        </div>
+        <div className={styles.fichaStat}>
           <div className={styles.fichaStatValue}>${Number(detail.totalGastado || 0).toLocaleString('es-AR')}</div>
           <div className={styles.fichaStatLabel}>Total gastado</div>
         </div>
@@ -566,10 +732,36 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
         </div>
       )}
 
+      <FiadoSection detail={detail} config={config} />
+
       <PuntosCard detail={detail} config={config} onRecargar={recargar} />
       <TarjetasSelloSection detail={detail} onRecargar={recargar} />
+      <PasesSection detail={detail} />
       <FichaCamposSection detail={detail} rubro={rubro} onRecargar={recargar} />
       <EtiquetasSection detail={detail} onRecargar={recargar} />
+
+      <div className={styles.fichaSection}>
+        <div className={styles.fichaSectionTitle}>Encuestas</div>
+        {detail.cantidadEncuestas > 0 ? (
+          <div className={styles.encuestaResumen}>
+            <span className={styles.encuestaPromedio}>Promedio: {detail.promedioEncuesta}/5</span>
+            <span className={styles.encuestaCantidad}>
+              {detail.cantidadEncuestas} {detail.cantidadEncuestas === 1 ? 'encuesta' : 'encuestas'}
+            </span>
+          </div>
+        ) : (
+          <div className={styles.fichaEmpty}>Todavía no recibió encuestas.</div>
+        )}
+        {detail.encuestaLink ? (
+          <a href={detail.encuestaLink} target="_blank" rel="noopener noreferrer" className={styles.waBtn}>
+            <Icono nombre="whatsapp" size={15} /> Enviar encuesta
+          </a>
+        ) : (
+          <div className={styles.fichaEmpty}>
+            Necesita un teléfono y un turno completado para enviarle la encuesta por WhatsApp.
+          </div>
+        )}
+      </div>
 
       <div className={styles.fichaSection}>
         <div className={styles.fichaSectionTitle}>Historial</div>
@@ -597,6 +789,16 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
                       ? `Pago: $${Number(t.pago.monto).toLocaleString('es-AR')} (${t.pago.metodo})`
                       : t.estado === 'CANCELADO' ? 'Cancelado' : 'No cobrado'}
                   </div>
+                  {t.respuestas?.length > 0 && (
+                    <div className={styles.timelineRespuestas}>
+                      {t.respuestas.map((r) => (
+                        <div key={r.id} className={styles.timelineRespuesta}>
+                          <span className={styles.timelineRespuestaP}>{r.pregunta?.texto}</span>
+                          <span className={styles.timelineRespuestaV}>{r.valor}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {waLink && (
                   <a
@@ -614,9 +816,156 @@ function FichaCliente({ cliente, rubro, config, onClose }) {
         )}
       </div>
 
+      <div className={styles.fichaSection}>
+        <div className={styles.fichaSectionTitle}>Datos avanzados</div>
+        <div className={styles.opcionesRow}>
+          <div>
+            <div className={styles.opcionesTitulo}>Cliente mayorista</div>
+            <div className={styles.opcionesDesc}>Al venderle en el punto de venta se usan los precios mayoristas.</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!detail.esMayorista}
+            className={`${styles.switch} ${detail.esMayorista ? styles.switchOn : ''}`}
+            onClick={toggleMayorista}
+            disabled={blockSaving}
+            aria-label="Alternar cliente mayorista"
+          >
+            <span className={styles.switchKnob} />
+          </button>
+        </div>
+        <div className={styles.fusionRow}>
+          <div className={styles.fusionInfo}>
+            <div className={styles.opcionesTitulo}>Cliente duplicado</div>
+            <div className={styles.opcionesDesc}>
+              Uní este cliente con otro del mismo negocio: todo su historial se consolida en el
+              elegido y este desaparece.
+            </div>
+          </div>
+          <Button
+            variant="ghostAccent"
+            size="sm"
+            onClick={() => { setFusionDestino(''); setFusionAbierta(true); }}
+            disabled={otrosClientes.length === 0}
+          >
+            <Icono nombre="users" size={15} /> Fusionar duplicado
+          </Button>
+        </div>
+      </div>
+
       <div className={styles.formActions}>
         <Button variant="secondary" onClick={onClose}>Cerrar</Button>
       </div>
+      </div>
+
+      {fusionAbierta && (
+        <Modal title="Fusionar con otro cliente" size="sm" onClose={() => setFusionAbierta(false)}>
+          <form onSubmit={fusionar} className={styles.form}>
+            <p className={styles.puntosHint}>
+              Elegí el cliente en el que querés consolidar todo. <b>{detail.nombre}</b> se elimina
+              cuando termine la fusión.
+            </p>
+            <div className={styles.formGroup}>
+              <label className={styles.label} htmlFor="fusionDestino">Consolidar en *</label>
+              <select
+                id="fusionDestino"
+                className={styles.select}
+                value={fusionDestino}
+                onChange={(e) => setFusionDestino(e.target.value)}
+                required
+              >
+                <option value="">Seleccionar cliente...</option>
+                {otrosClientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                    {c.telefono ? ` — ${c.telefono}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.formActions}>
+              <Button variant="secondary" type="button" onClick={() => setFusionAbierta(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={fusionSaving || !fusionDestino} variant="danger">
+                {fusionSaving ? 'Fusionando...' : 'Unir clientes'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function PasesSection({ detail }) {
+  const [pases, setPases] = useState(null);
+
+  const cargar = useCallback(async () => {
+    const r = await fetch(`/api/pases?clienteId=${detail.id}`);
+    const d = await r.json().catch(() => []);
+    setPases(Array.isArray(d) ? d : []);
+  }, [detail.id]);
+
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const cancelarPase = async (p) => {
+    if (!window.confirm(`¿Cancelar "${p.nombre}"? Se pierden las ${p.saldo} sesiones restantes.`)) return;
+    const res = await fetch(`/api/pases/${p.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accion: 'cancelar' }),
+    });
+    if (!res.ok) {
+      toast.error('No se pudo cancelar el pase');
+      return;
+    }
+    toast.success('Pase cancelado');
+    cargar();
+  };
+
+  const estado = (p) => {
+    if (!p.activo) return { cls: styles.paseEstadoInactivo, label: 'Cancelado' };
+    if (p.saldo <= 0) return { cls: styles.paseEstadoInactivo, label: 'Agotado' };
+    if (p.vigenciaDias && !p.vigente) return { cls: styles.paseEstadoInactivo, label: 'Vencido' };
+    return { cls: styles.paseEstadoActivo, label: 'Vigente' };
+  };
+
+  return (
+    <div className={styles.fichaSection}>
+      <div className={styles.fichaSectionTitle}>Pases de sesiones</div>
+      {pases === null ? (
+        <div className={styles.fichaEmpty}>Cargando...</div>
+      ) : pases.length === 0 ? (
+        <div className={styles.fichaEmpty}>No tiene pases vendidos.</div>
+      ) : (
+        <div className={styles.pasesList}>
+          {pases.map((p) => {
+            const est = estado(p);
+            return (
+              <div key={p.id} className={styles.paseRow}>
+                <div className={styles.paseInfo}>
+                  <div className={styles.paseNombre}>
+                    {p.nombre}
+                    <span className={est.cls}>{est.label}</span>
+                  </div>
+                  <div className={styles.paseMeta}>
+                    {p.servicio?.nombre ? `${p.servicio.nombre} · ` : 'Cualquier servicio · '}
+                    {p.saldo} de {p.cantidadTotal} sesiones
+                    {p.vigenciaDias ? ` · vence ${new Date(p.vencimiento).toLocaleDateString('es-AR')}` : ''}
+                  </div>
+                </div>
+                {p.vigente && (
+                  <Button variant="ghostRed" size="iconSm" onClick={() => cancelarPase(p)}>
+                    Cancelar
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -635,6 +984,13 @@ export default function ClientesPage() {
   const [importText, setImportText] = useState('');
   const [importResult, setImportResult] = useState(null);
   const [importing, setImporting] = useState(false);
+
+  // Segmentos guardados
+  const [segmentos, setSegmentos] = useState([]);
+  const [showGuardarSegmento, setShowGuardarSegmento] = useState(false);
+  const [segmentoNombre, setSegmentoNombre] = useState('');
+  const [guardandoSeg, setGuardandoSeg] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // Alta rápida
   const [quickOn, setQuickOn] = useState(true);
@@ -655,12 +1011,14 @@ export default function ClientesPage() {
 
   const esGim = rubro === 'GIMNASIO';
 
-  const fetchClientes = useCallback(async () => {
+  const fetchClientes = useCallback(async (q = '') => {
+    const url = q ? `/api/clientes?q=${encodeURIComponent(q)}` : '/api/clientes';
     const [cRes, nRes] = await Promise.all([
-      fetch('/api/clientes'),
+      fetch(url),
       fetch('/api/negocios/activo'),
     ]);
-    setClientes(await cRes.json());
+    const data = await cRes.json();
+    if (Array.isArray(data)) setClientes(data);
     try {
       const nD = await nRes.json();
       if (nD.negocio?.rubro) setRubro(nD.negocio.rubro);
@@ -669,7 +1027,26 @@ export default function ClientesPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchClientes(); }, [fetchClientes]);
+  // Búsqueda server-side con debounce (T26). Sin texto, vuelve a traer todo.
+  const primeraBusqueda = useRef(true);
+  useEffect(() => {
+    if (primeraBusqueda.current) {
+      primeraBusqueda.current = false;
+      return undefined;
+    }
+    const q = search.trim();
+    const t = setTimeout(() => { fetchClientes(q); }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [search, fetchClientes]);
+
+  const cargarSegmentos = useCallback(async () => {
+    try {
+      const res = await fetch('/api/clientes/segmentos');
+      if (res.ok) setSegmentos(await res.json());
+    } catch {}
+  }, []);
+
+  useEffect(() => { fetchClientes(); cargarSegmentos(); }, [fetchClientes, cargarSegmentos]);
 
   const filtered = clientes.filter(
     (c) =>
@@ -677,6 +1054,77 @@ export default function ClientesPage() {
       (c.telefono && c.telefono.includes(search)) ||
       (c.etiquetas && c.etiquetas.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const guardarSegmento = async (e) => {
+    e.preventDefault();
+    const nombre = segmentoNombre.trim();
+    if (!nombre || guardandoSeg) return;
+    setGuardandoSeg(true);
+    try {
+      const res = await fetch('/api/clientes/segmentos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, busqueda: search }),
+      });
+      if (res.ok) {
+        toast.success('Segmento guardado');
+        setShowGuardarSegmento(false);
+        setSegmentoNombre('');
+        cargarSegmentos();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.error || 'No se pudo guardar el segmento');
+      }
+    } finally {
+      setGuardandoSeg(false);
+    }
+  };
+
+  const borrarSegmento = async (id) => {
+    const res = await fetch(`/api/clientes/segmentos/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setSegmentos((prev) => prev.filter((s) => s.id !== id));
+      toast.success('Segmento eliminado');
+    } else {
+      toast.error('No se pudo eliminar el segmento');
+    }
+  };
+
+  const aplicarSegmento = (busqueda) => setSearch(busqueda);
+
+  const exportarCSV = () => {
+    if (!filtered.length || exporting) return;
+    setExporting(true);
+    try {
+      const escCSV = (x) => {
+        let s = x == null ? '' : String(x);
+        if (/^[\s]*[=+@-]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      };
+      const header = ['Nombre', 'DNI', 'Teléfono', 'Email', 'Etiquetas', 'Turnos', ...(esGim ? ['Membresía'] : [])];
+      const filas = filtered.map((c) => {
+        const mem = esGim && c.membresia
+          ? `${MEM_ESTADO[c.membresia.estado]?.label || c.membresia.estado}${c.membresia.servicio ? ` · ${c.membresia.servicio}` : ''}`
+          : '';
+        return [
+          c.nombre, c.dni, c.telefono, c.email, c.etiquetas || '',
+          c._count?.turnos || 0, ...(esGim ? [mem] : []),
+        ].map(escCSV).join(',');
+      });
+      const csv = '\uFEFF' + [header.map(escCSV).join(','), ...filas].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clientes_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const openNew = () => { setEditingCliente(null); setShowModal(true); };
   const openEdit = (c) => { setEditingCliente(c); setShowModal(true); };
@@ -747,7 +1195,10 @@ export default function ClientesPage() {
     const res = await fetch('/api/clientes/importar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: importText }),
+      // usarIA: interpreta el bloque con el modelo (aguanta nombres sueltos, sin
+      // teléfono y con líneas pegadas). Si la IA no está disponible o falla, el
+      // endpoint cae solo al parser por línea y lo avisa en errorIa.
+      body: JSON.stringify({ texto: importText, usarIA: true }),
     });
     const data = await res.json();
     setImportResult(data);
@@ -792,8 +1243,8 @@ export default function ClientesPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Clientes"
-        subtitle={`${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}
+        title={esGim ? 'Socios' : 'Clientes'}
+        subtitle={`${clientes.length} ${esGim ? 'socio' : 'cliente'}${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}
         action={
           <div className={styles.headerActions}>
             {esGim && (
@@ -839,7 +1290,53 @@ export default function ClientesPage() {
           <Icono nombre={quickOn ? 'zap' : 'zapOff'} size={15} />
           Alta rápida
         </button>
+        <div className={styles.toolbarAcciones}>
+          <button
+            type="button"
+            className={styles.atajo}
+            onClick={() => { setSegmentoNombre(''); setShowGuardarSegmento(true); }}
+          >
+            <Icono nombre="save" size={15} />
+            Guardar vista
+          </button>
+          <button
+            type="button"
+            className={styles.atajo}
+            onClick={exportarCSV}
+            disabled={!filtered.length || exporting}
+          >
+            <Icono nombre="download" size={15} />
+            {exporting ? 'Exportando...' : 'Exportar'}
+          </button>
+        </div>
       </div>
+
+      {segmentos.length > 0 && (
+        <div className={styles.segmentosRow} role="group" aria-label="Segmentos guardados">
+          <span className={styles.segmentosLabel}>Segmentos:</span>
+          {segmentos.map((s) => (
+            <span key={s.id} className={styles.segmentoChip}>
+              <button
+                type="button"
+                className={styles.segmentoChipBtn}
+                onClick={() => aplicarSegmento(s.busqueda)}
+                title={s.busqueda ? `Aplicar búsqueda “${s.busqueda}”` : 'Ver todos los clientes'}
+              >
+                {s.nombre}
+                {s.busqueda ? `: ${s.busqueda}` : ''}
+              </button>
+              <button
+                type="button"
+                className={styles.segmentoChipDel}
+                onClick={() => borrarSegmento(s.id)}
+                aria-label={`Eliminar segmento ${s.nombre}`}
+              >
+                <Icono nombre="x" size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {quickOn && (
         <div className={styles.quickPanel}>
@@ -1005,6 +1502,7 @@ export default function ClientesPage() {
         <Modal title={editingCliente ? 'Editar cliente' : 'Nuevo cliente'} onClose={closeModal}>
           <ClienteForm
             inicial={editingCliente}
+            topeDefault={configPuntos?.fiados?.topeDefault}
             onSave={handleSave}
             onCancel={closeModal}
             loading={saving}
@@ -1012,9 +1510,48 @@ export default function ClientesPage() {
         </Modal>
       )}
 
+      {showGuardarSegmento && (
+        <Modal
+          title="Guardar vista como segmento"
+          size="sm"
+          onClose={() => { setShowGuardarSegmento(false); setSegmentoNombre(''); }}
+        >
+          <form onSubmit={guardarSegmento}>
+            <p className={styles.segmentoHint}>
+              Se guarda la vista actual{search ? ` con la búsqueda “${search}”` : ''} para volver a aplicarla
+              cuando quieras, desde cualquier dispositivo.
+            </p>
+            <Input
+              label="Nombre del segmento *"
+              name="segmentoNombre"
+              value={segmentoNombre}
+              onChange={(e) => setSegmentoNombre(e.target.value)}
+              placeholder="Ej: Clientes con tarjeta"
+              required
+              autoFocus
+            />
+            <div className={styles.formActions}>
+              <Button type="button" variant="secondary" onClick={() => { setShowGuardarSegmento(false); setSegmentoNombre(''); }}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardandoSeg || !segmentoNombre.trim()}>
+                {guardandoSeg ? 'Guardando...' : 'Guardar'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {fichaCliente && (
         <Modal title="Ficha del cliente" size="lg" onClose={() => setFichaCliente(null)}>
-          <FichaCliente cliente={fichaCliente} rubro={rubro} config={configPuntos} onClose={() => setFichaCliente(null)} />
+          <FichaCliente
+            cliente={fichaCliente}
+            rubro={rubro}
+            config={configPuntos}
+            clientes={clientes}
+            onClose={() => setFichaCliente(null)}
+            onFusionada={() => { setFichaCliente(null); fetchClientes(); }}
+          />
         </Modal>
       )}
 
@@ -1083,6 +1620,14 @@ Carla López 351 555 1234`}</pre>
               </>
             ) : (
               <div className={styles.importResult}>
+                {importResult.errorIa && (
+                  <p className={styles.importAviso}>
+                    <span className={styles.importAvisoIcono}>
+                      <Icono nombre="alert" size={14} />
+                    </span>
+                    <span>{importResult.errorIa}</span>
+                  </p>
+                )}
                 <div className={styles.importSummary}>
                   ¡Listo! Se procesaron {importResult.total} líneas.
                 </div>

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
+import { parseConfig } from '@/lib/negocioConfig';
+import { moraDeDeuda, topeDisponibleDe, formatearTope } from '@/lib/fiados';
 
 // GET /api/deudas — listar deudas del negocio activo
 export async function GET() {
@@ -17,12 +19,13 @@ export async function GET() {
         abonos: { orderBy: { fecha: 'desc' } },
       },
     });
-    const totalPendiente = Math.round(
-      deudas
-        .filter((d) => d.estado === 'ABIERTA')
-        .reduce((s, d) => s + Number(d.saldo || 0), 0) * 100
-    ) / 100;
-    return NextResponse.json({ deudas, totalPendiente });
+    const fiados = parseConfig(negocio.config).fiados;
+    const conMora = deudas.map((d) => ({ ...d, ...moraDeDeuda(d, fiados) }));
+    const abiertas = conMora.filter((d) => d.estado === 'ABIERTA');
+    const totalPendiente =
+      Math.round(abiertas.reduce((s, d) => s + Number(d.saldo || 0), 0) * 100) / 100;
+    const totalMora = Math.round(abiertas.reduce((s, d) => s + d.moraImporte, 0) * 100) / 100;
+    return NextResponse.json({ deudas: conMora, totalPendiente, totalMora });
   } catch (error) {
     return NextResponse.json({ error: 'Error al obtener deudas' }, { status: 500 });
   }
@@ -53,6 +56,11 @@ export async function POST(request) {
       where: { id: clienteIdNum, negocioId: negocio.id },
     });
     if (!cliente) return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 });
+
+    const fiados = parseConfig(negocio.config).fiados;
+    const tope = await topeDisponibleDe(prisma, cliente, negocio.id, fiados);
+    const errorTope = formatearTope(tope, totalNum);
+    if (errorTope) return NextResponse.json({ error: errorTope }, { status: 400 });
 
     const deuda = await prisma.deuda.create({
       data: {

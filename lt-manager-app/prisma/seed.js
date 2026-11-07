@@ -1,4 +1,4 @@
-// Seed de datos de demostración para L&T Manager.
+// Seed de datos de demostración para B&T Manager.
 // Crea (o refresca) la cuenta demo@ltmanager.com / demo1234 con un negocio
 // "Barbería Demo" lleno de datos realistas para probar la app sin armar nada.
 // Es idempotente: si la cuenta ya existe, borra SOLO sus datos y los vuelve a crear.
@@ -44,6 +44,13 @@ async function limpiarUsuario(usuario) {
   const ids = usuario.negocios.map((n) => n.id);
 
   // Orden respetando claves foráneas
+  await prisma.reservaRespuesta.deleteMany({ where: { turno: { negocioId: { in: ids } } } });
+  const pases = await prisma.pase.findMany({ where: { negocioId: { in: ids } }, select: { id: true } });
+  await prisma.paseUso.deleteMany({ where: { paseId: { in: pases.map((p) => p.id) } } });
+  await prisma.pase.deleteMany({ where: { negocioId: { in: ids } } });
+  await prisma.pregunta.deleteMany({ where: { formulario: { negocioId: { in: ids } } } });
+  await prisma.formulario.deleteMany({ where: { negocioId: { in: ids } } });
+
   const ventas = await prisma.venta.findMany({ where: { negocioId: { in: ids } }, select: { id: true } });
   await prisma.ventaItem.deleteMany({ where: { ventaId: { in: ventas.map((v) => v.id) } } });
   await prisma.venta.deleteMany({ where: { negocioId: { in: ids } } });
@@ -103,11 +110,25 @@ async function main() {
     await limpiarUsuario(usuario);
     usuario = await prisma.usuario.update({
       where: { id: usuario.id },
-      data: { nombre: 'Demo L&T', plan: 'EMPRESA', planConfirmado: true },
+      data: {
+        nombre: 'Demo B&T',
+        plan: 'EMPRESA',
+        planConfirmado: true,
+        // Vigencia de un año: sin fecha, el admin contaría la demo como MRR
+        // activo y el gate de plan la trataría como indefinida.
+        planVence: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+      },
     });
   } else {
     usuario = await prisma.usuario.create({
-      data: { nombre: 'Demo L&T', email: DEMO_EMAIL, password, plan: 'EMPRESA', planConfirmado: true },
+      data: {
+        nombre: 'Demo B&T',
+        email: DEMO_EMAIL,
+        password,
+        plan: 'EMPRESA',
+        planConfirmado: true,
+        planVence: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+      },
     });
   }
 

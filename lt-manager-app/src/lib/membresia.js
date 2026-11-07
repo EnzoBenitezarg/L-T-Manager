@@ -39,3 +39,35 @@ export function estadoMembresia(turnos) {
     monto: Number(ultimo.pago.monto),
   };
 }
+
+// ─── Membresías con período (Tarea 10) ────────────────────────────────────
+
+// 'YYYY-MM' del mes de una fecha local.
+export function periodoDe(fecha = new Date()) {
+  const d = new Date(fecha);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Período inmediatamente anterior ('2026-01' → '2025-12').
+export function periodoAnterior(periodo) {
+  const [anio, mes] = String(periodo).split('-').map(Number);
+  if (!anio || !mes) return periodo;
+  return periodoDe(new Date(anio, mes - 2, 1));
+}
+
+// Suma días calendario sin cruzar por UTC (inmune a DST).
+export function calcularVencimiento(inicio, dias) {
+  const d = new Date(inicio);
+  const base = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + Number(dias) * 86400000;
+  const r = new Date(base);
+  return new Date(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate(), 0, 0, 0, 0);
+}
+
+// Estado de una membresía a partir de su vencimiento.
+export function estadoDeVencimiento(vence, hoy = new Date()) {
+  const dias = diasEntre(vence, hoy);
+  if (dias > 3) return 'AL_DIA';
+  if (dias >= 0) return 'POR_VENCER';
+  return 'VENCIDA';
+}
+

@@ -4,7 +4,7 @@
 
 export const emailConfigurado = Boolean(process.env.RESEND_API_KEY);
 
-const FROM = process.env.RESEND_FROM || 'L&T Agendas <onboarding@resend.dev>';
+const FROM = process.env.RESEND_FROM || 'B&T Manager <onboarding@resend.dev>';
 
 export async function enviarEmail({ to, subject, text, html }) {
   if (!emailConfigurado) return { enviado: false, motivo: 'SIN_CONFIGURAR' };

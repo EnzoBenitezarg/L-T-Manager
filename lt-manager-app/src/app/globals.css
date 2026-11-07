@@ -75,6 +75,15 @@
   --font-brand:   var(--font-baloo), var(--font-inter), system-ui, sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', monospace;
 
+  /* Escala tipográfica — 6 pasos densos sobre base 16px; los displays usan
+     clamp() con --font-display. Normalizar font-size de los módulos a estos. */
+  --t-xxs:  0.6875rem;  /* 11px — kbd, badges micro */
+  --t-xs:   0.75rem;    /* 12px — labels, meta, tablas compactas */
+  --t-sm:   0.8125rem;  /* 13px — cuerpo secundario (buscar, navItem) */
+  --t-base: 0.875rem;   /* 14px — cuerpo/UI default del panel */
+  --t-lg:   1rem;       /* 16px — títulos de sección, botones primarios */
+  --t-xl:   1.125rem;   /* 18px — encabezados de panel/página */
+
   /* Layout */
   --header-h: 60px;
   --sidebar-w: 220px;
@@ -119,69 +128,7 @@
   --z-toast: 9999;
 }
 
-:root[data-theme="dark"] {
-  --c-bg:            #13121c;
-  --c-surface:       #1c1b28;
-  --c-surface-2:     #24233a;
-  --c-surface-3:     #2e2c46;
 
-  --c-text:          #edeaf8;
-  --c-text-2:        #9d9aaf;
-  --c-text-3:        #6b6880;
-
-  --c-border:        #2e2c44;
-  --c-border-2:      #252338;
-  --c-border-strong: #433f63;
-  --c-surface-hover:  #26243a;
-
-  --c-accent:        #7c6ee8;
-  --c-accent-dim:    #28234d;
-  --c-accent-hover:  #8d80f0;
-  --c-accent-ink:    #b3a8ff;
-  --c-accent-soft:   rgba(124, 110, 232, 0.16);
-  --c-accent-soft-2: rgba(124, 110, 232, 0.26);
-  --c-accent-glow:   rgba(124, 110, 232, 0.3);
-  --c-accent-rgb:    124, 110, 232;
-
-  --c-navy:          #0e0d16;
-  --c-navy-2:        #181624;
-  --c-navy-dim:      rgba(255, 255, 255, 0.06);
-
-  --c-on-accent:     #ffffff;
-  --c-on-navy:       #edeaf8;
-  --c-on-navy-mild:  #9d9aaf;
-  --c-on-navy-faint: #6b6880;
-  --c-navy-border:   rgba(255, 255, 255, 0.08);
-  --c-surface-glass: rgba(28, 27, 40, 0.88);
-
-  --c-green:         #34d399;
-  --c-green-dim:     #133527;
-  --c-green-hover:   #2fbe89;
-  --c-green-ink:     #6ee7b7;
-  --c-red:           #f87171;
-  --c-red-dim:       #381a1a;
-  --c-red-ink:       #fca5a5;
-  --c-yellow:        #fbbf24;
-  --c-yellow-dim:    #362912;
-  --c-yellow-ink:    #fde047;
-
-  --c-green-solid:   #10b981;
-  --c-red-solid:     #ef4444;
-  --c-yellow-solid:  #f59e0b;
-
-  --c-wa:            #25d366;
-  --c-wa-hover:      #1db959;
-  --c-wa-ink:        #052e16;
-
-  --c-overlay:       rgba(5, 4, 10, 0.72);
-  --c-bg-radial:     radial-gradient(56% 70% at 92% 4%, rgba(var(--c-accent-rgb), 0.15) 0%, transparent 60%), var(--c-bg);
-  --focus-ring-error: 0 0 0 3px var(--c-red-dim);
-
-  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sh-sm: 0 1px 4px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sh-md: 0 4px 14px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --sh-lg: 0 10px 28px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
-}
 
 /* ─── Reset & Base ───────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

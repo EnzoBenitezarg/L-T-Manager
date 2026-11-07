@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
+import { limiteDeNegocio } from '@/lib/rateLimit';
 import { obtenerSlotsLibres } from '@/lib/agenda';
 import { normalizarTelefono } from '@/lib/telefonos';
 import { toDateString } from '@/lib/fecha';
@@ -48,8 +49,12 @@ function textoDias() {
 // Toma un mensaje de WhatsApp del cliente y lo convierte en datos de turno.
 // La IA solo sugiere; el turno lo crea el flujo normal de /api/turnos.
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return jsonError('No hay un negocio activo seleccionado.', 401);
+  const ctxGuard = await exigirModulo('ia');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
+
+  const tope = await limiteDeNegocio(negocio.id, 'ia:parsear-reserva', 60);
+  if (tope) return jsonError('Llegaste al tope de interpretaciones por hora. Se reinicia en una hora.', 429);
 
   if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
     return jsonError('El asistente no está configurado. Faltan las credenciales de Cloudflare en el .env.', 500);

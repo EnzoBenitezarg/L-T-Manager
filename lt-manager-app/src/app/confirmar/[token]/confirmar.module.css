@@ -126,3 +126,94 @@
 .linkVolver:hover {
   text-decoration: underline;
 }
+
+.rotulo {
+  display: block;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  margin-bottom: var(--sp-2);
+}
+
+.input {
+  width: 100%;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 1rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-dim);
+}
+
+.error {
+  color: var(--c-red-ink);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.btnTercero {
+  composes: btnBase;
+  background: var(--c-surface);
+  color: var(--c-accent);
+  border: 1px solid var(--c-accent-dim);
+}
+
+.btnTercero:hover:not(:disabled) {
+  background: var(--c-accent-dim);
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+}
+
+.slot {
+  min-width: 76px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.slot:hover:not(:disabled) {
+  border-color: var(--c-accent);
+}
+
+.slot:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.slotSel {
+  composes: slot;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border-color: var(--c-accent);
+}
+
+.slotSel:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+  border-color: var(--c-accent-hover);
+}
+
+.hint {
+  color: var(--c-text-3);
+  font-size: 0.85rem;
+  margin: 0;
+}

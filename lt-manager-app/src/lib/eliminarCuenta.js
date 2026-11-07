@@ -67,6 +67,9 @@ export async function eliminarCuentaUsuario(prisma, usuarioId) {
     await tx.cliente.deleteMany({ where: { usuarioId } });
     await tx.auditoria.deleteMany({ where: { usuarioId } });
     await tx.consentimiento.deleteMany({ where: { usuarioId } });
+    // Feedback: FK RESTRICT (los tickets son historial de soporte), se limpia acá.
+    await tx.feedback.deleteMany({ where: { usuarioId } });
+    // PagoPlan cae por cascade desde Usuario (schema).
 
     await tx.usuario.delete({ where: { id: usuarioId } });
 

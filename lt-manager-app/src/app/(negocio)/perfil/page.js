@@ -11,7 +11,7 @@ import Input from '@/components/ui/Input';
 import { toast } from '@/components/ui/Toast';
 import styles from './page.module.css';
 
-const ETIQUETA_PLAN = { STARTER: 'Básico', PYME: 'Pyme', EMPRESA: 'Empresa' };
+const ETIQUETA_PLAN = { STARTER: 'Básico', PYME: 'Pro', EMPRESA: 'Multi' };
 
 function fechaCorta(valor) {
   if (!valor) return null;

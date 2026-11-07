@@ -1,4 +1,5 @@
 import { toDateString } from './fecha';
+import { formatearMonto } from './formato';
 
 const ETIQUETAS_METODO = {
   EFECTIVO: 'Efectivo',
@@ -29,8 +30,82 @@ export function ultimosNDias(n, desde = new Date()) {
   return dias;
 }
 
+// F4: factor de descuento por ítem (descuento % 0..100) -> 0..1
+// Un ítem con desc 20% suma 0.8 de su valor.
+function factorDescuento(item) {
+  const d = Number(item && item.descuento) || 0;
+  const clamp = Math.min(100, Math.max(0, d));
+  return 1 - clamp / 100;
+}
+
 function totalVenta(v) {
-  return (v.items || []).reduce((acc, it) => acc + Number(it.cantidad) * Number(it.precio), 0);
+  return (v.items || []).reduce(
+    (acc, it) => acc + Number(it.cantidad) * Number(it.precio) * factorDescuento(it),
+    0
+  );
+}
+
+// Margen bruto de un listado de ventas: sum((precio - costo) * cantidad) y su % sobre el total vendido
+export function margenBruto(ventas) {
+  let margen = 0;
+  let total = 0;
+  for (const v of ventas || []) {
+    for (const it of v.items || []) {
+      const cantidad = Number(it.cantidad) || 0;
+      const precio = Number(it.precio) || 0;
+      const costo = it.costo == null ? 0 : Number(it.costo) || 0;
+      const factor = factorDescuento(it);
+      margen += cantidad * (precio * factor - costo);
+      total += cantidad * precio * factor;
+    }
+  }
+  return {
+    total: Math.round(margen * 100) / 100,
+    totalVenta: Math.round(total * 100) / 100,
+    pct: total > 0 ? Math.round((margen / total) * 1000) / 10 : 0,
+  };
+}
+
+// Días 'YYYY-MM-DD' inclusivos entre dos fechas (para rangos custom en reportes)
+export function diasEntre(desde, hasta) {
+  const a = new Date(`${desde}T12:00:00`);
+  const b = new Date(`${hasta}T12:00:00`);
+  const inicio = a <= b ? a : b;
+  const fin = a <= b ? b : a;
+  const dias = [];
+  const d = new Date(inicio);
+  while (d <= fin) {
+    dias.push(toDateString(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return dias;
+}
+
+// Serie de ingresos por mes (últimos `meses` incluido el actual) para comparativas mes a mes
+export function serieMensual(pagos, ventas, meses = 6, desde = new Date()) {
+  const hoy = new Date(desde);
+  const claveMes = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}`;
+  const etiquetas = {};
+  const porMes = {};
+  const claves = [];
+  for (let i = meses - 1; i >= 0; i--) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+    const clave = claveMes(d);
+    const mes = d.toLocaleDateString('es-AR', { month: 'short' });
+    etiquetas[clave] = d.getFullYear() === hoy.getFullYear() ? mes : `${mes} '${String(d.getFullYear()).slice(2)}`;
+    porMes[clave] = 0;
+    claves.push(clave);
+  }
+  const montoPago = (p) => Number(p.monto) + Number(p.propina || 0);
+  for (const p of pagos || []) {
+    const clave = claveMes(new Date(p.fecha));
+    if (clave in porMes) porMes[clave] += montoPago(p);
+  }
+  for (const v of ventas || []) {
+    const clave = claveMes(new Date(v.fecha));
+    if (clave in porMes) porMes[clave] += totalVenta(v);
+  }
+  return claves.map((c) => ({ label: etiquetas[c], value: Math.round(porMes[c] * 100) / 100 }));
 }
 
 // Serie de ingresos por día (cobros de turnos + ventas de productos) para los últimos 30 días
@@ -86,7 +161,7 @@ export function topProductos(ventas) {
       const clave = it.productoId || it.nombre;
       const t = mapa.get(clave) || { nombre: it.nombre, cantidad: 0, total: 0 };
       t.cantidad += Number(it.cantidad) || 0;
-      t.total += (Number(it.cantidad) || 0) * (Number(it.precio) || 0);
+      t.total += (Number(it.cantidad) || 0) * (Number(it.precio) || 0) * factorDescuento(it);
       mapa.set(clave, t);
     }
   }
@@ -294,4 +369,139 @@ export function getHeatmap(turnos) {
   const grid = matriz.map((fila) => fila.slice(minH, maxH + 1));
 
   return { dias: DIAS_CORTOS, horas, grid, max };
+}
+
+// ─── Resumen en palabras ─────────────────────────────────────
+// Convierte métricas ya resueltas (ver contrato en ResumenEnPalabras.jsx)
+// en frases simples para el dueño. Devuelve un array de tarjetas:
+//   { id, icono, titulo, texto, destacado?, accion?, href? }
+// `destacado` son substrings de `texto` que el componente resalta.
+
+function aNumero(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Porcentaje legible: entero sin decimales, si no con 1 decimal (ej 12 o 12.5)
+function pctLegible(n) {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+export function resumenEnPalabras(datos = {}) {
+  const acciones = datos.acciones || {};
+  const items = [];
+
+  const ingresos = aNumero(datos.ingresosSemana);
+  if (ingresos !== null) {
+    const prev = aNumero(datos.ingresosSemanaAnterior);
+    let texto;
+    const destacado = [formatearMonto(ingresos)];
+    if (prev !== null) {
+      const diff = ingresos - prev;
+      if (diff > 0) {
+        texto = `Esta semana vendiste ${formatearMonto(ingresos)}, ${formatearMonto(diff)} más que la anterior.`;
+        destacado.push(formatearMonto(diff));
+      } else if (diff < 0) {
+        texto = `Esta semana vendiste ${formatearMonto(ingresos)}, ${formatearMonto(-diff)} menos que la anterior.`;
+        destacado.push(formatearMonto(-diff));
+      } else {
+        texto = `Esta semana vendiste ${formatearMonto(ingresos)}, igual que la anterior.`;
+      }
+    } else {
+      texto = `Esta semana vendiste ${formatearMonto(ingresos)}.`;
+    }
+    items.push({ id: 'ingresos', icono: 'cash', titulo: 'Ventas de la semana', texto, destacado });
+  }
+
+  const mejorDia = datos.mejorDia;
+  const mejorFranja = datos.mejorFranja;
+  if (mejorDia || mejorFranja) {
+    const destacado = [];
+    let texto;
+    if (mejorDia && mejorFranja) {
+      texto = `Tu mejor día es ${mejorDia}, de ${mejorFranja}.`;
+      destacado.push(mejorDia, mejorFranja);
+    } else if (mejorDia) {
+      texto = `Tu mejor día es ${mejorDia}.`;
+      destacado.push(mejorDia);
+    } else {
+      texto = `Tu franja más pedida es de ${mejorFranja}.`;
+      destacado.push(mejorFranja);
+    }
+    items.push({ id: 'mejorMomento', icono: 'calendar', titulo: 'Cuándo se llena la agenda', texto, destacado });
+  }
+
+  const noShow = aNumero(datos.noShow);
+  if (noShow !== null) {
+    const pct = pctLegible(noShow);
+    const total = aNumero(datos.totalTurnosSemana);
+    const conTotal = total !== null && total > 0;
+    let texto = conTotal
+      ? `El ${pct}% de tus ${total} turnos de la semana no vino.`
+      : `El ${pct}% de tus turnos de la semana no vino.`;
+    const destacado = [`${pct}%`];
+    if (conTotal) destacado.push(String(total));
+
+    const item = { id: 'noShow', icono: 'alertCircle', titulo: 'Turnos que no vinieron', texto, destacado };
+    if (noShow >= 10) {
+      texto += ' Activá la seña para bajarlo.';
+      item.texto = texto;
+      if (acciones.esConfigurar) {
+        item.accion = 'Configurar seña';
+        item.href = acciones.esConfigurar;
+      }
+    }
+    items.push(item);
+  }
+
+  const enRiesgo = datos.clientesEnRiesgo;
+  const cantidadRiesgo = aNumero(enRiesgo?.cantidad);
+  if (enRiesgo && cantidadRiesgo !== null && cantidadRiesgo > 0) {
+    const meses = aNumero(enRiesgo.mesesSinVolver);
+    const periodo = meses === null
+      ? 'hace más de un tiempo'
+      : meses === 1
+        ? 'más de un mes'
+        : `más de ${meses} meses`;
+    const sujeto = cantidadRiesgo === 1 ? 'clienta o cliente no vuelve' : 'clientas y clientes no vuelven';
+    const texto = `${cantidadRiesgo} ${sujeto} hace ${periodo}.`;
+    const item = {
+      id: 'clientesEnRiesgo',
+      icono: 'users',
+      titulo: 'Clientes que no vuelven',
+      texto,
+      destacado: [String(cantidadRiesgo)],
+    };
+    const href = acciones.esEnviarMensaje || acciones.esVerClientes;
+    if (href) {
+      item.accion = acciones.esEnviarMensaje ? 'Enviarles un mensaje' : 'Ver clientes';
+      item.href = href;
+    }
+    items.push(item);
+  }
+
+  const deuda = aNumero(datos.deudaTotal);
+  if (deuda !== null && deuda > 0) {
+    const deudores = aNumero(datos.cantidadDeudores);
+    const conDeudores = deudores !== null && deudores > 0;
+    const texto = conDeudores
+      ? `Te deben ${formatearMonto(deuda)} entre ${deudores} ${deudores === 1 ? 'cliente' : 'clientes'}.`
+      : `Te deben ${formatearMonto(deuda)} en cuenta corriente.`;
+    const item = {
+      id: 'deuda',
+      icono: 'receipt',
+      titulo: 'Cuenta corriente',
+      texto,
+      destacado: [formatearMonto(deuda)],
+    };
+    const href = acciones.esVerDeudas || acciones.esVerClientes;
+    if (href) {
+      item.accion = acciones.esVerDeudas ? 'Ver cuenta corriente' : 'Ver clientes';
+      item.href = href;
+    }
+    items.push(item);
+  }
+
+  return items;
 }

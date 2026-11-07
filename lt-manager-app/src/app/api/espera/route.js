@@ -1,11 +1,12 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 // GET /api/espera — listar lista de espera
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('turnos');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const espera = await prisma.listaEspera.findMany({
       where: { negocioId: negocio.id },
@@ -20,8 +21,9 @@ export async function GET() {
 
 // POST /api/espera — agregar a lista de espera
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('turnos');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const body = await request.json();
     const { clienteId, servicioId, texto } = body;

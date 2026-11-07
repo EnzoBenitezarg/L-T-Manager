@@ -6,172 +6,214 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./negocio.db"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ─── Usuarios y Negocios (SaaS) ─────────────────────────────────
 model Usuario {
-  id            Int       @id @default(autoincrement())
-  nombre        String
-  email         String    @unique
-  password      String?   // hash bcrypt; null si entró solo con Google
-  googleSub     String?   @unique // sub del login de Google (cuentas sociales)
-  avatar        String?   // foto de perfil (de Google, opcional)
-  tipo          String    @default("NEGOCIO") // NEGOCIO, EMPLEADO, CLIENTE
-  plan          String    @default("STARTER") // STARTER, PYME, EMPRESA
-  planConfirmado Boolean  @default(false) // si el negocio ya eligió su plan
+  id                    Int              @id @default(autoincrement())
+  nombre                String
+  email                 String           @unique
+  password              String? // hash bcrypt; null si entró solo con Google
+  googleSub             String?          @unique // sub del login de Google (cuentas sociales)
+  avatar                String? // foto de perfil (de Google, opcional)
+  tipo                  String           @default("NEGOCIO") // NEGOCIO, EMPLEADO, CLIENTE
+  plan                  String           @default("STARTER") // TRIAL (prueba gratis 14 días), STARTER, PYME, EMPRESA
+  planConfirmado        Boolean          @default(false) // si el negocio ya eligió su plan
   aceptoTerminosVersion String? // versión de Términos+Privacidad aceptada (trazabilidad)
   aceptoTerminosEn      DateTime? // cuándo aceptó
-  planPendiente String?   // plan en proceso de pago (MercadoPago)
-  planPendienteDesde DateTime? // cuándo se inició el pago del plan
-  planVence      DateTime? // vencimiento del plan pagado (suscripción)
-  planCanceladoEn DateTime? // cuándo pidió la baja: sigue activo hasta planVence y después no renueva
-  mpCustomerId   String?  // id del cliente en MercadoPago (suscripción)
-  mpSubscriptionId String? // id de la suscripción recurrente
-  creadoEn      DateTime  @default(now())
-  negocios  Negocio[]
-  miembros  Miembro[]
-  clientes  Cliente[]
-  auditorias Auditoria[]
-  consentimientos Consentimiento[]
+  planPendiente         String? // plan en proceso de pago (MercadoPago)
+  planPendienteDesde    DateTime? // cuándo se inició el pago del plan
+  planVence             DateTime? // vencimiento del plan pagado (suscripción)
+  planCanceladoEn       DateTime? // cuándo pidió la baja: sigue activo hasta planVence y después no renueva
+  sesionVersion         Int       @default(0) // se incrementa al cambiar la contraseña: invalida cookies viejas
+  mpCustomerId          String? // id del cliente en MercadoPago (suscripción)
+  mpSubscriptionId      String? // id de la suscripción recurrente
+  esAdmin               Boolean          @default(false) // admin de la plataforma (panel /admin, fuera del multi-tenant)
+  planTrial             Boolean          @default(false) // plan confirmado por prueba gratis (N6)
+  iaConsultasMes        Int              @default(0) // consultas al asistente en el mes de `iaMes`
+  iaMes                 String? // 'YYYY-MM' del contador (se reinicia al cambiar de mes)
+  creadoEn              DateTime         @default(now())
+  negocios              Negocio[]
+  miembros              Miembro[]
+  clientes              Cliente[]
+  auditorias            Auditoria[]
+  consentimientos       Consentimiento[]
+  feedback              Feedback[]
+  pagosPlan             PagoPlan[]
 }
 
 // Miembro del negocio (dueño, admin o empleado). Reúne:
 // - acceso/login del usuario a ese negocio (rol),
 // - el "profesional" que aparece en la agenda y recibe comisiones.
 model Miembro {
-  id                Int      @id @default(autoincrement())
-  rol               String   @default("EMPLEADO") // DUENIO, ADMIN, EMPLEADO
-  color             String   @default("#c97b2f")  // color en la agenda visual
-  porcentajeComision Float    @default(0)         // 0..100
-  activo            Boolean  @default(true)
-  modulosPermitidos String?  // JSON array de módulos permitidos; null = default según rol
-  creadoEn          DateTime @default(now())
+  id                 Int      @id @default(autoincrement())
+  rol                String   @default("EMPLEADO") // DUENIO, ADMIN, EMPLEADO
+  color              String   @default("#c97b2f") // color en la agenda visual
+  porcentajeComision Float    @default(0) // 0..100
+  activo             Boolean  @default(true)
+  modulosPermitidos  String? // JSON array de módulos permitidos; null = default según rol
+  creadoEn           DateTime @default(now())
 
   usuarioId Int
-  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
 
-  turnos  Turno[]  @relation("TurnoProfesional")
-  pagos   Pago[]   @relation("PagoProfesional")
+  turnos          Turno[]          @relation("TurnoProfesional")
+  pagos           Pago[]           @relation("PagoProfesional")
   cierresComision CierreComision[]
+  ventas          Venta[]
+  recesos         Receso[]
 
   @@unique([usuarioId, negocioId])
   @@index([negocioId])
 }
 
 model Negocio {
-  id          Int       @id @default(autoincrement())
-  nombre      String
-  rubro       String    @default("BARBERIA") // BARBERIA, ESTETICA, GIMNASIO, COMERCIO, ALMACEN
-  logo        String?
-  publico     Boolean   @default(false) // habilita la página pública /reservar/[id]
-  modulos     String?   // JSON con los módulos habilitados para la sidebar
-  config      String?   // JSON con preferencias/opciones del negocio
-  creadoEn    DateTime  @default(now())
-  usuarioId   Int
-  usuario     Usuario   @relation(fields: [usuarioId], references: [id])
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  rubro     String   @default("BARBERIA") // BARBERIA, ESTETICA, GIMNASIO, COMERCIO, ALMACEN
+  logo      String?
+  publico   Boolean  @default(false) // habilita la página pública /reservar/[id]
+  modulos   String? // JSON con los módulos habilitados para la sidebar
+  config    String? // JSON con preferencias/opciones del negocio
+  creadoEn  DateTime @default(now())
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
 
-  clientes    Cliente[]
-  servicios   Servicio[]
-  turnos      Turno[]
-  bloqueos    Bloqueo[]
-  esperas     ListaEspera[]
-  pagos       Pago[]
-  productos   Producto[]
-  combos      Combo[]
-  gastos      Gasto[]
-  ventas      Venta[]
-  cajas       Caja[]
-  horarios    Horario[]
-  miembros    Miembro[]
-  deudas      Deuda[]
-  deudaAbonos DeudaAbono[]
-  presupuestos Presupuesto[]
-  proveedores Proveedor[]
-  compras     Compra[]
-  movimientosStock MovimientoStock[]
-  auditorias Auditoria[]
+  clientes            Cliente[]
+  servicios           Servicio[]
+  turnos              Turno[]
+  bloqueos            Bloqueo[]
+  esperas             ListaEspera[]
+  pagos               Pago[]
+  productos           Producto[]
+  combos              Combo[]
+  gastos              Gasto[]
+  ventas              Venta[]
+  cajas               Caja[]
+  horarios            Horario[]
+  miembros            Miembro[]
+  deudas              Deuda[]
+  deudaAbonos         DeudaAbono[]
+  presupuestos        Presupuesto[]
+  proveedores         Proveedor[]
+  compras             Compra[]
+  movimientosStock    MovimientoStock[]
+  auditorias          Auditoria[]
   mensajesProgramados MensajeProgramado[]
-  movimientosPuntos MovimientoPuntos[]
-  tarjetasSello TarjetaSello[]
-  progresosSello ProgresoSello[]
-  cierresComision CierreComision[]
-  checkIns CheckIn[]
-  consentimientos Consentimiento[]
+  movimientosPuntos   MovimientoPuntos[]
+  tarjetasSello       TarjetaSello[]
+  progresosSello      ProgresoSello[]
+  cierresComision     CierreComision[]
+  checkIns            CheckIn[]
+  consentimientos     Consentimiento[]
+  membresias          Membresia[]
+  clases              Clase[]
+  feedback            Feedback[]
+  pases               Pase[]
+  formularios         Formulario[]
+  abonosCompra        AbonoCompra[]
+  encuestas           Encuesta[]
+  notificaciones      Notificacion[]
+  recesos             Receso[]
+  segmentosCliente    SegmentoCliente[]
 }
 
 // ─── Entidades del negocio ─────────────────────────────────────
 model Cliente {
-  id        Int      @id @default(autoincrement())
-  nombre    String
-  dni       String?
-  telefono  String?
-  email     String?
-  fechaNacimiento DateTime? // cumpleaños (fidelización)
-  puntos    Int      @default(0) // puntos de fidelización
-  notas     String?
-  etiquetas String?
-  creadoEn  DateTime @default(now())
-  negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  id                Int                 @id @default(autoincrement())
+  nombre            String
+  dni               String?
+  telefono          String?
+  email             String?
+  fechaNacimiento   DateTime? // cumpleaños (fidelización)
+  puntos            Int                 @default(0) // puntos de fidelización
+  notas             String?
+  etiquetas         String?
+  topeCredito       Float? // tope de crédito para fiado (null = sin tope)
+  bloqueado         Boolean             @default(false) // F27: cliente con historial de no-shows (decisión del negocio)
+  esMayorista       Boolean             @default(false) // F3: usa precios mayoristas al vender
+  estadoSocio       String? // gimnasio: ACTIVO | INACTIVO | MOROSO (null en otros rubros)
+  fechaIngreso      DateTime? // gimnasio: alta como socio
+  creadoEn          DateTime            @default(now())
+  negocioId         Int
+  negocio           Negocio             @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   // Cuenta de cliente vinculada (usuario registrado como CLIENTE)
-  usuarioId Int?
-  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
-  turnos    Turno[]
-  esperas   ListaEspera[]
-  deudas    Deuda[]
-  presupuestos Presupuesto[]
-  mensajes  MensajeProgramado[]
+  usuarioId         Int?
+  usuario           Usuario?            @relation(fields: [usuarioId], references: [id])
+  turnos            Turno[]
+  esperas           ListaEspera[]
+  deudas            Deuda[]
+  presupuestos      Presupuesto[]
+  mensajes          MensajeProgramado[]
   movimientosPuntos MovimientoPuntos[]
-  progresosSello ProgresoSello[]
-  checkIns  CheckIn[]
+  progresosSello    ProgresoSello[]
+  checkIns          CheckIn[]
+  pases             Pase[]
+  encuestas         Encuesta[]
+  membresias        Membresia[]
+  inscripcionesClase InscripcionClase[]
 
   @@unique([negocioId, usuarioId])
   @@index([negocioId])
+  @@index([negocioId, telefono])
 }
 
 model Servicio {
-  id          Int      @id @default(autoincrement())
-  nombre      String
-  descripcion String?
-  precio      Float
-  duracion    Int      // Duración en minutos
-  negocioId   Int
-  negocio     Negocio  @relation(fields: [negocioId], references: [id])
-  turnos      Turno[]
-  combos      Combo[]  @relation("ComboServicios")
+  id            Int            @id @default(autoincrement())
+  nombre        String
+  descripcion   String?
+  precio        Float
+  iva           Float          @default(0) // % IVA aplicable (información)
+  duracion      Int // Duración en minutos
+  capacidad     Int            @default(1) // F18: cupos por horario (clases, etc.)
+  negocioId     Int
+  negocio       Negocio        @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  turnos        Turno[]
+  combos        Combo[]        @relation("ComboServicios")
   tarjetasSello TarjetaSello[]
+  pases         Pase[]
+  membresias    Membresia[]
 }
 
 model Turno {
-  id         Int      @id @default(autoincrement())
-  fecha      DateTime
-  estado     String   @default("PENDIENTE") // PENDIENTE, COMPLETADO, CANCELADO, FALTA_PAGAR, NO_SHOW
-  origen     String   @default("PANEL")     // PANEL o WEB (reserva online)
+  id     Int      @id @default(autoincrement())
+  fecha  DateTime
+  estado String   @default("PENDIENTE") // PENDIENTE, COMPLETADO, CANCELADO, FALTA_PAGAR, NO_SHOW
+  origen String   @default("PANEL") // PANEL o WEB (reserva online)
 
   // Confirmación del cliente
-  confirmado Boolean   @default(false)
-  confirmadoEn DateTime?
+  confirmado        Boolean   @default(false)
+  confirmadoEn      DateTime?
   tokenConfirmacion String?
 
   // Recordatorio por WhatsApp (24h antes)
   recordatorioEnviadoEn DateTime?
 
+  // Check-in de llegada del cliente (página pública /checkin/[token])
+  checkinAt DateTime?
+
   // Seña / anticipo
-  senia      Float    @default(0)
+  senia       Float   @default(0)
   seniaMetodo String?
 
-  duracionOverride Int?  // Duración en minutos, si supera la del servicio
-  serieId    String?  // si pertenece a una serie de turnos recurrentes
+  // Expiración de señas promesa (Task 3c): creadoEn ancla la ventana de
+  // expiración; canceladoMotivo deja constancia de por qué se canceló solo.
+  creadoEn         DateTime @default(now())
+  canceladoMotivo  String? // SENA_NO_PAGADA (expiración automática)
 
-  negocioId  Int
-  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  duracionOverride Int? // Duración en minutos, si supera la del servicio
+  serieId          String? // si pertenece a una serie de turnos recurrentes
 
-  clienteId  Int
-  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  negocioId Int
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  clienteId Int
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
 
   servicioId Int
   servicio   Servicio @relation(fields: [servicioId], references: [id])
@@ -179,76 +221,106 @@ model Turno {
   profesionalId Int?
   profesional   Miembro? @relation("TurnoProfesional", fields: [profesionalId], references: [id])
 
-  pago       Pago?
-  deuda      Deuda?
-  mensajes   MensajeProgramado[]
+  pago               Pago?
+  deuda              Deuda?
+  mensajes           MensajeProgramado[]
+  paseUsos           PaseUso[]
+  reservasRespuestas ReservaRespuesta[]
+  encuestas          Encuesta[]
+  ventas             Venta[]
+  @@index([negocioId, fecha])
+  @@index([tokenConfirmacion])
 }
 
 model Bloqueo {
-  id        Int      @id @default(autoincrement())
-  fecha     DateTime // Día (y hora inicio si es puntual)
+  id         Int      @id @default(autoincrement())
+  fecha      DateTime // Día (y hora inicio si es puntual)
   horaInicio String? // "14:00" o null si es día completo
   horaFin    String? // "15:00" o null si es día completo
-  diaSemana  Int?     // 0=Domingo..6=Sábado, si es recurrente (día no laborable)
+  diaSemana  Int? // 0=Domingo..6=Sábado, si es recurrente (día no laborable)
   motivo     String?
   creadoEn   DateTime @default(now())
   negocioId  Int
-  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  negocio    Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+}
+
+// Vacaciones / días libres por profesional (F24)
+model Receso {
+  id            Int      @id @default(autoincrement())
+  fechaInicio   DateTime // primer día sin atender
+  fechaFin      DateTime // último día sin atender (incluido)
+  motivo        String?
+  creadoEn      DateTime @default(now())
+  negocioId     Int
+  profesionalId Int
+  negocio       Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  profesional   Miembro  @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+
+  @@index([negocioId])
+  @@index([profesionalId])
 }
 
 model ListaEspera {
-  id        Int      @id @default(autoincrement())
-  clienteId Int
-  cliente   Cliente  @relation(fields: [clienteId], references: [id])
+  id         Int      @id @default(autoincrement())
+  clienteId  Int
+  cliente    Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
   servicioId Int?
-  texto     String?
-  creadoEn  DateTime @default(now())
-  negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  texto      String?
+  creadoEn   DateTime @default(now())
+  negocioId  Int
+  negocio    Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
 }
 
 model Pago {
-  id         Int      @id @default(autoincrement())
-  monto      Float
-  metodo     String   @default("EFECTIVO") // EFECTIVO, TRANSFERENCIA, TARJETA, MERCADO_PAGO
-  propina    Float    @default(0)          // propina por separado
-  descuento  Float    @default(0)          // descuento manual ("precio amigo")
-  comision   Float    @default(0)          // comisión del profesional (snapshot al cobrar)
+  id          Int      @id @default(autoincrement())
+  monto       Float
+  metodo      String   @default("EFECTIVO") // EFECTIVO, TRANSFERENCIA, TARJETA, MERCADO_PAGO
+  propina     Float    @default(0) // propina por separado
+  descuento   Float    @default(0) // descuento manual ("precio amigo")
+  comision    Float    @default(0) // comisión del profesional (snapshot al cobrar)
   mpPaymentId String? // id del pago en MercadoPago (si se cobró online)
-  fecha      DateTime @default(now())
-  negocioId  Int
-  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  desglose    String? // JSON [{metodo, monto}] para cobro MIXTO
+  fecha       DateTime @default(now())
+  negocioId   Int
+  negocio     Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
 
-  turnoId    Int      @unique
-  turno      Turno    @relation(fields: [turnoId], references: [id])
+  turnoId Int   @unique
+  turno   Turno @relation(fields: [turnoId], references: [id], onDelete: Cascade)
 
   profesionalId Int?
   profesional   Miembro? @relation("PagoProfesional", fields: [profesionalId], references: [id])
+  @@index([negocioId, fecha])
+  @@index([mpPaymentId])
 }
 
 model Producto {
-  id          Int      @id @default(autoincrement())
-  nombre      String
-  precio      Float
-  costo       Float    @default(0) // costo de compra (margen)
-  stock       Int      @default(0)
-  stockMinimo Int      @default(0)
-  creadoEn    DateTime @default(now())
-  negocioId   Int
-  negocio     Negocio  @relation(fields: [negocioId], references: [id])
-  items       VentaItem[]
-  compras     CompraItem[]
-  movimientos MovimientoStock[]
+  id              Int               @id @default(autoincrement())
+  nombre          String
+  precio          Float
+  precioMayorista Float             @default(0) // F3: precio mayorista (0 = no tiene)
+  unidad          String            @default("unidad") // F3: unidad, kg, docena, pack
+  costo           Float             @default(0) // costo de compra (margen)
+  iva             Float             @default(0) // % IVA aplicable (información; no altera cálculos existentes)
+  stock           Int               @default(0)
+  stockMinimo     Int               @default(0)
+  vencimiento     DateTime? // vencimiento del producto (alerta 30 días)
+  creadoEn        DateTime          @default(now())
+  negocioId       Int
+  negocio         Negocio           @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  items           VentaItem[]
+  compras         CompraItem[]
+  movimientos     MovimientoStock[]
+  @@index([negocioId])
 }
 
 model Combo {
-  id        Int      @id @default(autoincrement())
-  nombre    String
+  id          Int        @id @default(autoincrement())
+  nombre      String
   descripcion String?
-  precio    Float
-  negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
-  servicios Servicio[] @relation("ComboServicios")
+  precio      Float
+  negocioId   Int
+  negocio     Negocio    @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  servicios   Servicio[] @relation("ComboServicios")
 }
 
 model Gasto {
@@ -258,39 +330,55 @@ model Gasto {
   categoria String?
   fecha     DateTime @default(now())
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  @@index([negocioId, fecha])
 }
 
 model Venta {
-  id        Int      @id @default(autoincrement())
-  fecha     DateTime @default(now())
-  metodo    String   @default("EFECTIVO")
-  negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
-  items     VentaItem[]
+  id              Int         @id @default(autoincrement())
+  fecha           DateTime    @default(now())
+  metodo          String      @default("EFECTIVO")
+  // F10: vendedor de mostrador (para comisiones retail)
+  miembroId       Int?
+  miembro         Miembro?    @relation(fields: [miembroId], references: [id])
+  // F5: anulación/devolución
+  anulado         Boolean     @default(false)
+  motivoAnulacion String?
+  anuladoEn       DateTime?
+  // F4: descuento total de la venta (comisión: % sobre el neto)
+  descuento       Float       @default(0)
+  // F21: venta de productos ligada al ticket de un turno
+  turnoId         Int?
+  turno           Turno?      @relation(fields: [turnoId], references: [id])
+  negocioId       Int
+  negocio         Negocio     @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  items           VentaItem[]
+  @@index([negocioId, fecha])
 }
 
 model VentaItem {
-  id         Int      @id @default(autoincrement())
+  id         Int       @id @default(autoincrement())
   ventaId    Int
-  venta      Venta    @relation(fields: [ventaId], references: [id])
+  venta      Venta     @relation(fields: [ventaId], references: [id], onDelete: Cascade)
   productoId Int?
   producto   Producto? @relation(fields: [productoId], references: [id])
-  nombre     String   // nombre del producto vendido (snapshot)
-  cantidad   Int      @default(1)
-  precio     Float    // precio unitario al momento de vender
+  nombre     String // nombre del producto vendido (snapshot)
+  cantidad   Int       @default(1)
+  precio     Float // precio unitario al momento de vender
+  descuento  Float     @default(0) // F4: % de descuento sobre el ítem (0..100)
+  costo      Float? // costo unitario al momento de vender (cálculo de margen)
 }
 
 // Horarios de atención por día de la semana (0=Domingo..6=Sábado).
 // Sin horarios configurados = negocio abierto todo el día / sin límites.
 model Horario {
-  id        Int      @id @default(autoincrement())
-  diaSemana Int      // 0=Domingo..6=Sábado
-  abierto   Boolean  @default(true)
-  apertura  String?  // "09:00" o null si cerrado
-  cierre    String?  // "20:00" o null si cerrado
+  id        Int     @id @default(autoincrement())
+  diaSemana Int // 0=Domingo..6=Sábado
+  abierto   Boolean @default(true)
+  apertura  String? // "09:00" o null si cerrado
+  cierre    String? // "20:00" o null si cerrado
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
 
   @@unique([negocioId, diaSemana])
   @@index([negocioId])
@@ -298,12 +386,13 @@ model Horario {
 
 // Caja diaria persistente: apertura + conteo real por día
 model Caja {
-  id          Int      @id @default(autoincrement())
-  fecha       DateTime
-  apertura    Float    @default(0)
-  conteoReal  Float?
-  negocioId   Int
-  negocio     Negocio  @relation(fields: [negocioId], references: [id])
+  id         Int      @id @default(autoincrement())
+  fecha      DateTime
+  apertura   Float    @default(0)
+  conteoReal Float?
+  negocioId  Int
+  negocio    Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
   @@unique([negocioId, fecha])
   @@index([negocioId, fecha])
 }
@@ -312,19 +401,21 @@ model Caja {
 // Una deuda puede estar ligada a un turno (FALTA_PAGAR) o ser suelta
 // (ej: venta fiada). Saldo = total - suma de abonos.
 model Deuda {
-  id        Int      @id @default(autoincrement())
+  id        Int          @id @default(autoincrement())
   concepto  String
   total     Float
   saldo     Float
-  estado    String   @default("ABIERTA") // ABIERTA, PAGADA
-  creadoEn  DateTime @default(now())
+  estado    String       @default("ABIERTA") // ABIERTA, PAGADA
+  creadoEn  DateTime     @default(now())
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio      @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   clienteId Int
-  cliente   Cliente  @relation(fields: [clienteId], references: [id])
-  turnoId   Int?     @unique
-  turno     Turno?   @relation(fields: [turnoId], references: [id])
+  cliente   Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  turnoId   Int?         @unique
+  turno     Turno?       @relation(fields: [turnoId], references: [id], onDelete: Cascade)
   abonos    DeudaAbono[]
+  @@index([negocioId, estado])
+  @@index([negocioId, clienteId])
 }
 
 model DeudaAbono {
@@ -333,32 +424,32 @@ model DeudaAbono {
   metodo    String   @default("EFECTIVO")
   fecha     DateTime @default(now())
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   deudaId   Int
-  deuda     Deuda    @relation(fields: [deudaId], references: [id])
+  deuda     Deuda    @relation(fields: [deudaId], references: [id], onDelete: Cascade)
 }
 
 // ─── Presupuestos / cotizaciones ───────────────────────────────
 model Presupuesto {
-  id          Int      @id @default(autoincrement())
-  numero      Int      // correlativo por negocio
-  estado      String   @default("NUEVO") // NUEVO, ENVIADO, APROBADO, VENCIDO, COBRADO
-  vigenciaDias Int     @default(7)
-  notas       String?
-  creadoEn    DateTime @default(now())
-  negocioId   Int
-  negocio     Negocio  @relation(fields: [negocioId], references: [id])
-  clienteId   Int?
-  cliente     Cliente? @relation(fields: [clienteId], references: [id])
-  items       PresupuestoItem[]
+  id           Int               @id @default(autoincrement())
+  numero       Int // correlativo por negocio
+  estado       String            @default("NUEVO") // NUEVO, ENVIADO, APROBADO, VENCIDO, COBRADO
+  vigenciaDias Int               @default(7)
+  notas        String?
+  creadoEn     DateTime          @default(now())
+  negocioId    Int
+  negocio      Negocio           @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  clienteId    Int?
+  cliente      Cliente?          @relation(fields: [clienteId], references: [id])
+  items        PresupuestoItem[]
 }
 
 model PresupuestoItem {
-  id             Int    @id @default(autoincrement())
+  id             Int         @id @default(autoincrement())
   presupuestoId  Int
-  presupuesto    Presupuesto @relation(fields: [presupuestoId], references: [id])
+  presupuesto    Presupuesto @relation(fields: [presupuestoId], references: [id], onDelete: Cascade)
   descripcion    String
-  cantidad       Int    @default(1)
+  cantidad       Int         @default(1)
   precioUnitario Float
 }
 
@@ -371,46 +462,63 @@ model Proveedor {
   notas     String?
   creadoEn  DateTime @default(now())
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   compras   Compra[]
 }
 
 model Compra {
-  id          Int      @id @default(autoincrement())
-  fecha       DateTime @default(now())
+  id          Int           @id @default(autoincrement())
+  fecha       DateTime      @default(now())
   monto       Float
   notas       String?
+  // F7: cuentas por pagar a proveedores
+  credito     Boolean       @default(false) // compra a crédito (queda saldo pendiente)
+  vencimiento DateTime? // fecha límite de pago si es a crédito
+  estado      String        @default("PAGADA") // PAGADA, PARCIAL, PENDIENTE
+  saldo       Float         @default(0) // monto que falta pagar
   negocioId   Int
-  negocio     Negocio  @relation(fields: [negocioId], references: [id])
+  negocio     Negocio       @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   proveedorId Int?
-  proveedor   Proveedor? @relation(fields: [proveedorId], references: [id])
+  proveedor   Proveedor?    @relation(fields: [proveedorId], references: [id])
   items       CompraItem[]
+  abonos      AbonoCompra[]
+}
+
+model AbonoCompra {
+  id        Int      @id @default(autoincrement())
+  monto     Float
+  metodo    String   @default("EFECTIVO")
+  fecha     DateTime @default(now())
+  negocioId Int
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  compraId  Int
+  compra    Compra   @relation(fields: [compraId], references: [id], onDelete: Cascade)
 }
 
 model CompraItem {
-  id           Int      @id @default(autoincrement())
-  compraId     Int
-  compra       Compra   @relation(fields: [compraId], references: [id])
-  productoId   Int?
-  producto     Producto? @relation(fields: [productoId], references: [id])
-  nombre       String   // snapshot del producto
-  cantidad     Int      @default(1)
+  id            Int       @id @default(autoincrement())
+  compraId      Int
+  compra        Compra    @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  productoId    Int?
+  producto      Producto? @relation(fields: [productoId], references: [id])
+  nombre        String // snapshot del producto
+  cantidad      Int       @default(1)
   costoUnitario Float
 }
 
 // ─── Kardex: historial de movimientos de stock ──────────────────
 // cantidad negativa = salida (venta) · positiva = entrada (compra/ajuste)
 model MovimientoStock {
-  id             Int      @id @default(autoincrement())
-  tipo           String   // VENTA, COMPRA, AJUSTE
-  cantidad       Int      // firmada: -salidas / +entradas
-  stockResultante Int     // stock del producto después del movimiento
-  referencia     String?  // ej: "Venta #12", "Compra #3", "Ajuste manual"
-  fecha          DateTime @default(now())
-  negocioId      Int
-  negocio        Negocio  @relation(fields: [negocioId], references: [id])
-  productoId     Int
-  producto       Producto @relation(fields: [productoId], references: [id])
+  id              Int      @id @default(autoincrement())
+  tipo            String // VENTA, COMPRA, AJUSTE
+  cantidad        Int // firmada: -salidas / +entradas
+  stockResultante Int // stock del producto después del movimiento
+  referencia      String? // ej: "Venta #12", "Compra #3", "Ajuste manual"
+  fecha           DateTime @default(now())
+  negocioId       Int
+  negocio         Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  productoId      Int
+  producto        Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
 
   @@index([negocioId, productoId, fecha])
 }
@@ -418,11 +526,11 @@ model MovimientoStock {
 // ─── Auditoría de actividad del negocio ─────────────────────────
 model Auditoria {
   id        Int      @id @default(autoincrement())
-  accion    String   // ej: 'ALTA_MIEMBRO', 'BAJA_MIEMBRO', 'CAMBIO_PERMISOS'
+  accion    String // ej: 'ALTA_MIEMBRO', 'BAJA_MIEMBRO', 'CAMBIO_PERMISOS'
   detalle   String?
   creadoEn  DateTime @default(now())
   negocioId Int
-  negocio   Negocio  @relation(fields: [negocioId], references: [id])
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
   usuarioId Int?
   usuario   Usuario? @relation(fields: [usuarioId], references: [id])
 
@@ -434,10 +542,10 @@ model Auditoria {
 // para que el dueño lo envíe con un clic (filosofía del proyecto).
 model MensajeProgramado {
   id           Int       @id @default(autoincrement())
-  tipo         String    // RECORDATORIO, PARTE_DIARIO, CUMPLEANOS, REACTIVACION, CIERRE_CAJA
-  destino      String?   // teléfono del destinatario (ej: dueño para el parte diario)
-  cuerpo       String    // texto listo para enviar
-  linkWhatsApp String?   // wa.me ya armado
+  tipo         String // RECORDATORIO, PARTE_DIARIO, CUMPLEANOS, REACTIVACION, CIERRE_CAJA
+  destino      String? // teléfono del destinatario (ej: dueño para el parte diario)
+  cuerpo       String // texto listo para enviar
+  linkWhatsApp String? // wa.me ya armado
   estado       String    @default("PENDIENTE") // PENDIENTE, ENVIADO, DESCARTADO
   agendadoPara DateTime? // cuándo debería salir (hora del parte diario / cierre)
   enviadoEn    DateTime? // cuándo el dueño lo marcó como enviado
@@ -460,14 +568,14 @@ model MovimientoPuntos {
   id               Int      @id @default(autoincrement())
   negocioId        Int
   clienteId        Int
-  tipo             String   // ACUMULACION | CANJE | AJUSTE
-  puntos           Int      // Cantidad de puntos (positivo)
-  montoEquivalente Float?   // Equivalente en pesos si aplica
+  tipo             String // ACUMULACION | CANJE | AJUSTE
+  puntos           Int // Cantidad de puntos (positivo)
+  montoEquivalente Float? // Equivalente en pesos si aplica
   descripcion      String?
   creadoEn         DateTime @default(now())
 
-  negocio          Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  cliente          Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  negocio Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
 
   @@index([negocioId])
   @@index([clienteId])
@@ -483,10 +591,10 @@ model TarjetaSello {
   activa         Boolean  @default(true)
   creadoEn       DateTime @default(now())
 
-  negocioId      Int
-  negocio        Negocio   @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  servicio       Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
-  progresos      ProgresoSello[]
+  negocioId Int
+  negocio   Negocio         @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  servicio  Servicio?       @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  progresos ProgresoSello[]
 
   @@index([negocioId])
 }
@@ -498,12 +606,12 @@ model ProgresoSello {
   creadoEn       DateTime @default(now())
   actualizadoEn  DateTime @updatedAt
 
-  negocioId      Int
-  clienteId      Int
-  tarjetaId      Int
-  negocio        Negocio      @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  cliente        Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  tarjeta        TarjetaSello @relation(fields: [tarjetaId], references: [id], onDelete: Cascade)
+  negocioId Int
+  clienteId Int
+  tarjetaId Int
+  negocio   Negocio      @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  cliente   Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  tarjeta   TarjetaSello @relation(fields: [tarjetaId], references: [id], onDelete: Cascade)
 
   @@unique([clienteId, tarjetaId])
   @@index([negocioId])
@@ -521,10 +629,10 @@ model CierreComision {
   pagadoPorId   Int?
   creadoEn      DateTime @default(now())
 
-  negocioId     Int
-  miembroId     Int
-  negocio       Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  miembro       Miembro @relation(fields: [miembroId], references: [id], onDelete: Cascade)
+  negocioId Int
+  miembroId Int
+  negocio   Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  miembro   Miembro @relation(fields: [miembroId], references: [id], onDelete: Cascade)
 
   @@index([negocioId])
   @@index([miembroId])
@@ -537,8 +645,8 @@ model CheckIn {
   registradoPor Int?
   negocioId     Int
   clienteId     Int
-  negocio       Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  cliente       Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  negocio       Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  cliente       Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
 
   @@index([negocioId])
   @@index([clienteId])
@@ -547,7 +655,7 @@ model CheckIn {
 // ─── Consentimiento de cookies (C2) ─────────────────────────────
 model Consentimiento {
   id        Int      @id @default(autoincrement())
-  opciones  String   // JSON { necesarias, analytics }
+  opciones  String // JSON { necesarias, analytics }
   version   String
   ip        String?
   userAgent String?
@@ -560,3 +668,232 @@ model Consentimiento {
   @@index([creadoEn])
 }
 
+// ─── Soporte: feedback de usuarios (panel admin N2) ─────────────
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  negocioId Int
+  usuarioId Int
+  tipo      String // PROBLEMA | IDEA | AYUDA
+  mensaje   String
+  ruta      String? // pantalla desde la que se envió
+  creadoEn  DateTime @default(now())
+  // F15: ticket de soporte con seguimiento
+  estado    String   @default("NUEVO") // NUEVO, EN_CURSO, RESUELTO
+  respuesta String? // respuesta del creador
+
+  negocio Negocio @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([negocioId, creadoEn])
+  @@index([estado, creadoEn])
+}
+
+// ─── Encuesta post-servicio (F13) ─────────────────────────────
+model Encuesta {
+  id         Int      @id @default(autoincrement())
+  valoracion Int // 1..5
+  comentario String?
+  creadoEn   DateTime @default(now())
+  negocioId  Int
+  clienteId  Int
+  turnoId    Int?
+  negocio    Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  cliente    Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  turno      Turno?   @relation(fields: [turnoId], references: [id], onDelete: SetNull)
+
+  @@index([negocioId, clienteId])
+}
+
+// ─── Pases de sesiones (paquete de N servicios) ─────────────────
+model Pase {
+  id            Int      @id @default(autoincrement())
+  nombre        String
+  precioTotal   Float
+  cantidadTotal Int
+  cantidadUsada Int      @default(0)
+  vigenciaDias  Int? // null = sin vencimiento
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now())
+
+  negocioId  Int
+  clienteId  Int
+  servicioId Int?
+  negocio    Negocio   @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  cliente    Cliente   @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  servicio   Servicio? @relation(fields: [servicioId], references: [id], onDelete: SetNull)
+  usos       PaseUso[]
+
+  @@index([negocioId])
+  @@index([clienteId])
+}
+
+model PaseUso {
+  id      Int      @id @default(autoincrement())
+  fecha   DateTime @default(now())
+  paseId  Int
+  turnoId Int
+  pase    Pase     @relation(fields: [paseId], references: [id], onDelete: Cascade)
+  turno   Turno    @relation(fields: [turnoId], references: [id], onDelete: Cascade)
+
+  @@unique([paseId, turnoId])
+  @@index([turnoId])
+}
+
+// ─── Cuestionarios pre-turno (intake forms) ────────────────────
+model Formulario {
+  id        Int        @id @default(autoincrement())
+  nombre    String
+  activo    Boolean    @default(true)
+  negocioId Int
+  negocio   Negocio    @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  preguntas Pregunta[]
+
+  @@index([negocioId])
+}
+
+model Pregunta {
+  id           Int                @id @default(autoincrement())
+  tipo         String             @default("TEXTO") // TEXTO, SELECT, SI_NO
+  texto        String
+  opciones     String? // JSON array (SELECT)
+  obligatoria  Boolean            @default(true)
+  formularioId Int
+  formulario   Formulario         @relation(fields: [formularioId], references: [id], onDelete: Cascade)
+  respuestas   ReservaRespuesta[]
+
+  @@index([formularioId])
+}
+
+model ReservaRespuesta {
+  id         Int      @id @default(autoincrement())
+  valor      String
+  creadoEn   DateTime @default(now())
+  turnoId    Int
+  preguntaId Int
+  turno      Turno    @relation(fields: [turnoId], references: [id], onDelete: Cascade)
+  pregunta   Pregunta @relation(fields: [preguntaId], references: [id], onDelete: Cascade)
+
+  @@index([turnoId])
+}
+
+// ─── Segmentos guardados de clientes (vistas filtradas persistentes) ──
+model SegmentoCliente {
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  busqueda  String   @default("") // texto del buscador que define el segmento
+  creadoEn  DateTime @default(now())
+  negocioId Int
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+
+  @@index([negocioId])
+}
+
+// ─── Contadores de rate limit ───
+// Vive en Postgres y no en memoria a propósito: la app corre en Vercel
+// serverless, así que un contador en memoria quedaría en una sola instancia y un
+// ataque repartido lo esquivaría entero. La clave es única y se renueva por
+// ventana; las filas vencidas se purgan en /api/cron/mantenimiento.
+model RateLimit {
+  clave         String   @id // "<accion>:<huella del sujeto>:<nro de ventana>"
+  cuenta        Int      @default(0)
+  venceEn       DateTime
+  actualizadoEn DateTime @updatedAt
+
+  @@index([venceEn])
+}
+
+// ─── Ledger de pagos de plan (suscripciones) ────────────────────
+// Cada intento o cobro de plan deja una fila inmutable: sirve para
+// idempotencia del webhook (mpPaymentId único) y para que el panel admin
+// calcule MRR/churn reales desde acá (G3) en vez de inferirlos de Usuario.
+model PagoPlan {
+  id                Int       @id @default(autoincrement())
+  monto             Float
+  moneda            String    @default("ARS")
+  plan              String // STARTER, PYME, EMPRESA (snapshot del plan al pagar)
+  periodo           String    @default("MENSUAL") // MENSUAL, ANUAL, UNICO
+  estado            String    @default("PENDIENTE") // PENDIENTE, APROBADO, RECHAZADO, REEMBOLSADO
+  metodo            String? // MERCADO_PAGO, TRANSFERENCIA, ...
+  mpPaymentId       String?   @unique // idempotencia: un pago de MP una sola vez
+  externalReference String? // plan:<usuarioId>:<plan> — bind del webhook
+  periodoDesde      DateTime? // inicio del período que cubre (si es APROBADO)
+  periodoHasta      DateTime? // fin del período que cubre
+  creadoEn          DateTime  @default(now())
+  actualizadoEn     DateTime  @updatedAt
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, creadoEn])
+  @@index([estado, creadoEn])
+  @@index([externalReference])
+}
+
+// ─── Gimnasio: membresías y clases (Fase 2) ──────────────────────────────
+
+model Membresia {
+  id         Int       @id @default(autoincrement())
+  negocioId  Int
+  negocio    Negocio   @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  clienteId  Int
+  cliente    Cliente   @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  servicioId Int?
+  servicio   Servicio? @relation(fields: [servicioId], references: [id])
+  periodo    String // 'YYYY-MM'
+  inicio     DateTime
+  vence      DateTime
+  estado     String    @default("ACTIVA") // ACTIVA | VENCIDA | CANCELADA
+  pagoId     Int? // pago que la cubrió (sin relación para no tocar Pago)
+  creadoEn   DateTime  @default(now())
+
+  @@unique([clienteId, periodo])
+  @@index([negocioId, vence])
+  @@index([negocioId, periodo])
+}
+
+model Clase {
+  id            Int                @id @default(autoincrement())
+  negocioId     Int
+  negocio       Negocio            @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  nombre        String
+  diaSemana     Int // 0=domingo … 6=sábado
+  hora          String // 'HH:MM'
+  duracion      Int                @default(60)
+  cupo          Int                @default(10)
+  profesionalId Int?
+  activo        Boolean            @default(true)
+  creadoEn      DateTime           @default(now())
+  inscripciones InscripcionClase[]
+
+  @@index([negocioId, diaSemana])
+}
+
+model InscripcionClase {
+  id        Int      @id @default(autoincrement())
+  claseId   Int
+  clase     Clase    @relation(fields: [claseId], references: [id], onDelete: Cascade)
+  clienteId Int
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  fecha     DateTime // día concreto de la clase (00:00 local)
+  estado    String   @default("RESERVADA") // RESERVADA | ASISTIO | CANCELADA
+  creadoEn  DateTime @default(now())
+
+  @@unique([claseId, clienteId, fecha])
+  @@index([claseId, fecha])
+}
+
+// ─── Notificaciones in-app (Fase 5) ──────────────────────────────────────
+
+model Notificacion {
+  id        Int      @id @default(autoincrement())
+  negocioId Int
+  negocio   Negocio  @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  usuarioId Int? // destinatario; null = todos los del negocio
+  tipo      String // TURNO_NUEVO | REAGENDA | CUOTA | STOCK | SISTEMA
+  titulo    String
+  cuerpo    String?
+  leida     Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([negocioId, leida, createdAt])
+}

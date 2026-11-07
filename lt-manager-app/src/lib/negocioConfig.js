@@ -14,8 +14,11 @@ const DEFAULTS = {
     cierreCaja: { activo: false, hora: '21:00' },
     cumpleanios: { activo: false },
     reactivacion: { activo: false, dias: 30 },
+    ofertaCancelacion: { activo: false, horizonteDias: 7 },
   },
   notificaciones: { telefono: '', horaParteDiario: '19:00', horaCierre: '21:00' },
+  fiados: { topeDefault: null, recargoMoraPorciento: 0, diasGracia: 0 },
+  cancelaciones: { sePierdeSenia: false, horasLimite: 6 },
   ultimosJobs: {},
 };
 
@@ -47,6 +50,8 @@ export function parseConfig(configStr) {
 
   const notificaciones = { ...DEFAULTS.notificaciones, ...(original.notificaciones || {}) };
   const ultimosJobs = original.ultimosJobs && typeof original.ultimosJobs === 'object' ? original.ultimosJobs : {};
+  const fiados = { ...DEFAULTS.fiados, ...(original.fiados || {}) };
+  const cancelaciones = { ...DEFAULTS.cancelaciones, ...(original.cancelaciones || {}) };
 
   return {
     ...original,
@@ -69,6 +74,8 @@ export function parseConfig(configStr) {
         : DEFAULTS.recurrentesAplicado,
     automatizaciones,
     notificaciones,
+    fiados,
+    cancelaciones,
     ultimosJobs,
   };
 }

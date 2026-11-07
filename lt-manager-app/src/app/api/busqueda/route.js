@@ -1,12 +1,11 @@
+import { exigirNegocio } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 export async function GET(req) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-  }
+  const ctxGuard = await exigirNegocio();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
 
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get('q') || '').trim();

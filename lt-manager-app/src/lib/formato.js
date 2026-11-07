@@ -10,6 +10,8 @@ export const METODO_NOMBRE = {
   TRANSFERENCIA: 'Transferencia',
   TARJETA: 'Tarjeta',
   MERCADO_PAGO: 'MercadoPago',
+  MIXTO: 'Mixto',
+  PASE: 'Pase',
 };
 
 // Símbolo corto para cada método de pago

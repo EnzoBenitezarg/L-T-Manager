@@ -4,6 +4,9 @@ import { hashPassword, crearSesion } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
 import { TIPOS } from '@/lib/permisos';
 import { VERSION_TERMINOS } from '@/lib/legalTextos';
+import { ipDe, claveDe, excedido, respuestaLimite } from '@/lib/rateLimit';
+import { datosAltaTrial } from '@/lib/planes';
+import { validarPassword } from '@/lib/password';
 
 // POST /api/auth/registro
 // tipo NEGOCIO (default): crea cuenta + negocio (flujo histórico)
@@ -16,8 +19,15 @@ export async function POST(request) {
     if (!nombre?.trim() || !email?.trim() || !password) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
+
+    // Alta de cuentas: sin tope, un bot crea miles de usuarios falsos y cada
+    // uno es una fila y un bcrypt.
+    const bloqueado = await excedido([{ clave: claveDe('registro:ip', ipDe(request)), limite: 5 }]);
+    if (bloqueado) return respuestaLimite(bloqueado, 'Demasiados registros desde este equipo.');
+
+    const problemaPassword = validarPassword(password, { email });
+    if (problemaPassword) {
+      return NextResponse.json({ error: problemaPassword }, { status: 400 });
     }
     if (aceptoTerminos !== true) {
       return NextResponse.json(
@@ -45,6 +55,8 @@ export async function POST(request) {
     };
 
     if (tipoCuenta === TIPOS.NEGOCIO) {
+      // Cuenta de negocio: arranca la prueba gratis de 14 días sin tarjeta (N6).
+      Object.assign(data, datosAltaTrial());
       data.negocios = {
         create: {
           nombre: (negocioNombre || 'Mi negocio').trim(),
@@ -57,7 +69,7 @@ export async function POST(request) {
     const usuario = await prisma.usuario.create({ data });
 
     await crearSesion(usuario.id);
-    return NextResponse.json({ ok: true, tipo: tipoCuenta });
+    return NextResponse.json({ ok: true, tipo: tipoCuenta, planConfirmado: usuario.planConfirmado });
   } catch (error) {
     console.error('registro error', error);
     return NextResponse.json({ error: 'Error al crear la cuenta' }, { status: 500 });

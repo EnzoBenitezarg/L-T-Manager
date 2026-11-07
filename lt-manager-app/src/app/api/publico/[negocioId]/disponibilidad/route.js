@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { obtenerSlotsLibres } from '@/lib/agenda';
-
-async function negocioPublico(id) {
-  return prisma.negocio.findFirst({ where: { id: Number(id), publico: true } });
-}
+import { negocioPublico } from '@/lib/reservasPublicas';
 
 // GET /api/publico/[negocioId]/disponibilidad?servicioId=&fecha=YYYY-MM-DD
 export async function GET(request, { params }) {

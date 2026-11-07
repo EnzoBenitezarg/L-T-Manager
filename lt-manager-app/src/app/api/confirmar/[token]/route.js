@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { parseConfig } from '@/lib/negocioConfig';
+import { generarOfertaCancelacion } from '@/lib/jobs';
+import { obtenerSlotsLibres } from '@/lib/agenda';
+import { validarTurno } from '@/lib/turnos';
 
 // GET /api/confirmar/[token] — información pública de un turno para confirmar/cancelar
 export async function GET(request, { params }) {
@@ -30,6 +34,7 @@ export async function GET(request, { params }) {
         confirmado: turno.confirmado,
         senia: turno.senia,
         origen: turno.origen,
+        checkinAt: turno.checkinAt,
       },
     });
   } catch (error) {
@@ -48,7 +53,7 @@ export async function POST(request, { params }) {
 
     const turno = await prisma.turno.findFirst({
       where: { tokenConfirmacion: String(token) },
-      include: { cliente: true },
+      include: { cliente: true, servicio: true, negocio: true },
     });
     if (!turno) {
       return NextResponse.json({ error: 'Link de turno no válido o expirado' }, { status: 404 });
@@ -67,10 +72,17 @@ export async function POST(request, { params }) {
           { status: 403 }
         );
       }
-      await prisma.turno.update({
+      const actualizado = await prisma.turno.update({
         where: { id: turno.id },
         data: { estado: 'CANCELADO', confirmado: false, confirmadoEn: null },
       });
+      // El cliente libera su hueco: ofrecerlo a la lista de espera del negocio.
+      const config = parseConfig(turno.negocio.config);
+      try {
+        await generarOfertaCancelacion(turno.negocio, actualizado, config);
+      } catch (error) {
+        console.error('Error al ofertar el hueco cancelado desde el link:', error);
+      }
       return NextResponse.json({ ok: true, accion });
     }
 
@@ -80,6 +92,109 @@ export async function POST(request, { params }) {
         data: { confirmado: true, confirmadoEn: new Date() },
       });
       return NextResponse.json({ ok: true, accion });
+    }
+
+    if (accion === 'checkin') {
+      // El cliente aporta su código QR de llegada al negocio (sin teléfono).
+      if (turno.checkinAt) {
+        return NextResponse.json({ ok: true, accion, yaRegistrado: true });
+      }
+      await prisma.turno.update({
+        where: { id: turno.id },
+        data: { checkinAt: new Date(), confirmado: true, confirmadoEn: new Date() },
+      });
+      return NextResponse.json({ ok: true, accion });
+    }
+
+    if (accion === 'reagendar') {
+      const etapa = body.etapa;
+
+      // etapa 'slots' — devuelve las horas libres del servicio para un día.
+      // Se consulta contra este mismo negocio (por token), sin depender de que
+      // el negocio tenga reservas online habilitadas.
+      if (etapa === 'slots') {
+        const { fecha } = body;
+        if (!fecha) {
+          return NextResponse.json({ error: 'Faltó la fecha' }, { status: 400 });
+        }
+        const slots = await obtenerSlotsLibres({
+          negocioId: turno.negocioId,
+          servicioId: turno.servicioId,
+          fecha: String(fecha),
+        });
+        return NextResponse.json({ ok: true, slots });
+      }
+
+      // etapa 'confirmar' — revalida en el server y mueve la fecha del turno.
+      if (etapa === 'confirmar') {
+        const { nuevaFecha } = body;
+        if (!nuevaFecha) {
+          return NextResponse.json({ error: 'Faltó la nueva fecha' }, { status: 400 });
+        }
+        const inicio = new Date(nuevaFecha);
+        if (Number.isNaN(inicio.getTime())) {
+          return NextResponse.json({ error: 'La fecha elegida no es válida' }, { status: 400 });
+        }
+        if (inicio.getTime() < new Date().getTime() - 60000) {
+          return NextResponse.json({ error: 'Elegí una fecha y hora futuras' }, { status: 400 });
+        }
+        // Lock por hueco + revalidación dentro de la transacción: dos personas
+        // reagendando al mismo horario no pueden pisarse.
+        const duracion = Number(turno.duracionOverride) || Number(turno.servicio?.duracion) || 30;
+        const inicioDelDia = new Date(inicio);
+        inicioDelDia.setHours(0, 0, 0, 0);
+        const finDelDia = new Date(inicio);
+        finDelDia.setHours(23, 59, 59, 999);
+
+        try {
+          await prisma.$transaction(async (tx) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${turno.negocioId}::int, ${Math.floor(inicio.getTime() / 1000)}::int)`;
+
+            const otros = await tx.turno.findMany({
+              where: {
+                negocioId: turno.negocioId,
+                id: { not: turno.id },
+                fecha: { gte: inicioDelDia, lte: finDelDia },
+                estado: { not: 'CANCELADO' },
+              },
+              select: {
+                fecha: true,
+                duracionOverride: true,
+                servicio: { select: { duracion: true } },
+              },
+            });
+
+            const ini = inicio.getTime();
+            const fin = ini + duracion * 60000;
+            for (const t of otros) {
+              const tIni = new Date(t.fecha).getTime();
+              const tFin =
+                tIni +
+                (Number(t.duracionOverride) || Number(t.servicio?.duracion) || 0) * 60000;
+              if (ini < tFin && fin > tIni) throw new Error('SLOT_OCUPADO');
+            }
+
+            await tx.turno.update({
+              where: { id: turno.id },
+              data: {
+                fecha: inicio,
+                confirmado: false,
+                confirmadoEn: null,
+                recordatorioEnviadoEn: null,
+              },
+            });
+          });
+        } catch (error) {
+          if (error.message === 'SLOT_OCUPADO') {
+            return NextResponse.json({ error: 'Ese horario ya está ocupado. Elegí otro.' }, { status: 409 });
+          }
+          throw error;
+        }
+
+        return NextResponse.json({ ok: true, accion: 'reagendar', nuevaFecha: inicio.toISOString() });
+      }
+
+      return NextResponse.json({ error: 'Etapa no válida' }, { status: 400 });
     }
 
     return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });

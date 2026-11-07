@@ -4,6 +4,7 @@ import { TIPOS } from '@/lib/permisos';
 import { puedeEntrarAlPanel } from '@/lib/planes';
 import Sidebar from '@/components/layout/Sidebar';
 import CommandPalette from '@/components/ui/CommandPalette';
+import AgenteProvider from '@/components/agente/AgenteProvider';
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -23,10 +24,14 @@ export default async function NegocioLayout({ children }) {
   const miembro = await getMiembroActivo(negocio.id);
 
   return (
-    <div className={styles.body}>
-      <Sidebar negocio={negocio} usuario={usuario} miembro={miembro} />
-      <main className={styles.main}>{children}</main>
-      <CommandPalette />
-    </div>
+    <>
+      <div className={styles.body}>
+        <Sidebar negocio={negocio} usuario={usuario} miembro={miembro} />
+        <main className={styles.main}>{children}</main>
+        <CommandPalette />
+      </div>
+      {/* Fuera del árbol del panel: sus cambios de estado no re-renderizan las pantallas. */}
+      <AgenteProvider />
+    </>
   );
 }

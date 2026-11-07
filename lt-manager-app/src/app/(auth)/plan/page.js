@@ -8,8 +8,8 @@ import styles from './plan.module.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Elegí tu plan | L&T Agendas',
-  description: 'Elegí el plan de L&T Manager para empezar a gestionar tu negocio.',
+  title: 'Elegí tu plan | B&T Manager',
+  description: 'Elegí el plan de B&T Manager para empezar a gestionar tu negocio.',
 };
 
 export default async function PlanPage({ searchParams }) {
@@ -28,7 +28,7 @@ export default async function PlanPage({ searchParams }) {
         <div className={styles.logoMark}>L</div>
         <h1 className={styles.title}>Elegí tu plan</h1>
         <p className={styles.subtitle}>
-          Último paso para entrar a <strong>L&T Manager</strong>. Elegís un plan, lo pagás y el
+          Último paso para entrar a <strong>B&T Manager</strong>. Elegís un plan, lo pagás y el
           panel se habilita. Podés cambiarlo o darlo de baja cuando quieras.
         </p>
       </div>

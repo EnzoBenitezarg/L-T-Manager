@@ -1,6 +1,6 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 import { normalizarTelefono } from '@/lib/telefonos';
 
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
@@ -79,8 +79,9 @@ function parsearLinea(linea) {
 
 // POST /api/clientes/importar — importar varios clientes desde texto
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('clientes');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const body = await request.json();
     const texto = body?.texto || '';

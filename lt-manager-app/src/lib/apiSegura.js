@@ -1,13 +1,33 @@
 import { NextResponse } from 'next/server';
 import { getUsuario, getNegocioActivo, getMiembroActivo } from './auth';
 import { esAdminDeNegocio, puedeModulo } from './permisos';
+import { puedeEntrarAlPanel } from './planes';
+import prisma from './prisma';
 
-// Valida que haya sesión y negocio activo.
-// Devuelve { usuario, negocio } o una NextResponse 401.
+// El plan lo paga la cuenta dueña del negocio (negocio.usuarioId): si el que
+// consulta es el dueño ya lo tenemos cargado; si es un miembro, hay que mirar
+// al dueño. Devuelve true si el plan de esa cuenta está vigente.
+async function planVigenteDelNegocio(usuario, negocio) {
+  if (usuario.id === negocio.usuarioId) return puedeEntrarAlPanel(usuario);
+  const duenio = await prisma.usuario.findUnique({
+    where: { id: negocio.usuarioId },
+    select: { planConfirmado: true, planVence: true, planTrial: true, planCanceladoEn: true },
+  });
+  return puedeEntrarAlPanel(duenio);
+}
+
+// Valida que haya sesión, negocio activo y plan vigente.
+// Devuelve { usuario, negocio } o una NextResponse 401/403.
 export async function exigirNegocio() {
   const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
   if (!usuario || !negocio) {
     return NextResponse.json({ error: 'No hay una sesión o negocio activo' }, { status: 401 });
+  }
+  if (!(await planVigenteDelNegocio(usuario, negocio))) {
+    return NextResponse.json(
+      { error: 'El plan del negocio está vencido o pausado', codigo: 'PLAN_VENCIDO' },
+      { status: 403 }
+    );
   }
   return { usuario, negocio };
 }

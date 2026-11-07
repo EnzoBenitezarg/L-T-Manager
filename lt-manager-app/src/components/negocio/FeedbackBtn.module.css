@@ -1,0 +1,279 @@
+/* ─── Feedback · hablar con el creador ──────────────────────────────────
+   Botón de entrada (footer del sidebar / hoja "Más") + formulario modal.
+   Solo tokens de globals.css. Mobile-first, foco visible y reduced-motion. */
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  cursor: pointer;
+  border: none;
+  background: none;
+  text-align: left;
+  font-family: inherit;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+
+.control:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Variante para el footer del sidebar (desktop, sidebar expandida) */
+.link {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  margin: var(--sp-1) 0;
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.link svg {
+  flex-shrink: 0;
+  color: var(--c-accent-ink);
+}
+
+.link:hover {
+  color: var(--c-text);
+  background: var(--c-surface-2);
+}
+
+/* Variante para la hoja "Más" (mobile) */
+.compact {
+  width: 100%;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: var(--t-base);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.compact svg {
+  flex-shrink: 0;
+  color: var(--c-accent-ink);
+}
+
+.compact:hover {
+  border-color: var(--c-border-strong);
+  background: var(--c-surface-2);
+}
+
+/* ─── Formulario ─── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--t-base);
+  line-height: 1.55;
+  color: var(--c-text-2);
+}
+
+.categorias {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  margin-bottom: var(--sp-1);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--c-text-2);
+}
+
+.categoria {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.categoria:hover {
+  border-color: var(--c-border-strong);
+}
+
+.categoria:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.categoriaActiva {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.categoriaIcono {
+  color: var(--c-text-2);
+  transition: color var(--t-fast);
+}
+
+.categoriaActiva .categoriaIcono {
+  color: var(--c-accent-ink);
+}
+
+.categoriaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.categoriaLabel {
+  font-size: var(--t-base);
+  font-weight: 650;
+  color: var(--c-text);
+}
+
+.categoriaDesc {
+  font-size: var(--t-sm);
+  color: var(--c-text-3);
+}
+
+.categoriaCheck {
+  position: relative;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--c-border-strong);
+  border-radius: var(--r-full);
+  background: var(--c-surface);
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.categoriaActiva .categoriaCheck {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+
+.categoriaActiva .categoriaCheck::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--c-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.mensajeBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.label {
+  font-size: var(--t-sm);
+  font-weight: 650;
+  color: var(--c-text-2);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 104px;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--t-base);
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.textarea::placeholder {
+  color: var(--c-text-3);
+}
+
+.textarea:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.textareaError {
+  border-color: var(--c-red);
+}
+
+.textareaError:focus-visible {
+  box-shadow: var(--focus-ring-error);
+}
+
+.metaRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.error {
+  min-height: 1em;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-red-ink);
+}
+
+.contador {
+  flex-shrink: 0;
+  font-size: var(--t-xxs);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-3);
+}
+
+.enviar {
+  width: 100%;
+  margin-top: var(--sp-1);
+}
+
+.waLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  align-self: flex-start;
+  margin-top: var(--sp-1);
+  font-size: var(--t-base);
+  font-weight: 600;
+  color: var(--c-wa);
+  text-decoration: none;
+  transition: color var(--t-fast);
+}
+
+.waLink:hover {
+  color: var(--c-wa-hover);
+}
+
+.waLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control,
+  .categoria,
+  .categoriaCheck,
+  .textarea,
+  .waLink {
+    transition: none;
+  }
+}

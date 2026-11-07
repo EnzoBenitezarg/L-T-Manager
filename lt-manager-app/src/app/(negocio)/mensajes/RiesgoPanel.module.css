@@ -1,0 +1,107 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.intro {
+  font-size: var(--t-base);
+  color: var(--c-text-2);
+  margin: 0;
+}
+
+.empty {
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r-md);
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--c-text-3);
+  font-size: var(--t-base);
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: var(--t-base);
+  color: var(--c-text-2);
+}
+
+.selectAll {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+.selectAll input,
+.filaLabel input {
+  accent-color: var(--c-accent);
+  width: 16px;
+  height: 16px;
+}
+
+.count {
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 0.7rem 0.9rem;
+}
+
+.filaLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  min-width: 0;
+}
+.filaLabel input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.filaNombre {
+  font-weight: 600;
+  font-size: var(--t-base);
+  white-space: nowrap;
+}
+
+.filaMeta {
+  font-size: var(--t-sm);
+  color: var(--c-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yaAvisado {
+  flex-shrink: 0;
+  font-size: var(--t-xxs);
+  font-weight: 600;
+  color: var(--c-red-ink);
+  background: var(--c-red-dim);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+}

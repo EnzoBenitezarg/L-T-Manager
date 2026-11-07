@@ -1,16 +1,40 @@
 import prisma from './prisma';
 import { toDateString, aMinutos, minutosDelDia } from './fecha';
+import { MINUTOS_SENA_PROMESA, whereSeniasExpiradas } from './turnosExpiracion.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// Estados válidos de un turno: fuente única para la API (validación) y la IA.
+export const ESTADOS_TURNO = ['PENDIENTE', 'CONFIRMADO', 'COMPLETADO', 'FALTA_PAGAR', 'NO_SHOW', 'CANCELADO'];
 
 function finDelTurno(inicio, duracion) {
   return new Date(new Date(inicio).getTime() + (Number(duracion) || 0) * 60000);
 }
 
+// ¿El profesional tiene un receso (días libres, F24) que cubre la fecha del turno?
+// El rango es inclusivo por día: fechaInicio 00:00 <= día <= fechaFin 23:59.
+export async function tieneRecesoActivo({ negocioId, profesionalId, fecha }) {
+  if (!profesionalId) return false;
+  const diaIni = new Date(fecha);
+  diaIni.setHours(0, 0, 0, 0);
+  const diaFin = new Date(fecha);
+  diaFin.setHours(23, 59, 59, 999);
+  const receso = await prisma.receso.findFirst({
+    where: {
+      negocioId,
+      profesionalId: Number(profesionalId),
+      fechaInicio: { lte: diaFin },
+      fechaFin: { gte: diaIni },
+    },
+  });
+  return !!receso;
+}
+
 // Valida un turno propuesto contra:
 //  1) horario de atención del negocio (si configuró alguno),
 //  2) bloqueos del día / recurrentes,
-//  3) turnos existentes del mismo día (sin superponerse).
+//  3) días libres del profesional (receso F24),
+//  4) turnos existentes del mismo día (sin superponerse).
 // El choque es POR PROFESIONAL: dos profesionales distintos pueden estar
 // a la misma hora. Un turno "sin asignar" (profesionalId = null) choca con todos.
 // Devuelve un array de errores en español claro (vacío = ok).
@@ -60,7 +84,12 @@ export async function validarTurno({ negocioId, inicio, duracion, profesionalId,
     }
   }
 
-  // 3) Choque con otros turnos del mismo día (mismo profesional o sin asignar)
+  // 3) Días libres del profesional (F24): no agenda si está de licencia ese día
+  if (profesionalId && (await tieneRecesoActivo({ negocioId, profesionalId, fecha: ini }))) {
+    errores.push('El profesional está de licencia ese día.');
+  }
+
+  // 4) Choque con otros turnos del mismo día (mismo profesional o sin asignar)
   const t0 = new Date(ini);
   t0.setHours(0, 0, 0, 0);
   const t1 = new Date(ini);
@@ -86,4 +115,19 @@ export async function validarTurno({ negocioId, inicio, duracion, profesionalId,
   }
 
   return errores;
+}
+// ── Expiración de señas promesa (Task 3c) ────────────────────────────────
+// La lógica pura (constante y condición) vive en turnosExpiracion.js para
+// poder testearla sin Prisma; acá queda solo la ejecución contra la DB.
+export { MINUTOS_SENA_PROMESA, corteSeniasPendientes, whereSeniasExpiradas } from './turnosExpiracion.js';
+
+// Cancela en bloque las señas promesa vencidas: reserva WEB, PENDIENTE, con
+// seña > 0, nunca confirmada por el negocio y creada antes del corte.
+// Devuelve cuántas canceló.
+export async function expirarSeniasPendientes({ ahora = new Date(), minutos = MINUTOS_SENA_PROMESA } = {}) {
+  const res = await prisma.turno.updateMany({
+    where: whereSeniasExpiradas({ ahora, minutos }),
+    data: { estado: 'CANCELADO', canceladoMotivo: 'SENA_NO_PAGADA' },
+  });
+  return res.count;
 }

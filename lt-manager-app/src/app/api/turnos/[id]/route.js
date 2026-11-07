@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
-import { validarTurno } from '@/lib/turnos';
+import { exigirModulo } from '@/lib/apiSegura';
+import { validarTurno, ESTADOS_TURNO } from '@/lib/turnos';
+import { parseConfig } from '@/lib/negocioConfig';
+import { generarOfertaCancelacion } from '@/lib/jobs';
 
 // PATCH /api/turnos/[id] — cambiar estado y/o reprogramar día, hora, cliente, servicio, profesional
 export async function PATCH(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const base = await exigirModulo('turnos');
+  if (base instanceof Response) return base;
+  const negocio = base.negocio;
   try {
     const { id } = await params;
     const body = await request.json();
-    const { estado, fecha, clienteId, servicioId, duracionOverride, profesionalId, moverSerie, confirmado, senia, seniaMetodo, recordatorioEnviado } = body;
+    const { estado, fecha, clienteId, servicioId, duracionOverride, profesionalId, moverSerie, confirmado, senia, seniaMetodo, recordatorioEnviado, checkinAt } = body;
 
     const turno = await prisma.turno.findFirst({
       where: { id: Number(id), negocioId: negocio.id },
@@ -19,7 +22,13 @@ export async function PATCH(request, { params }) {
     if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
 
     const data = {};
-    if (estado) data.estado = estado;
+    if (estado) {
+      // Whitelist: un estado inventado rompe los filtros, reportes y displays.
+      if (!ESTADOS_TURNO.includes(estado)) {
+        return NextResponse.json({ error: 'Estado de turno inválido' }, { status: 400 });
+      }
+      data.estado = estado;
+    }
     if (confirmado !== undefined) {
       data.confirmado = !!confirmado;
       data.confirmadoEn = confirmado ? new Date() : null;
@@ -33,6 +42,9 @@ export async function PATCH(request, { params }) {
       data.seniaMetodo = seniaMetodo || null;
     }
     if (recordatorioEnviado) data.recordatorioEnviadoEn = new Date();
+    if (checkinAt !== undefined) {
+      data.checkinAt = checkinAt === true ? new Date() : checkinAt ? new Date(checkinAt) : null;
+    }
 
     // Nuevo profesional (si se indica)
     let nProfesionalId = profesionalId !== undefined ? Number(profesionalId) : turno.profesionalId;
@@ -152,6 +164,20 @@ export async function PATCH(request, { params }) {
       data,
       include: { cliente: true, servicio: true, profesional: true },
     });
+
+    // Cuando se cancela un turno, ofrecer el hueco al primero de la lista de espera.
+    if (data.estado === 'CANCELADO') {
+      const config = parseConfig(negocio.config);
+      try {
+        const oferta = await generarOfertaCancelacion(negocio, actualizado, config);
+        if (oferta.generado) {
+          console.log(`Waitlist: turno ${turno.id} cancelado, oferta generada para ${oferta.cliente}`);
+        }
+      } catch (error) {
+        console.error('Error al ofertar el hueco cancelado:', error);
+      }
+    }
+
     return NextResponse.json(actualizado);
   } catch (error) {
     return NextResponse.json({ error: 'Error al actualizar turno' }, { status: 500 });
@@ -160,8 +186,9 @@ export async function PATCH(request, { params }) {
 
 // DELETE /api/turnos/[id] — cancelar/eliminar turno
 export async function DELETE(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const base = await exigirModulo('turnos');
+  if (base instanceof Response) return base;
+  const negocio = base.negocio;
   try {
     const { id } = await params;
     await prisma.turno.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });

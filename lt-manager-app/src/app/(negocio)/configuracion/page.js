@@ -13,6 +13,8 @@ import { parseConfig } from '@/lib/negocioConfig';
 import EquipoPanel from '@/components/negocio/EquipoPanel';
 import QRReserva from '@/components/negocio/QRReserva';
 import { getTema, alternarTema } from '@/lib/tema';
+import FormularioPanel from '@/components/negocio/FormularioPanel';
+import FeedbackBtn from '@/components/negocio/FeedbackBtn';
 
 const DIAS_EDIT = [
   { label: 'Lunes', dia: 1 },
@@ -64,15 +66,26 @@ export default function ConfiguracionPage() {
   const [selloForm, setSelloForm] = useState({ nombre: '', servicioId: '', cantidadSellos: 8, recompensa: '' });
   const [selloSaving, setSelloSaving] = useState(false);
   const [selloMsg, setSelloMsg] = useState('');
+  const [fiadosTope, setFiadosTope] = useState('');
+  const [fiadosRecargo, setFiadosRecargo] = useState(0);
+  const [fiadosDiasGracia, setFiadosDiasGracia] = useState(0);
+  const [cancelSena, setCancelSena] = useState(false);
+  const [cancelHoras, setCancelHoras] = useState(6);
+  const [respaldando, setRespaldando] = useState(false);
+  const [respaldoMsg, setRespaldoMsg] = useState('');
 
   const TABS = [
     { key: 'negocio', label: 'Negocio', icon: 'store' },
     { key: 'horarios', label: 'Horarios', icon: 'clock' },
     { key: 'equipo', label: 'Equipo', icon: 'users' },
     { key: 'fidelizacion', label: 'Fidelización', icon: 'crown' },
+    { key: 'fiados', label: 'Fiados', icon: 'wallet' },
+    { key: 'cancelaciones', label: 'Cancelaciones', icon: 'alert' },
+    { key: 'formulario', label: 'Formulario', icon: 'fileText' },
     { key: 'secciones', label: 'Secciones', icon: 'settings' },
     { key: 'auditoria', label: 'Auditoría', icon: 'receipt' },
     { key: 'datos', label: 'Datos', icon: 'save' },
+    { key: 'ayuda', label: 'Ayuda', icon: 'info' },
     { key: 'apariencia', label: 'Apariencia', icon: 'moon' },
   ];
 
@@ -96,6 +109,15 @@ export default function ConfiguracionPage() {
       setValorPunto(configNegocio.valorPunto);
       setTierPlata(configNegocio.tierPlata);
       setTierOro(configNegocio.tierOro);
+      setFiadosTope(
+        configNegocio.fiados?.topeDefault !== null && configNegocio.fiados?.topeDefault !== undefined
+          ? configNegocio.fiados.topeDefault
+          : ''
+      );
+      setFiadosRecargo(configNegocio.fiados?.recargoMoraPorciento ?? 0);
+      setFiadosDiasGracia(configNegocio.fiados?.diasGracia ?? 0);
+      setCancelSena(!!configNegocio.cancelaciones?.sePierdeSenia);
+      setCancelHoras(Number(configNegocio.cancelaciones?.horasLimite) || 6);
     }
   }, []);
 
@@ -288,6 +310,16 @@ export default function ConfiguracionPage() {
             valorPunto: Number(valorPunto) || 0.5,
             tierPlata: Number(tierPlata) || 500,
             tierOro: Number(tierOro) || 2000,
+            fiados: {
+              topeDefault:
+                fiadosTope === '' || fiadosTope === null ? null : Math.round(Number(fiadosTope) * 100) / 100,
+              recargoMoraPorciento: Number(fiadosRecargo) || 0,
+              diasGracia: Number(fiadosDiasGracia) || 0,
+            },
+            cancelaciones: {
+              sePierdeSenia: cancelSena,
+              horasLimite: Number(cancelHoras) || 6,
+            },
           },
         }),
       });
@@ -313,6 +345,29 @@ export default function ConfiguracionPage() {
 
   function handleSaveManual() {
     guardarCambios();
+  }
+
+  async function descargarRespaldo() {
+    setRespaldando(true);
+    setRespaldoMsg('');
+    try {
+      const res = await fetch('/api/exportar/todo');
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || 'No se pudo generar el respaldo');
+      const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo-${(d.negocio?.nombre || 'negocio').replace(/[^a-z0-9]/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setRespaldoMsg(String(error.message || 'Error de conexión'));
+    } finally {
+      setRespaldando(false);
+    }
   }
 
   function toggleTema() {
@@ -738,6 +793,120 @@ export default function ConfiguracionPage() {
             </form>
           )}
 
+          {tab === 'fiados' && (
+            <form className={styles.form} onSubmit={handleSave}>
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>Fiado y mora</h2>
+                <p className={styles.hint}>
+                  Controlá el crédito que les das a tus clientes. Si un cliente supera su tope, no se le
+                  pueden anotar más deudas hasta que pague.
+                </p>
+
+                <Input
+                  label="Tope por defecto ($)"
+                  name="fiadosTope"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={fiadosTope}
+                  onChange={(e) => setFiadosTope(e.target.value)}
+                  placeholder="Ej: 5000 — vacío = sin límite"
+                />
+                <p className={styles.hint}>
+                  Aplica a los clientes nuevos. Después podés ajustar el tope de cada cliente desde su ficha.
+                </p>
+
+                <div className={styles.fidelGrid}>
+                  <Input
+                    label="Recargo por mora (%)"
+                    name="fiadosRecargo"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={fiadosRecargo}
+                    onChange={(e) => setFiadosRecargo(e.target.value)}
+                    placeholder="Ej: 5"
+                  />
+                  <Input
+                    label="Días de gracia"
+                    name="fiadosDiasGracia"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={fiadosDiasGracia}
+                    onChange={(e) => setFiadosDiasGracia(e.target.value)}
+                    placeholder="Ej: 7"
+                  />
+                </div>
+                <p className={styles.hint}>
+                  Con {fiadosRecargo || 0}% y {fiadosDiasGracia || 0} día{fiadosDiasGracia === 1 ? '' : 's'} de gracia,
+                  una deuda de $1000 pasa a $1000 + ${((1000 * Number(fiadosRecargo || 0)) / 100).toLocaleString('es-AR')}
+                  {' '}de recargo si se paga después de esos días.
+                </p>
+
+                <div className={styles.actions}>
+                  <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</Button>
+                </div>
+                {error && <div className={styles.error}>{error}</div>}
+                {msg && <div className={styles.msg}>{msg}</div>}
+              </Card>
+            </form>
+          )}
+
+          {tab === 'cancelaciones' && (
+            <form className={styles.form} onSubmit={handleSave}>
+              <Card className={styles.seccion}>
+                <h2 className={styles.seccionTitle}>Política de cancelación</h2>
+                <p className={styles.hint}>
+                  Definí qué pasa cuando un cliente cancela con poca anticipación. La regla se muestra en la
+                  página pública de reservas y avisa al cancelar cuando hay una seña en juego.
+                </p>
+
+                <label className={styles.checkRow}>
+                  <input
+                    type="checkbox"
+                    checked={cancelSena}
+                    onChange={(e) => setCancelSena(e.target.checked)}
+                  />
+                  <span>Perder la seña si se cancela sobre hora</span>
+                </label>
+
+                <Input
+                  label="Horas de anticipación mínimas"
+                  name="cancelHoras"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={cancelHoras}
+                  onChange={(e) => setCancelHoras(e.target.value)}
+                  placeholder="Ej: 6"
+                />
+                <p className={styles.hint}>
+                  {cancelSena
+                    ? `Las cancelaciones con menos de ${cancelHoras || 0}h de anticipación pierden la seña pagada.`
+                    : 'No se retiene la seña al cancelar. Activá la opción para cobrarla si cancelan sobre hora.'}
+                </p>
+
+                <div className={styles.actions}>
+                  <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</Button>
+                </div>
+                {error && <div className={styles.error}>{error}</div>}
+                {msg && <div className={styles.msg}>{msg}</div>}
+              </Card>
+            </form>
+          )}
+
+          {tab === 'formulario' && (
+            <Card className={styles.seccion}>
+              <h2 className={styles.seccionTitle}>Formulario de reserva</h2>
+              <p className={styles.hint}>
+                Un cuestionario previo al turno: las preguntas se muestran a tus clientes al reservar
+                online y las respuestas quedan guardadas en la ficha de cada cliente.
+              </p>
+              <FormularioPanel />
+            </Card>
+          )}
+
           {tab === 'secciones' && (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Qué secciones mostrar</h2>
@@ -800,11 +969,31 @@ export default function ConfiguracionPage() {
             </Card>
           )}
 
+          {tab === 'ayuda' && (
+            <Card className={styles.seccion}>
+              <h2 className={styles.seccionTitle}>Ayuda y soporte</h2>
+              <p className={styles.hint}>
+                ¿Encontraste una duda o algo no funciona bien? Contanos: el mensaje llega directo al
+                creador y sirve para mejorar la app.
+              </p>
+              <div className={styles.ayudaBox}>
+                <FeedbackBtn variant="link" negocioNombre={data.negocio.nombre} />
+              </div>
+              <div className={styles.ayudaEnlaces}>
+                <a className={styles.externalLink} href="/legal/privacidad">Política de Privacidad</a>
+                <a className={styles.externalLink} href="/legal/seguridad">Seguridad y retención</a>
+                <a className={styles.externalLink} href="/legal/cookies">Política de Cookies</a>
+                <a className={styles.externalLink} href="/legal/terminos">Términos y Condiciones</a>
+              </div>
+            </Card>
+          )}
+
           {tab === 'datos' && (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Respaldo y exportación</h2>
               <p className={styles.hint}>
-                Descargá tus datos en archivos CSV (compatibles con Excel) para guardar respaldo o analizar fuera de la app.
+                Descargá tus datos en CSV (compatibles con Excel) o un respaldo completo en JSON con todo
+                el negocio para guardar una copia.
               </p>
               <div className={styles.exportGrid}>
                 {[
@@ -813,6 +1002,7 @@ export default function ConfiguracionPage() {
                   { sec: 'pagos', label: 'Pagos / Cobros' },
                   { sec: 'servicios', label: 'Servicios' },
                   { sec: 'productos', label: 'Productos' },
+                  { sec: 'combos', label: 'Combos' },
                   { sec: 'gastos', label: 'Gastos' },
                   { sec: 'ventas', label: 'Ventas' },
                   { sec: 'todo', label: 'Todo (completo)' },
@@ -822,7 +1012,18 @@ export default function ConfiguracionPage() {
                     <span>{e.label}</span>
                   </a>
                 ))}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={styles.exportBtn}
+                  onClick={descargarRespaldo}
+                  disabled={respaldando}
+                >
+                  <span className={styles.exportIcon}><Icono nombre="download" size={16} /></span>
+                  <span>{respaldando ? 'Generando respaldo...' : 'Respaldo completo (JSON)'}</span>
+                </Button>
               </div>
+              {respaldoMsg && <div className={styles.error}>{respaldoMsg}</div>}
             </Card>
           )}
 

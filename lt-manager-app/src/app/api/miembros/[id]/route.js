@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo, getUsuario, getMiembroActivo } from '@/lib/auth';
-import { esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
+import { exigirAdmin } from '@/lib/apiSegura';
+import { ROLES, ROL_ETIQUETA } from '@/lib/permisos';
 
 async function cargarMiembro(negocioId, id) {
   return prisma.miembro.findFirst({
@@ -12,12 +12,9 @@ async function cargarMiembro(negocioId, id) {
 
 // PATCH /api/miembros/[id] — editar rol, comisión, color, estado o permisos
 export async function PATCH(request, { params }) {
-  const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
-  if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
-  const miembroActual = await getMiembroActivo(negocio.id);
-  if (!esAdminDeNegocio(usuario, negocio, miembroActual)) {
-    return NextResponse.json({ error: 'No tenés permisos para editar el equipo' }, { status: 403 });
-  }
+  const ctxGuard = await exigirAdmin();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const { usuario, negocio } = ctxGuard;
 
   const { id } = await params;
   const target = await cargarMiembro(negocio.id, id);
@@ -85,12 +82,9 @@ export async function PATCH(request, { params }) {
 
 // DELETE /api/miembros/[id] — quitar a alguien del negocio (no al dueño)
 export async function DELETE(request, { params }) {
-  const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
-  if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
-  const miembroActual = await getMiembroActivo(negocio.id);
-  if (!esAdminDeNegocio(usuario, negocio, miembroActual)) {
-    return NextResponse.json({ error: 'No tenés permisos para quitar del equipo' }, { status: 403 });
-  }
+  const ctxGuard = await exigirAdmin();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const { usuario, negocio } = ctxGuard;
 
   const { id } = await params;
   const target = await cargarMiembro(negocio.id, id);

@@ -9,7 +9,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { nombre, precio, stock, stockMinimo } = body;
+    const { nombre, precio, stock, stockMinimo, vencimiento, iva, precioMayorista, unidad } = body;
     if (nombre == null || String(nombre).trim() === '') {
       return NextResponse.json({ error: 'El nombre es requerido' }, { status: 400 });
     }
@@ -17,8 +17,11 @@ export async function PUT(request, { params }) {
     if (!Number.isFinite(precioNum) || precioNum < 0) {
       return NextResponse.json({ error: 'El precio es inválido' }, { status: 400 });
     }
+    const ivaNum = Number(iva);
     const stockNum = Number(stock);
     const stockMinNum = Number(stockMinimo);
+    const precioMayNum = Number(precioMayorista);
+    const unidades = ['unidad', 'kg', 'docena', 'pack'];
     const nuevoStock = Number.isFinite(stockNum) ? Math.max(0, Math.floor(stockNum)) : 0;
 
     const actual = await prisma.producto.findFirst({
@@ -34,6 +37,18 @@ export async function PUT(request, { params }) {
           precio: precioNum,
           stock: nuevoStock,
           stockMinimo: Number.isFinite(stockMinNum) ? Math.max(0, Math.floor(stockMinNum)) : 0,
+          iva: Number.isFinite(ivaNum) ? Math.max(0, ivaNum) : actual.iva,
+          precioMayorista: Number.isFinite(precioMayNum) ? Math.max(0, precioMayNum) : actual.precioMayorista,
+          unidad: unidades.includes(String(unidad || ''))
+            ? String(unidad)
+            : unidad == null || unidad === ''
+              ? actual.unidad
+              : 'unidad',
+          vencimiento: vencimiento !== undefined && vencimiento !== null && vencimiento !== ''
+            ? new Date(`${String(vencimiento).slice(0, 10)}T12:00:00`)
+            : vencimiento === '' || vencimiento === null
+              ? null
+              : actual.vencimiento,
         },
       });
       const delta = nuevoStock - actual.stock;

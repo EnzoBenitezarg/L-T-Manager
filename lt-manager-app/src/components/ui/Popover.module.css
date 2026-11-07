@@ -1,0 +1,68 @@
+.positioner {
+  z-index: var(--z-modal);
+}
+
+.popup {
+  position: relative;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+  max-width: min(calc(100vw - 2rem), 26rem);
+  outline: none;
+  animation: popover-in 150ms var(--ease);
+}
+
+@keyframes popover-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.arrow {
+  position: absolute;
+  width: 12px;
+  height: 6px;
+  overflow: clip;
+  z-index: 1;
+}
+
+.arrow::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(6px * 1.41421);
+  height: calc(6px * 1.41421);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  transform: translate(-50%, 50%) rotate(45deg);
+}
+
+.arrow[data-side='bottom'] { top: -6px; }
+.arrow[data-side='top']    { bottom: -6px; }
+
+.arrow[data-side='top']::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.arrow[data-side='left'],
+.arrow[data-side='right'] {
+  width: 6px;
+  height: 12px;
+}
+
+.arrow[data-side='left']::before {
+  left: auto;
+  right: 0;
+  top: 50%;
+  bottom: 50%;
+  transform: translate(50%, -50%) rotate(45deg);
+}
+
+.arrow[data-side='right']::before {
+  left: 0;
+  right: auto;
+  top: 50%;
+  bottom: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+}

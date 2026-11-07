@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { toDateString } from '@/lib/fecha';
 import { RUBROS } from '@/lib/navegacion';
+import Icono from '@/components/ui/Icono';
 import styles from '../reservar.module.css';
 
 const DIAS_A_MOSTRAR = 7;
@@ -40,6 +41,8 @@ export default function ReservarNegocioPage() {
   const [datos, setDatos] = useState(null);
   const [errorCarga, setErrorCarga] = useState('');
   const [servicioId, setServicioId] = useState(null);
+  // Servicios extra que se suman al principal (reserva encadenada).
+  const [extras, setExtras] = useState([]);
   const [fecha, setFecha] = useState(null);
   const [slots, setSlots] = useState([]);
   const [cargandoSlots, setCargandoSlots] = useState(false);
@@ -52,6 +55,7 @@ export default function ReservarNegocioPage() {
   const [usarSenia, setUsarSenia] = useState(false);
   const [seniaMonto, setSeniaMonto] = useState('');
   const [seniaMetodo, setSeniaMetodo] = useState('EFECTIVO');
+  const [respuestas, setRespuestas] = useState({});
 
   const dias = proximosDias();
 
@@ -134,6 +138,7 @@ export default function ReservarNegocioPage() {
     setSlot(null);
     setNombre('');
     setTelefono('');
+    setRespuestas({});
     setError('');
   }
 
@@ -142,36 +147,65 @@ export default function ReservarNegocioPage() {
     setError('');
     setEnviando(true);
     try {
-      const res = await fetch(`/api/publico/${negocioId}/reservar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          servicioId,
-          fecha,
-          hora: slot,
-          nombre,
-          telefono,
-          senia: usarSenia && seniaMonto ? Number(seniaMonto.replace(',', '.')) : 0,
-          seniaMetodo: usarSenia && seniaMonto ? seniaMetodo : null,
-        }),
-      });
+      const multi = extras.length > 0;
+      const res = await fetch(
+        multi
+          ? `/api/publico/${negocioId}/reservar-multiple`
+          : `/api/publico/${negocioId}/reservar`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            multi
+              ? {
+                  servicios: [servicioId, ...extras],
+                  fecha,
+                  hora: slot,
+                  nombre,
+                  telefono,
+                }
+              : {
+                  servicioId,
+                  fecha,
+                  hora: slot,
+                  nombre,
+                  telefono,
+                  senia: usarSenia && seniaMonto ? Number(seniaMonto.replace(',', '.')) : 0,
+                  seniaMetodo: usarSenia && seniaMonto ? seniaMetodo : null,
+                  respuestas: datos?.formulario
+                    ? datos.formulario.preguntas
+                        .filter((p) => respuestas[p.id] !== undefined && respuestas[p.id] !== '')
+                        .map((p) => ({ preguntaId: p.id, valor: respuestas[p.id] }))
+                    : [],
+                }
+          ),
+        }
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'No se pudo reservar el turno');
         setEnviando(false);
         return;
       }
+      const serviciosElegidos = datos.servicios?.filter((s) =>
+        [servicioId, ...extras].includes(s.id)
+      ) || [];
+      const precioTotal = serviciosElegidos.reduce((acc, s) => acc + Number(s.precio || 0), 0);
       setConfirmada({
         negocio: datos.negocio.nombre,
-        servicio: servicioSel.nombre,
-        precio: formatPrecio(servicioSel.precio),
+        servicio: multi
+          ? serviciosElegidos.map((s) => s.nombre).join(' + ')
+          : servicioSel.nombre,
+        precio: multi ? formatPrecio(precioTotal) : formatPrecio(servicioSel.precio),
         fecha,
         hora: slot,
         vinculado: data.vinculadoCuenta,
-        confirmarUrl: data.tokenConfirmacion
-          ? `${window.location.origin}/confirmar/${data.tokenConfirmacion}`
+        confirmarUrl: (data.tokenConfirmacion || data.turnos?.[0]?.tokenConfirmacion)
+          ? `${window.location.origin}/confirmar/${
+              data.tokenConfirmacion || data.turnos?.[0]?.tokenConfirmacion
+            }`
           : null,
-        senia: usarSenia && seniaMonto ? Number(seniaMonto.replace(',', '.')) : 0,
+        senia: multi ? 0 : usarSenia && seniaMonto ? Number(seniaMonto.replace(',', '.')) : 0,
       });
       setEnviando(false);
     } catch {
@@ -274,6 +308,7 @@ export default function ReservarNegocioPage() {
                 className={`${styles.servicioBtn} ${servicioId === s.id ? styles.servicioBtnActive : ''}`}
                 onClick={() => {
                   setServicioId(s.id);
+                  setExtras([]);
                   setFecha(null);
                   setSlot(null);
                 }}
@@ -289,9 +324,45 @@ export default function ReservarNegocioPage() {
               </button>
             ))}
           </div>
-        </section>
 
-        {/* Paso 2: día */}
+          {servicioId && datos.servicios.length > 1 && (
+            <div className={styles.extras}>
+              <p className={styles.extrasTitulo}>¿Sumás otro servicio seguido?</p>
+              <div className={styles.extrasLista}>
+                {datos.servicios
+                  .filter((s) => s.id !== servicioId)
+                  .map((s) => {
+                    const activo = extras.includes(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-pressed={activo}
+                        className={`${styles.extraChip} ${activo ? styles.extraChipActive : ''}`}
+                        onClick={() => {
+                          setExtras((prev) =>
+                            prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]
+                          );
+                          setSlot(null);
+                        }}
+                      >
+                        {s.nombre} · +{s.duracion} min
+                      </button>
+                    );
+                  })}
+              </div>
+              {extras.length > 0 && (
+                <p className={styles.extrasResumen}>
+                  Total: {datos.servicios.filter((s) => [servicioId, ...extras].includes(s.id)).reduce(
+                    (acc, s) => acc + Number(s.duracion || 0),
+                    0
+                  )}{' '}
+                  min
+                </p>
+              )}
+            </div>
+          )}
+        </section>
         <section className={styles.step}>
           <div className={styles.stepNum}>
             <span className={styles.stepNumbadge}>2</span> Elegí el día
@@ -391,14 +462,72 @@ export default function ReservarNegocioPage() {
               />
             </label>
 
-            <label className={styles.señaCheck}>
-              <input
-                type="checkbox"
-                checked={usarSenia}
-                onChange={(e) => setUsarSenia(e.target.checked)}
-              />
-              <span>Dejar una seña para asegurar el turno</span>
-            </label>
+            {datos?.formulario?.preguntas?.length > 0 && extras.length === 0 && (
+              <div className={styles.preguntasBox}>
+                <div className={styles.preguntasTitulo}>
+                  {datos.formulario.nombre || 'Cuestionario previo'}
+                </div>
+                <p className={styles.preguntasHint}>El negocio te pide estos datos antes del turno.</p>
+                {datos.formulario.preguntas.map((p) => (
+                  <label key={p.id} className={styles.label}>
+                    {p.texto}
+                    {!p.obligatoria && <span className={styles.preguntaOpcional}> (opcional)</span>}
+                    {p.tipo === 'TEXTO' && (
+                      <input
+                        className={styles.input}
+                        value={respuestas[p.id] || ''}
+                        onChange={(e) => setRespuestas({ ...respuestas, [p.id]: e.target.value })}
+                        placeholder="Escribí tu respuesta"
+                        required={p.obligatoria}
+                      />
+                    )}
+                    {p.tipo === 'SELECT' && (
+                      <select
+                        className={styles.input}
+                        value={respuestas[p.id] || ''}
+                        onChange={(e) => setRespuestas({ ...respuestas, [p.id]: e.target.value })}
+                        required={p.obligatoria}
+                      >
+                        <option value="" disabled>Elegí una opción...</option>
+                        {(p.opciones || []).map((o) => (
+                          <option key={o} value={o}>{o}</option>
+                        ))}
+                      </select>
+                    )}
+                    {p.tipo === 'SI_NO' && (
+                      <div className={styles.siNo}>
+                        {['Sí', 'No'].map((op) => (
+                          <button
+                            key={op}
+                            type="button"
+                            className={`${styles.siNoBtn} ${respuestas[p.id] === op ? styles.siNoBtnActive : ''}`}
+                            onClick={() => setRespuestas({ ...respuestas, [p.id]: op })}
+                            aria-pressed={respuestas[p.id] === op}
+                          >
+                            {op}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {extras.length === 0 ? (
+              <label className={styles.señaCheck}>
+                <input
+                  type="checkbox"
+                  checked={usarSenia}
+                  onChange={(e) => setUsarSenia(e.target.checked)}
+                />
+                <span>Dejar una seña para asegurar el turno</span>
+              </label>
+            ) : (
+              <p className={styles.notaMulti}>
+                Las reservas con varios servicios se confirman sin seña y sin el cuestionario.
+              </p>
+            )}
 
             {usarSenia && (
               <div className={styles.señaFila}>
@@ -431,6 +560,13 @@ export default function ReservarNegocioPage() {
                   </select>
                 </label>
               </div>
+            )}
+
+            {datos?.cancelaciones?.sePierdeSenia && (
+              <p className={styles.aviso}>
+                <Icono nombre="alert" size={14} /> Las cancelaciones con menos de{' '}
+                {Number(datos.cancelaciones.horasLimite) || 6}h de anticipación pierden la seña pagada.
+              </p>
             )}
 
             {error && <div className={styles.error}>{error}</div>}

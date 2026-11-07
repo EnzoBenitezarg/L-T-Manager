@@ -1,6 +1,6 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 function inicioDelDia() {
   const d = new Date();
@@ -64,10 +64,9 @@ function analizarTurnosDelDia(hoy) {
 }
 
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) {
-    return NextResponse.json({ sugerencias: [] });
-  }
+  const ctxGuard = await exigirModulo('ia');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
 
   try {
     const [

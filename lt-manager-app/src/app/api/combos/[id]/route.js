@@ -1,10 +1,11 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 export async function DELETE(request, { params }) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('productos');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const { id } = await params;
     await prisma.combo.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });

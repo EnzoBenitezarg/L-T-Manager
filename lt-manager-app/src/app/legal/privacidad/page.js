@@ -4,8 +4,8 @@ import { PRIVACIDAD, LEGAL_ACTUALIZADO, VERSION_LEGAL } from '@/lib/legalTextos'
 import styles from './page.module.css';
 
 export const metadata = {
-  title: 'Política de Privacidad · L&T Manager',
-  description: 'Cómo L&T Manager trata y protege los datos personales (Ley 25.326 y RGPD).',
+  title: 'Política de Privacidad · B&T Manager',
+  description: 'Cómo B&T Manager trata y protege los datos personales (Ley 25.326 y RGPD).',
 };
 
 export default async function PrivacidadPage({ searchParams }) {

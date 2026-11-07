@@ -2,8 +2,8 @@ import Link from 'next/link';
 import styles from './layout.module.css';
 
 export const metadata = {
-  title: 'Legal · L&T Manager',
-  description: 'Políticas legales de L&T Manager: privacidad, términos, cookies y seguridad.',
+  title: 'Legal · B&T Manager',
+  description: 'Políticas legales de B&T Manager: privacidad, términos, cookies y seguridad.',
 };
 
 export default function LegalLayout({ children }) {
@@ -11,7 +11,7 @@ export default function LegalLayout({ children }) {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark}>L</span> L&T Manager
+          <span className={styles.brandMark}>L</span> B&T Manager
         </Link>
         <Link href="/" className={styles.volver}>← Volver al inicio</Link>
       </header>

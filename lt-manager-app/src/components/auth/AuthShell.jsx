@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Icono from '@/components/ui/Icono';
 import styles from './AuthShell.module.css';
 
-const PUNTOS = ['Todas las funciones en los 3 planes', '11 rubros listos para usar', 'Cambiás de plan cuando quieras'];
+const PUNTOS = ['11 rubros listos para usar', 'Reservas online desde el link', 'Cambiás de plan cuando quieras'];
 
 // Shell de las pantallas de cuenta: en desktop parte la pantalla en dos
 // columnas (marca a la izquierda, formulario a la derecha); en mobile la
@@ -13,7 +13,7 @@ export default function AuthShell({ kicker, titulo, texto, children }) {
       <aside className={styles.marca}>
         <Link href="/" className={styles.marcaTop}>
           <span className={styles.mark}>L</span>
-          <span className={styles.marcaNombre}>L&T Agendas</span>
+          <span className={styles.marcaNombre}>B&T Manager</span>
         </Link>
 
         <div className={styles.marcaCuerpo}>
@@ -38,7 +38,7 @@ export default function AuthShell({ kicker, titulo, texto, children }) {
           <header className={styles.mobileHead}>
             <Link href="/" className={styles.mobileBrand}>
               <span className={styles.mark}>L</span>
-              <span className={styles.marcaNombre}>L&T Agendas</span>
+              <span className={styles.marcaNombre}>B&T Manager</span>
             </Link>
             <Link href="/" className={styles.mobileBack}>
               Volver al inicio

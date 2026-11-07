@@ -304,6 +304,53 @@ export async function jobReactivacion(negocio, config, forzar = false) {
   return { generados };
 }
 
+// Oferta de waitlist: cuando se cancela un turno, ofrece el hueco al primero de la lista
+// de espera del negocio (mismo servicio si aplica) con teléfono válido. Crea un
+// MensajeProgramado de tipo OFERTA_SLOT preparado para enviar por wa.me.
+export async function generarOfertaCancelacion(negocio, turno, config) {
+  const cfg = config.automatizaciones?.ofertaCancelacion;
+  if (!cfg?.activo) return { generado: false, razon: 'inactivo' };
+  if (turno.estado !== 'CANCELADO') return { generado: false, razon: 'no_cancelado' };
+
+  const duplicado = await prisma.mensajeProgramado.findFirst({
+    where: { negocioId: negocio.id, tipo: 'OFERTA_SLOT', turnoId: turno.id, estado: 'PENDIENTE' },
+  });
+  if (duplicado) return { generado: false, razon: 'duplicado' };
+
+  const enEspera = await prisma.listaEspera.findMany({
+    where: {
+      negocioId: negocio.id,
+      ...(turno.servicioId ? { OR: [{ servicioId: turno.servicioId }, { servicioId: null }] } : {}),
+    },
+    include: { cliente: true },
+    orderBy: { creadoEn: 'asc' },
+  });
+  const candidato = enEspera.find((e) => limpiarNumeros(e.cliente?.telefono).length >= 8);
+  if (!candidato) return { generado: false, razon: 'sin_waitlist' };
+
+  const cuando = new Date(turno.fecha);
+  const fechaTxt = cuando.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const horario = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const servicio = turno.servicio?.nombre || 'tu servicio';
+  const cuerpo = `¡Hola ${candidato.cliente.nombre}! Se liberó un turno de ${servicio} el ${fechaTxt} a las ${horario}hs en ${negocio.nombre}. ¿Te lo reservo?`;
+
+  await prisma.mensajeProgramado.create({
+    data: {
+      negocioId: negocio.id,
+      tipo: 'OFERTA_SLOT',
+      destino: candidato.cliente.telefono,
+      cuerpo,
+      linkWhatsApp: linkWhatsApp(candidato.cliente.telefono, cuerpo),
+      turnoId: turno.id,
+      clienteId: candidato.clienteId,
+      agendadoPara: new Date(),
+    },
+  });
+  // El puesto queda ocupado: se quita de la fila para no repescar al mismo.
+  await prisma.listaEspera.delete({ where: { id: candidato.id } });
+  return { generado: true, cliente: candidato.cliente.nombre };
+}
+
 // Ejecuta TODOS los jobs activos del negocio (idempotente por día).
 // forzar=true ignora el "ya corrió hoy" para los jobs diarios (parte diario, cierre, reactivación).
 export async function ejecutarAutomatizaciones(negocio, { forzar = false } = {}) {
@@ -343,4 +390,38 @@ export async function ejecutarAutomatizaciones(negocio, { forzar = false } = {})
   });
 
   return resultados;
+}
+
+// Ejecuta las automatizaciones de TODOS los negocios (cron serverless).
+// Un negocio que falle no tira abajo el resto; cada corrida sigue siendo
+// idempotente por día (respeta ultimosJobs). No fuerza jobs manuales.
+export async function ejecutarAutomatizacionesDeTodos() {
+  const negocios = await prisma.negocio.findMany({
+    select: { id: true, nombre: true, config: true },
+  });
+
+  const porNegocio = [];
+  for (const negocio of negocios) {
+    try {
+      const detalle = await ejecutarAutomatizaciones(negocio);
+      porNegocio.push({ negocioId: negocio.id, ok: true, detalle });
+    } catch (error) {
+      console.error(`Error al ejecutar automatizaciones del negocio ${negocio.id}:`, error);
+      porNegocio.push({ negocioId: negocio.id, ok: false, error: error.message });
+    }
+  }
+
+  const totales = { negocios: negocios.length, conError: 0, generados: 0 };
+  for (const r of porNegocio) {
+    if (!r.ok) {
+      totales.conError += 1;
+      continue;
+    }
+    for (const key of Object.keys(r.detalle)) {
+      const { generados } = r.detalle[key] || {};
+      if (Number.isFinite(generados)) totales.generados += generados;
+    }
+  }
+
+  return { porNegocio, totales };
 }

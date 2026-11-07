@@ -1,0 +1,287 @@
+.bicho {
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+  color: var(--c-accent);
+}
+
+.cuerpo,
+.pierna,
+.pie,
+.mano,
+.brazos rect {
+  fill: currentColor;
+}
+
+.brazoIzq,
+.brazoDer {
+  transform-box: view-box;
+}
+
+.brazoIzq {
+  transform-origin: 20px 33px;
+}
+
+.brazoDer {
+  transform-origin: 76px 33px;
+}
+
+.piernas .pierna {
+  transform-box: view-box;
+  transform-origin: 42px 64px;
+}
+
+.piernas .pierna:nth-child(2) {
+  transform-origin: 53px 64px;
+}
+
+.blanco {
+  fill: #fff;
+}
+
+.pupila {
+  fill: #0b0b12;
+  transition: transform 120ms ease;
+}
+
+.boca {
+  fill: none;
+  stroke: #0b0b12;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.ojosFeliz path,
+.cejas path {
+  fill: none;
+  stroke: #0b0b12;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.ojosFeliz,
+.cejas,
+.puntos,
+.suenio {
+  opacity: 0;
+}
+
+.puntos circle {
+  fill: var(--c-text-2);
+}
+
+.suenio text {
+  fill: var(--c-text-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------- reposo ---------- */
+.bicho[data-estado='reposo'] .cuerpo {
+  animation: respirar 4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes respirar {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+/* ---------- caminando ---------- */
+.bicho[data-estado='caminando'] .pierna {
+  animation: paso 480ms ease-in-out infinite;
+}
+
+.bicho[data-estado='caminando'] .pierna:nth-child(2) {
+  animation-delay: -240ms;
+}
+
+.bicho[data-estado='caminando'] .cuerpo {
+  animation: rebote 240ms ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bicho[data-estado='caminando'] .brazoIzq {
+  animation: braceo 480ms ease-in-out infinite;
+}
+
+.bicho[data-estado='caminando'] .brazoDer {
+  animation: braceo 480ms ease-in-out infinite reverse;
+}
+
+@keyframes paso {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes rebote {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes braceo {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+/* ---------- señalando ---------- */
+.bicho[data-estado='señalando'] .brazoDer {
+  transform: rotate(-58deg);
+  transition: transform 220ms ease;
+}
+
+/* ---------- tocando ---------- */
+.bicho[data-estado='tocando'] .brazoDer {
+  transform: rotate(-24deg);
+  transition: transform 140ms ease;
+}
+
+.bicho[data-estado='tocando'] .cuerpo {
+  animation: presion 200ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes presion {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+/* ---------- pensando ---------- */
+.bicho[data-estado='pensando'] .cuerpo,
+.bicho[data-estado='pensando'] .brazos,
+.bicho[data-estado='pensando'] .piernas {
+  transform: rotate(-7deg);
+  transform-box: view-box;
+  transform-origin: 48px 66px;
+  transition: transform 220ms ease;
+}
+
+.bicho[data-estado='pensando'] .puntos {
+  opacity: 1;
+  animation: aparecer 900ms ease-in-out infinite;
+}
+
+@keyframes aparecer {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- feliz ---------- */
+.bicho[data-estado='feliz'] .ojos {
+  opacity: 0;
+}
+
+.bicho[data-estado='feliz'] .ojosFeliz {
+  opacity: 1;
+}
+
+.bicho[data-estado='feliz'] .cuerpo {
+  animation: saltito 420ms ease 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes saltito {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- alerta ---------- */
+.bicho[data-estado='alerta'] .cejas {
+  opacity: 1;
+}
+
+.bicho[data-estado='alerta'] .cuerpo {
+  animation: vibrar 160ms ease-in-out 6;
+}
+
+.bicho[data-estado='alerta'] {
+  color: var(--c-red-solid, #e5484d);
+}
+
+@keyframes vibrar {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(1.5px);
+  }
+}
+
+/* ---------- dormido ---------- */
+.bicho[data-estado='dormido'] .ojos {
+  opacity: 0;
+}
+
+.bicho[data-estado='dormido'] .cuerpo,
+.bicho[data-estado='dormido'] .brazos,
+.bicho[data-estado='dormido'] .piernas {
+  transform: rotate(9deg);
+  transform-box: view-box;
+  transform-origin: 48px 72px;
+  transition: transform 400ms ease;
+}
+
+.bicho[data-estado='dormido'] .suenio {
+  opacity: 1;
+  animation: flotar 2.6s ease-in-out infinite;
+}
+
+@keyframes flotar {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bicho *,
+  .bicho {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -505,6 +505,13 @@ export default function TurnosPage() {
   const [cobroMetodo, setCobroMetodo] = useState('EFECTIVO');
   const [cobroPropina, setCobroPropina] = useState('');
   const [cobroSaving, setCobroSaving] = useState(false);
+  // F21: venta opcional de productos junto al cobro del turno
+  const [cobroCatalogo, setCobroCatalogo] = useState([]);
+  const [cobroProductos, setCobroProductos] = useState([]);
+  const [cobroBusqueda, setCobroBusqueda] = useState('');
+  const [cobroProdSel, setCobroProdSel] = useState('');
+  const [cobroProdCant, setCobroProdCant] = useState('1');
+  const [cobroProdPrecio, setCobroProdPrecio] = useState('');
   const [moverTurno, setMoverTurno] = useState(null);
   const [turnoABorrar, setTurnoABorrar] = useState(null);
   const [bloqueoABorrar, setBloqueoABorrar] = useState(null);
@@ -808,7 +815,53 @@ export default function TurnosPage() {
     setCobroMonto(String(Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0))));
     setCobroMetodo('EFECTIVO');
     setCobroPropina('');
+    setCobroProductos([]);
+    setCobroBusqueda('');
+    setCobroProdSel('');
+    setCobroProdCant('1');
+    setCobroProdPrecio('');
   };
+
+  // F21: catálogo de productos disponible al cobrar (se busca en el modal)
+  useEffect(() => {
+    let activo = true;
+    fetch('/api/productos')
+      .then((r) => r.json())
+      .then((data) => {
+        if (activo && Array.isArray(data)) setCobroCatalogo(data.filter((p) => p.stock > 0));
+      })
+      .catch(() => {});
+    return () => { activo = false; };
+  }, []);
+
+  const filtrarProductos = (t) => {
+    const q = t.nombre.toLowerCase();
+    return t.stock > 0 && (t.nombre.toLowerCase().includes(cobroBusqueda.toLowerCase()));
+  };
+
+  const agregarProductoCobro = () => {
+    const prod = cobroCatalogo.find((p) => p.id === Number(cobroProdSel));
+    if (!prod) {
+      toast.error('Elegí un producto');
+      return;
+    }
+    const cantidad = Math.max(1, Math.floor(Number(cobroProdCant) || 1));
+    if (cantidad > prod.stock) {
+      toast.error(`Stock insuficiente de ${prod.nombre} (${prod.stock})`);
+      return;
+    }
+    const precio = Number(cobroProdPrecio) > 0 ? Math.round(Number(cobroProdPrecio) * 100) / 100 : prod.precio;
+    setCobroProductos((prev) => [...prev, { productoId: prod.id, nombre: prod.nombre, cantidad, precio, stock: prod.stock }]);
+    setCobroProdSel('');
+    setCobroProdCant('1');
+    setCobroProdPrecio('');
+  };
+
+  const quitarProductoCobro = (idx) => {
+    setCobroProductos((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const cobroProductosSubtotal = cobroProductos.reduce((s, it) => s + it.precio * it.cantidad, 0);
 
   const cobrarTurno = async (e) => {
     e.preventDefault();
@@ -828,6 +881,12 @@ export default function TurnosPage() {
           metodo: cobroMetodo,
           propina: Number(cobroPropina) || 0,
           descuento: 0,
+          // F21: venta opcional de productos en el mismo comprobante
+          productos: cobroProductos.map((it) => ({
+            productoId: it.productoId,
+            cantidad: it.cantidad,
+            precio: it.precio,
+          })),
         }),
       });
       if (!res.ok) {
@@ -918,6 +977,54 @@ export default function TurnosPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, selectedDate]);
 
+  // Agrupa los turnos del día por profesional (carriles de la vista semanal).
+  function carrilesPorProfesional(turnosDelDia = []) {
+    const mapa = new Map();
+    for (const t of turnosDelDia) {
+      const clave = t.profesionalId ?? 'sin';
+      if (!mapa.has(clave)) {
+        mapa.set(clave, {
+          id: clave,
+          nombre: t.profesional?.nombre || 'Sin profesional',
+          color: t.profesional?.color || 'var(--c-text-3)',
+          turnos: [],
+        });
+      }
+      mapa.get(clave).turnos.push(t);
+    }
+    return [...mapa.values()];
+  }
+
+  // Arrastrar un turno a otro día de la semana (mantiene la hora).
+  async function moverADia(turnoId, fechaDestino) {
+    const original = turnosSemana.find((t) => t.id === turnoId);
+    if (!original) return;
+    const hora = new Date(original.fecha);
+    const [anio, mes, dia] = fechaDestino.split('-').map(Number);
+    const nueva = new Date(anio, mes - 1, dia, hora.getHours(), hora.getMinutes());
+    if (nueva.toDateString() === new Date(original.fecha).toDateString()) return;
+
+    try {
+      const res = await fetch(`/api/turnos/${turnoId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fecha: nueva.toISOString() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'No se pudo mover el turno');
+        return;
+      }
+      toast.success('Turno movido');
+      const resultados = await Promise.all(
+        semana.map((f) => fetch(`/api/turnos?fecha=${f}`).then((r) => r.json()))
+      );
+      setTurnosSemana(resultados.flat());
+    } catch {
+      toast.error('Error de conexión');
+    }
+  }
+
   useEffect(() => {
     if (view !== 'mes') return;
     const [y, m] = selectedMonth.split('-').map(Number);
@@ -972,6 +1079,9 @@ export default function TurnosPage() {
             <span className={styles.turnoCliente}>{t.cliente?.nombre}</span>
             <Pill tone={est.tono}>{est.label}</Pill>
             {t.confirmado && t.estado === 'PENDIENTE' && <Pill tone="accent">Confirmado</Pill>}
+            {t.estado === 'CANCELADO' && t.canceladoMotivo === 'SENA_NO_PAGADA' && (
+              <Pill tone="red">Seña no pagada</Pill>
+            )}
           </div>
           <div className={styles.turnoServicio}>
             {t.servicio?.nombre} · ${Number(t.servicio?.precio || 0).toLocaleString('es-AR')}
@@ -1109,7 +1219,16 @@ export default function TurnosPage() {
             const bloqueosDia = bloqueosDelDia(fecha);
             const esHoy = fecha === toDateString(new Date());
             return (
-              <Card key={fecha} className={`${styles.semanaDia} ${esHoy ? styles.semanaHoy : ''}`}>
+              <Card
+                key={fecha}
+                className={`${styles.semanaDia} ${esHoy ? styles.semanaHoy : ''}`}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const id = Number(e.dataTransfer.getData('text/plain'));
+                  if (id) moverADia(id, fecha);
+                }}
+              >
                 <div className={styles.semanaHeader}>
                   <div className={styles.semanaDiaNombre}>{DIAS[dia]}</div>
                   <div className={styles.semanaDiaNum}>{new Date(fecha + 'T12:00:00').getDate()}</div>
@@ -1121,10 +1240,24 @@ export default function TurnosPage() {
                   {turnosDia.length === 0 && !bloqueosDia.length ? (
                     <div className={styles.semanaVacio}>—</div>
                   ) : (
-                    turnosDia.map((t) => (
-                      <div key={t.id} className={`${styles.semanaTurno} ${styles[ESTADOS[t.estado]?.card] || ''}`}>
-                        <span className={styles.semanaHora}>{new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</span>
-                        <span className={styles.semanaCliente}>{t.cliente?.nombre}</span>
+                    carrilesPorProfesional(turnosDia).map((carril) => (
+                      <div key={carril.id} className={styles.semanaCarril}>
+                        <div className={styles.semanaCarrilHead}>
+                          <span className={styles.semanaCarrilDot} style={{ background: carril.color }} />
+                          {carril.nombre}
+                        </div>
+                        {carril.turnos.map((t) => (
+                          <div
+                            key={t.id}
+                            draggable
+                            onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))}
+                            title="Arrastrá para moverlo a otro día"
+                            className={`${styles.semanaTurno} ${styles[ESTADOS[t.estado]?.card] || ''}`}
+                          >
+                            <span className={styles.semanaHora}>{new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span className={styles.semanaCliente}>{t.cliente?.nombre}</span>
+                          </div>
+                        ))}
                       </div>
                     ))
                   )}
@@ -1415,6 +1548,73 @@ export default function TurnosPage() {
                 </select>
               </div>
             </div>
+            {cobroCatalogo.length > 0 && (
+              <div className={styles.cobroProductos}>
+                <div className={styles.cobroProductosTitulo}>¿Vender productos? <span className={styles.cobroProductosOpc}>opcional</span></div>
+                <div className={styles.row}>
+                  <div className={styles.formGroup}>
+                    <label className={styles.label}>Producto</label>
+                    <input
+                      className={styles.input}
+                      list="cobro-productos"
+                      placeholder="Buscar..."
+                      value={cobroBusqueda}
+                      onChange={(e) => { setCobroBusqueda(e.target.value); setCobroProdSel(''); }}
+                    />
+                    <datalist id="cobro-productos">
+                      {cobroCatalogo.filter(filtrarProductos).map((p) => (
+                        <option key={p.id} value={p.id}>{p.nombre} · ${Number(p.precio).toLocaleString('es-AR')} · stock {p.stock}</option>
+                      ))}
+                    </datalist>
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label className={styles.label}>Cant.</label>
+                    <input
+                      className={styles.input}
+                      type="number"
+                      min="1"
+                      value={cobroProdCant}
+                      onChange={(e) => setCobroProdCant(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className={styles.row}>
+                  <div className={styles.formGroup}>
+                    <label className={styles.label}>Precio ($)</label>
+                    <input
+                      className={styles.input}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="unitario (default)"
+                      value={cobroProdPrecio}
+                      onChange={(e) => setCobroProdPrecio(e.target.value)}
+                    />
+                  </div>
+                  <div className={styles.cobroProductosAdd}>
+                    <Button type="button" variant="ghost" onClick={agregarProductoCobro}>
+                      <Icono nombre="plus" size={16} /> Agregar
+                    </Button>
+                  </div>
+                </div>
+                {cobroProductos.length > 0 && (
+                  <div className={styles.cobroProductosList}>
+                    {cobroProductos.map((it, idx) => (
+                      <div key={`${it.productoId}-${idx}`} className={styles.cobroProductosItem}>
+                        <span className={styles.cobroProductosNombre}>{it.cantidad} × {it.nombre}</span>
+                        <span className={styles.cobroProductosMonto}>${(it.precio * it.cantidad).toLocaleString('es-AR')}</span>
+                        <Button variant="ghostRed" size="iconSm" type="button" onClick={() => quitarProductoCobro(idx)} title="Quitar" aria-label={`Quitar ${it.nombre}`}>
+                          <Icono nombre="trash" size={14} />
+                        </Button>
+                      </div>
+                    ))}
+                    <div className={styles.cobroProductosTotal}>
+                      Productos: <strong>${cobroProductosSubtotal.toLocaleString('es-AR')}</strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <div className={styles.formActions}>
               <Button type="button" variant="ghost" onClick={() => { marcarDeudaDesdeTurno(cobroTurno); setCobroTurno(null); }} disabled={cobroSaving}>
                 Marcar como debe

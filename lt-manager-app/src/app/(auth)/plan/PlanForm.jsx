@@ -13,6 +13,7 @@ function PlanFormInner({ planes }) {
   const [error, setError] = useState('');
   const [estadoPago, setEstadoPago] = useState('');
   const [pagosConfigurados, setPagosConfigurados] = useState(true);
+  const [puedeTrial, setPuedeTrial] = useState(false);
   const esperandoRetorno = useRef(false);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ function PlanFormInner({ planes }) {
       .then((r) => r.json())
       .then((d) => {
         if (typeof d.pagosConfigurados === 'boolean') setPagosConfigurados(d.pagosConfigurados);
+        if (typeof d.puedeTrial === 'boolean') setPuedeTrial(d.puedeTrial);
       })
       .catch(() => {});
   }, []);
@@ -127,6 +129,12 @@ function PlanFormInner({ planes }) {
 
       {error && <div className={styles.error}>{error}</div>}
       {estadoPago && <div className={styles.pagoEspera}>{estadoPago}</div>}
+
+      {puedeTrial && !loading && !estadoPago && (
+        <button type="button" className={styles.trialBtn} onClick={() => elegirPlan('TRIAL')}>
+          O probá gratis 7 días, sin tarjeta
+        </button>
+      )}
 
       <button
         type="button"

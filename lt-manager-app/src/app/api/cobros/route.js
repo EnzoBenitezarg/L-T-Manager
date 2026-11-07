@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
 import { parseConfig } from '@/lib/negocioConfig';
+import { topeDisponibleDe, formatearTope } from '@/lib/fiados';
 import {
   calcularDescuentoPorPuntos,
   calcularPuntosGanados,
   calcularPuntosMaximosCanjeables,
 } from '@/lib/puntos';
+import { paseVigente, saldoPase } from '@/lib/pases';
 
 // GET /api/cobros — listar pagos
 export async function GET() {
@@ -29,16 +31,49 @@ export async function GET() {
   }
 }
 
+// Devuelve stock reservado si el cobro no llega a concretarse (compensación
+// de la reserva condicional). Best-effort: un fallo acá solo deja un ajuste
+// manual en Kardex, nunca tira la venta.
+async function devolverStock(items) {
+  for (const i of items) {
+    try {
+      await prisma.producto.update({
+        where: { id: i.id },
+        data: { stock: { increment: i.cantidad } },
+      });
+    } catch (error) {
+      console.error('No se pudo devolver stock tras un cobro fallido:', error);
+    }
+  }
+}
+
 // POST /api/cobros — registrar nuevo pago
 export async function POST(request) {
   const ctx = await exigirModulo('cobros');
   if (ctx instanceof Response) return ctx;
   const negocio = ctx.negocio;
+  // Reserva de stock de esta ejecución: se compensa si el cobro no se concreta.
+  const stockReservado = [];
+  let ventaConfirmada = false;
   try {
     const body = await request.json();
-    const { turnoId, monto, metodo, propina, descuento, puntosCanje } = body;
+    const {
+      turnoId,
+      monto,
+      metodo,
+      propina,
+      descuento,
+      puntosCanje,
+      desglose,
+      paseId,
+      // F21: venta opcional de productos ligada al comprobante del turno
+      productos,
+    } = body;
 
-    if (!turnoId || !monto || !metodo) {
+    if (!turnoId) {
+      return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
+    }
+    if (!paseId && (!monto || !metodo)) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
     }
 
@@ -48,8 +83,128 @@ export async function POST(request) {
     });
     if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
 
+    // Pase de sesiones: el turno se cobra con una sesión del pase (monto 0).
+    let paseUsado = null;
+    if (paseId) {
+      paseUsado = await prisma.pase.findFirst({
+        where: { id: Number(paseId), negocioId: negocio.id, activo: true },
+      });
+      if (!paseUsado) return NextResponse.json({ error: 'Pase no encontrado' }, { status: 404 });
+      if (!paseVigente(paseUsado)) {
+        return NextResponse.json({ error: 'El pase no está vigente o no tiene sesiones' }, { status: 400 });
+      }
+      if (paseUsado.servicioId && paseUsado.servicioId !== turno.servicioId) {
+        return NextResponse.json({ error: 'El pase no aplica a este servicio' }, { status: 400 });
+      }
+      if (saldoPase(paseUsado) <= 0) {
+        return NextResponse.json({ error: 'El pase ya no tiene sesiones disponibles' }, { status: 400 });
+      }
+    }
+
+    // F21: venta opcional de productos ligada al comprobante del turno
+    const itemsVenta = [];
+    const pendientesPorProducto = {};
+    const listaVenta = Array.isArray(productos)
+      ? productos.filter((p) => p && p.productoId && Number(p.cantidad) > 0)
+      : [];
+    if (listaVenta.length > 0) {
+      const ids = [...new Set(listaVenta.map((p) => Number(p.productoId)))];
+      const catalogo = await prisma.producto.findMany({
+        where: { id: { in: ids }, negocioId: negocio.id },
+      });
+      const porId = new Map(catalogo.map((p) => [p.id, p]));
+      for (const p of listaVenta) {
+        const producto = porId.get(Number(p.productoId));
+        if (!producto) {
+          return NextResponse.json(
+            { error: `Producto no encontrado (id ${p.productoId})` },
+            { status: 400 }
+          );
+        }
+        const cantidad = Math.max(1, Math.floor(Number(p.cantidad)));
+        const pendiente = (pendientesPorProducto[producto.id] || 0) + cantidad;
+        pendientesPorProducto[producto.id] = pendiente;
+        if (producto.stock < pendiente) {
+          // Aviso rápido (el stock lo termina de decidir la reserva condicional).
+          return NextResponse.json(
+            {
+              error: `Stock insuficiente para ${producto.nombre} (pedido: ${pendiente}, disponible: ${producto.stock})`,
+            },
+            { status: 400 }
+          );
+        }
+        // Precio server-side: solo los valores del catálogo (normal o
+        // mayorista). Cualquier otro número que mande el cliente se ignora.
+        const precioCliente = Math.round(Number(p.precio) * 100) / 100;
+        const preciosDelCatalogo = [Number(producto.precio), Number(producto.precioMayorista)]
+          .filter((v) => Number.isFinite(v))
+          .map((v) => Math.round(v * 100) / 100);
+        const precio = preciosDelCatalogo.includes(precioCliente)
+          ? precioCliente
+          : Number(producto.precio);
+        itemsVenta.push({
+          productoId: producto.id,
+          nombre: producto.nombre,
+          cantidad,
+          precio,
+          costo: producto.costo ?? null,
+          stockAnterior: producto.stock,
+        });
+      }
+    }
+
+    const conPase = !!paseUsado;
+    const montoNum = conPase ? 0 : Number(monto);
+    const metodoFinal = conPase ? 'PASE' : metodo;
+
+    let desgloseFinal = null;
+    if (!conPase && metodo === 'MIXTO') {
+      const partes = Array.isArray(desglose)
+        ? desglose.filter((p) => p && p.metodo && Number(p.monto) > 0)
+        : [];
+      const suma = Math.round(partes.reduce((s, p) => s + Number(p.monto), 0) * 100) / 100;
+      const montoRed = Math.round(montoNum * 100) / 100;
+      if (partes.length < 2 || suma !== montoRed) {
+        return NextResponse.json(
+          { error: 'El desglose debe tener al menos 2 métodos y sumar el monto total' },
+          { status: 400 }
+        );
+      }
+      desgloseFinal = JSON.stringify(
+        partes.map((p) => ({
+          metodo: p.metodo,
+          monto: Math.round(Number(p.monto) * 100) / 100,
+        }))
+      );
+    }
+
+    // Reserva de stock con decremento condicional: solo baja si de verdad
+    // alcanza, así dos cobros simultáneos no pueden dejar stock negativo.
+    // Si algo falla después (stock justo, transacción, validaciones), se
+    // devuelve lo reservado.
+    for (const i of itemsVenta) {
+      const reserva = await prisma.producto.updateMany({
+        where: { id: i.productoId, negocioId: negocio.id, stock: { gte: i.cantidad } },
+        data: { stock: { decrement: i.cantidad } },
+      });
+      if (reserva.count === 0) {
+        await devolverStock(stockReservado);
+        stockReservado.length = 0;
+        return NextResponse.json(
+          { error: `Stock insuficiente para ${i.nombre}: otro cobro lo agotó al mismo tiempo` },
+          { status: 400 }
+        );
+      }
+      stockReservado.push({ id: i.productoId, cantidad: i.cantidad });
+      // Stock real post-reserva para el Kardex (pudo cambiar por concurrencia).
+      const post = await prisma.producto.findUnique({
+        where: { id: i.productoId },
+        select: { stock: true },
+      });
+      i.stockAnterior = (post?.stock ?? 0) + i.cantidad;
+    }
+
     // Comisión del profesional que hizo el turno (snapshot del % al cobrar)
-    const montoNum = Number(monto);
     const pct = turno.profesional?.porcentajeComision || 0;
     const comision = pct > 0 ? Number(((montoNum * pct) / 100).toFixed(2)) : 0;
 
@@ -82,10 +237,11 @@ export async function POST(request) {
           turnoId: Number(turnoId),
           negocioId: negocio.id,
           monto: montoNum,
-          metodo: metodo,
+          metodo: metodoFinal,
           propina: Number(propina) || 0,
           descuento: Number(descuento) + descuentoCanje,
           comision,
+          desglose: desgloseFinal,
           profesionalId: turno.profesionalId,
         },
         include: { turno: { include: { cliente: true, servicio: true } } },
@@ -135,7 +291,58 @@ export async function POST(request) {
       }
     }
 
-    const [pago] = await prisma.$transaction(operaciones);
+    if (conPase && paseUsado) {
+      operaciones.push(
+        prisma.paseUso.create({
+          data: { paseId: paseUsado.id, turnoId: Number(turnoId) },
+        }),
+        prisma.pase.update({
+          where: { id: paseUsado.id },
+          data: { cantidadUsada: { increment: 1 } },
+        })
+      );
+    }
+
+    // F21: registrar la venta de productos en la misma transacción (comprobante ligado al turno)
+    let indiceVenta = -1;
+    if (itemsVenta.length > 0) {
+      indiceVenta = operaciones.length;
+      const itemsVentaConPrecio = itemsVenta.map((i) => ({
+        productoId: i.productoId,
+        nombre: i.nombre,
+        cantidad: i.cantidad,
+        precio: i.precio,
+        costo: i.costo,
+      }));
+      operaciones.push(
+        prisma.venta.create({
+          data: {
+            negocioId: negocio.id,
+            turnoId: Number(turnoId),
+            metodo: metodoFinal,
+            items: { create: itemsVentaConPrecio },
+          },
+        }),
+        ...itemsVenta.map((i) =>
+          prisma.movimientoStock.create({
+            data: {
+              negocioId: negocio.id,
+              productoId: i.productoId,
+              tipo: 'VENTA',
+              cantidad: -i.cantidad,
+              stockResultante: i.stockAnterior - i.cantidad,
+              referencia: `Venta en cobro de turno ${turnoId}`,
+            },
+          })
+        )
+        // El descuento de stock en sí ya lo hizo la reserva condicional.
+      );
+    }
+
+    const resultadoOperaciones = await prisma.$transaction(operaciones);
+    ventaConfirmada = true;
+    const pago = resultadoOperaciones[0];
+    const venta = indiceVenta >= 0 ? resultadoOperaciones[indiceVenta] : null;
 
     // Tarjetas de sellos: sumar un sello en cada tarjeta activa que aplique al servicio
     const sellos = [];
@@ -176,8 +383,12 @@ export async function POST(request) {
       }
     } catch {}
 
-    return NextResponse.json({ ...pago, sellos }, { status: 201 });
+    return NextResponse.json({ ...pago, sellos, pase: conPase ? paseUsado : null, ventaId: venta?.id ?? null }, { status: 201 });
   } catch (error) {
+    // Si el cobro no se concretó, el stock reservado vuelve a su lugar.
+    if (!ventaConfirmada && stockReservado.length > 0) {
+      await devolverStock(stockReservado);
+    }
     if (error.code === 'P2002') {
       return NextResponse.json({ error: 'Ya existe un pago para este turno' }, { status: 400 });
     }
@@ -198,7 +409,7 @@ export async function PATCH(request) {
 
     const turno = await prisma.turno.findFirst({
       where: { id: Number(turnoId), negocioId: negocio.id },
-      include: { servicio: true },
+      include: { servicio: true, cliente: true },
     });
     if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
 
@@ -211,6 +422,17 @@ export async function PATCH(request) {
         prisma.turno.update({ where: { id: turno.id }, data: { estado: 'FALTA_PAGAR' } }),
       ];
       if (!deuda && turno.servicio && turno.servicio.precio > 0) {
+        if (turno.cliente) {
+          const fiados = parseConfig(negocio.config).fiados;
+          const tope = await topeDisponibleDe(prisma, turno.cliente, negocio.id, fiados);
+          const errorTope = formatearTope(tope, turno.servicio.precio);
+          if (errorTope) {
+            return NextResponse.json(
+              { error: errorTope, turnoAbierto: true },
+              { status: 400 }
+            );
+          }
+        }
         operaciones.push(
           prisma.deuda.create({
             data: {

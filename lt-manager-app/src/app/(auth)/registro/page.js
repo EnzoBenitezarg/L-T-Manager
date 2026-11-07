@@ -49,16 +49,15 @@ function RegistroForm() {
 
   const esNegocio = tipo === TIPOS.NEGOCIO;
   const opcionActiva = TIPO_OPTIONS.find((t) => t.key === tipo);
+  // La demo no se ofrece en producción salvo que el build la habilite.
+  const demoVisible = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEMO === '1';
 
   async function entrarDemo() {
+    if (!demoVisible) return;
     setError('');
     setDemoLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'demo@ltmanager.com', password: 'demo1234' }),
-      });
+      const res = await fetch('/api/auth/demo', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'No se pudo entrar a la demo');
@@ -102,7 +101,8 @@ function RegistroForm() {
         return;
       }
       if (tipo === TIPOS.NEGOCIO) {
-        router.push('/plan');
+        // Con la prueba gratis activa (trial) se entra directo al panel.
+        router.push(data.planConfirmado ? '/dashboard' : '/plan');
       } else if (tipo === TIPOS.CLIENTE) {
         router.push('/cuenta');
       } else {
@@ -126,7 +126,7 @@ function RegistroForm() {
       </h1>
       <p className={styles.subtitle}>
         {esGoogle
-          ? 'Ingresaste con Google. Elegí cómo vas a usar L&T Agendas.'
+          ? 'Ingresaste con Google. Elegí cómo vas a usar B&T Manager.'
           : 'Elegí cómo la vas a usar y completá tus datos.'}
       </p>
 
@@ -204,12 +204,12 @@ function RegistroForm() {
               className={styles.input}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               autoComplete="new-password"
               minLength={6}
               required
             />
-            <p className={styles.hint}>Mínimo 6 caracteres.</p>
+            <p className={styles.hint}>Mínimo 8 caracteres, con letras y números.</p>
           </div>
         )}
 
@@ -287,25 +287,27 @@ function RegistroForm() {
         </button>
       </form>
 
-      <div className={styles.demo}>
-        <div>
-          <p className={styles.demoTitle}>¿Querés verlo antes?</p>
-          <p className={styles.demoText}>
-            Entrá a una cuenta con turnos, cobros y clientes de ejemplo ya cargados.
-          </p>
+      {demoVisible && (
+        <div className={styles.demo}>
+          <div>
+            <p className={styles.demoTitle}>¿Querés verlo antes?</p>
+            <p className={styles.demoText}>
+              Entrá a una cuenta con turnos, cobros y clientes de ejemplo ya cargados.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={styles.demoBtn}
+            onClick={entrarDemo}
+            disabled={loading || demoLoading}
+          >
+            <span>
+              <Icono nombre="eye" size={16} />
+              {demoLoading ? 'Entrando...' : 'Entrar a la demo'}
+            </span>
+          </button>
         </div>
-        <button
-          type="button"
-          className={styles.demoBtn}
-          onClick={entrarDemo}
-          disabled={loading || demoLoading}
-        >
-          <span>
-            <Icono nombre="eye" size={16} />
-            {demoLoading ? 'Entrando...' : 'Entrar a la demo'}
-          </span>
-        </button>
-      </div>
+      )}
 
       <p className={styles.switchText}>
         ¿Ya tenés cuenta?{' '}

@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { getUsuario } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
 import { TIPOS } from '@/lib/permisos';
-import { puedeEntrarAlPanel } from '@/lib/planes';
+import { puedeEntrarAlPanel, puedeIniciarTrial, datosAltaTrial } from '@/lib/planes';
 import { VERSION_TERMINOS } from '@/lib/legalTextos';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +45,8 @@ export async function POST(request) {
           modulos: JSON.stringify(rubroModulos(rubro)),
         },
       };
+      // Igual que el registro normal: el negocio arranca con prueba gratis (N6).
+      if (puedeIniciarTrial(usuario)) Object.assign(data, datosAltaTrial());
     }
 
     const actualizado = await prisma.usuario.update({

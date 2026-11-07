@@ -1,0 +1,129 @@
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+}
+
+.bichoWrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  height: 120px;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.arrastrando {
+  transition-duration: 0ms !important;
+}
+
+.restaurar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 140;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: var(--c-surface);
+  color: var(--c-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: var(--sh-md);
+}
+
+.restaurar:hover {
+  border-color: var(--c-accent);
+}
+
+@media (max-width: 768px) {
+  .restaurar {
+    bottom: 76px;
+  }
+}
+
+.marca {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--c-accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-accent) 12%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 18%, transparent);
+  pointer-events: none;
+  animation: latido 1.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.bichoBoton {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrastrando .bichoBoton {
+  cursor: grabbing;
+}
+
+.bichoBoton:focus-visible {
+  outline: 3px solid var(--c-accent);
+  outline-offset: 4px;
+}
+
+.bichoBoton:hover .bicho {
+  transform: scale(1.04);
+}
+
+.bichoBoton:active .bicho {
+  transform: scale(0.94);
+}
+
+.arrastrando .bicho {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.bicho {
+  transition: transform 180ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@media (max-width: 768px) {
+  .bichoWrap,
+  .bichoBoton {
+    width: 104px;
+    height: 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bichoWrap {
+    transition-duration: 1ms !important;
+  }
+
+  .bicho {
+    transition: none;
+  }
+}

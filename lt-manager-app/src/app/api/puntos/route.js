@@ -1,12 +1,13 @@
+import { exigirNegocio } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 // GET /api/puntos — historial de movimientos de puntos del negocio
 // Query opcional: ?clienteId=1 para limitar a un cliente
 export async function GET(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirNegocio();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const { searchParams } = new URL(request.url);
     const clienteId = Number(searchParams.get('clienteId'));

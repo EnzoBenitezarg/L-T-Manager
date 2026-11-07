@@ -1,4 +1,4 @@
-// Textos legales de L&T Manager.
+// Textos legales de B&T Manager.
 // Fuente única de verdad para versionar y no duplicar contenido entre páginas.
 // IMPORTANTE (pre-lanzamiento): completar razón social, CUIT y domicilio real
 // en RESPONSABLE antes de publicar. Los campos en null se muestran como
@@ -10,14 +10,15 @@ export const LEGAL_ACTUALIZADO = '2026-08-01';
 // Versión que se guarda al aceptar Términos + Privacidad en el registro.
 export const VERSION_TERMINOS = VERSION_LEGAL;
 
+// Los datos del responsable salen del entorno: así el build de producción no
+// publica placeholders y no hace falta tocar código para completarlos.
 export const RESPONSABLE = {
-  nombre: 'L&T Manager',
+  nombre: 'B&T Manager',
   email: 'soporte@ltmanager.com',
   emailDatos: 'privacidad@ltmanager.com',
-  // TODO pre-lanzamiento: completar si se registra empresa.
-  razonSocial: null,
-  cuit: null,
-  domicilio: null,
+  razonSocial: process.env.LEGAL_RAZON_SOCIAL || 'B&T Software',
+  cuit: process.env.LEGAL_CUIT || null,
+  domicilio: process.env.LEGAL_DOMICILIO || null,
 };
 
 export const EMAIL_SOPORTE = RESPONSABLE.email;
@@ -32,7 +33,7 @@ const PRIVACIDAD_AR = [
     id: 'responsable',
     titulo: '1. Responsable del tratamiento',
     parrafos: [
-      'El responsable del tratamiento de los datos personales es L&T Manager. Podés contactarnos por cualquier consulta sobre tus datos en {emailDatos}.',
+      'El responsable del tratamiento de los datos personales es B&T Manager. Podés contactarnos por cualquier consulta sobre tus datos en {emailDatos}.',
       'Domicilio legal: {domicilio}.',
     ],
   },
@@ -62,8 +63,8 @@ const PRIVACIDAD_AR = [
     id: 'roles',
     titulo: '4. Nuestro rol y el rol del negocio',
     parrafos: [
-      'L&T Manager actúa como encargado (procesador) de los datos de los clientes que el negocio carga en la plataforma. El negocio usuario es el responsable de esos datos: debe tratarlos con licitud, informar a sus clientes y contar con la legitimación necesaria para incluirlos.',
-      'L&T Manager es responsable de los datos de la cuenta del negocio (usuarios) y de los datos técnicos de uso del servicio.',
+      'B&T Manager actúa como encargado (procesador) de los datos de los clientes que el negocio carga en la plataforma. El negocio usuario es el responsable de esos datos: debe tratarlos con licitud, informar a sus clientes y contar con la legitimación necesaria para incluirlos.',
+      'B&T Manager es responsable de los datos de la cuenta del negocio (usuarios) y de los datos técnicos de uso del servicio.',
     ],
   },
   {
@@ -123,7 +124,7 @@ const PRIVACIDAD_GLOBAL = [
     id: 'responsable',
     titulo: '1. Responsable del tratamiento',
     parrafos: [
-      'Responsable: L&T Manager. Contacto de protección de datos: {emailDatos}. Domicilio legal: {domicilio}.',
+      'Responsable: B&T Manager. Contacto de protección de datos: {emailDatos}. Domicilio legal: {domicilio}.',
       'La operación del servicio se realiza desde Argentina.',
     ],
   },
@@ -149,7 +150,7 @@ const PRIVACIDAD_GLOBAL = [
     id: 'roles',
     titulo: '4. Roles',
     parrafos: [
-      'L&T Manager es encargado (procesador) de los datos de los clientes del negocio; el negocio usuario es el responsable y determina la finalidad de ese tratamiento.',
+      'B&T Manager es encargado (procesador) de los datos de los clientes del negocio; el negocio usuario es el responsable y determina la finalidad de ese tratamiento.',
     ],
   },
   {
@@ -194,14 +195,14 @@ const TERMINOS_AR = [
     id: 'aceptacion',
     titulo: '1. Aceptación',
     parrafos: [
-      'Al crear una cuenta y usar L&T Manager aceptás estos Términos y Condiciones y la Política de Privacidad. Si no estás de acuerdo, no uses el servicio.',
+      'Al crear una cuenta y usar B&T Manager aceptás estos Términos y Condiciones y la Política de Privacidad. Si no estás de acuerdo, no uses el servicio.',
     ],
   },
   {
     id: 'servicio',
     titulo: '2. Qué es el servicio',
     parrafos: [
-      'L&T Manager es un software de gestión para negocios (turnos, clientes, cobros, reportes y mensajería). Es un complemento de herramientas como WhatsApp: no envía mensajes por su cuenta, prepara el contenido para que el negocio lo envíe.',
+      'B&T Manager es un software de gestión para negocios (turnos, clientes, cobros, reportes y mensajería). Es un complemento de herramientas como WhatsApp: no envía mensajes por su cuenta, prepara el contenido para que el negocio lo envíe.',
     ],
   },
   {
@@ -218,7 +219,7 @@ const TERMINOS_AR = [
     titulo: '4. Datos de tus clientes',
     parrafos: [
       'El negocio es el responsable de los datos de sus clientes que carga en la plataforma. Te comprometés a tratarlos con licitud y a contar con la legitimación necesaria (por ejemplo, el consentimiento de tus clientes).',
-      'L&T Manager actúa como encargado de esos datos y los trata siguiendo tus instrucciones y la Política de Privacidad.',
+      'B&T Manager actúa como encargado de esos datos y los trata siguiendo tus instrucciones y la Política de Privacidad.',
     ],
   },
   {
@@ -229,7 +230,7 @@ const TERMINOS_AR = [
       'Precios en pesos argentinos (ARS), impuestos incluidos salvo indicación en contrario. El medio de pago previsto es MercadoPago.',
       'La suscripción se renueva automáticamente por período. Podés cancelar antes del vencimiento para que no se renueve.',
       'Si das de baja el plan, la cuenta sigue funcionando hasta el vencimiento del período pago y después el panel queda bloqueado. Tus datos se conservan.',
-      'Los períodos parciales no se reembolsan, salvo error atribuible a L&T Manager. En ese caso se detallan los supuestos y se devuelve el monto correspondiente.',
+      'Los períodos parciales no se reembolsan, salvo error atribuible a B&T Manager. En ese caso se detallan los supuestos y se devuelve el monto correspondiente.',
       'Si cambiamos el precio, avisamos con 30 días de anticipación. Si no aceptás el nuevo precio, podés cancelar sin cargo.',
       'Derecho de arrepentimiento (Ley 24.240 y Res. 424/2020): tenés 10 días desde la contratación para arrepentirte sin costo. Escribí a {emailSoporte}.',
       'Falta de pago: el plan puede suspenderse y, tras un período de gracia, degradarse. No borramos tus datos durante el período de gracia.',
@@ -239,14 +240,14 @@ const TERMINOS_AR = [
     id: 'licencia',
     titulo: '6. Licencia de uso',
     parrafos: [
-      'Te otorgamos una licencia personal, limitada, no exclusiva, no transferible y no sublicenciable para usar el software dentro de tu negocio. No incluye licencia sobre la marca ni el logo de L&T Manager.',
+      'Te otorgamos una licencia personal, limitada, no exclusiva, no transferible y no sublicenciable para usar el software dentro de tu negocio. No incluye licencia sobre la marca ni el logo de B&T Manager.',
     ],
   },
   {
     id: 'pi',
     titulo: '7. Propiedad intelectual',
     parrafos: [
-      'El software, el código, el diseño, el logo y la marca L&T Manager son de nuestra propiedad. Vos conservás la titularidad de tus datos y de los de tus clientes.',
+      'El software, el código, el diseño, el logo y la marca B&T Manager son de nuestra propiedad. Vos conservás la titularidad de tus datos y de los de tus clientes.',
     ],
   },
   {
@@ -277,7 +278,7 @@ const TERMINOS_AR = [
     id: 'indemnidad',
     titulo: '11. Indemnidad',
     parrafos: [
-      'El negocio usuario responde y mantiene indemne a L&T Manager frente a reclamos de terceros derivados del mal uso de los datos de sus clientes o de conductas que infrinjan estos Términos o la ley.',
+      'El negocio usuario responde y mantiene indemne a B&T Manager frente a reclamos de terceros derivados del mal uso de los datos de sus clientes o de conductas que infrinjan estos Términos o la ley.',
     ],
   },
   {

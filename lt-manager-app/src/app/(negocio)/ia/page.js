@@ -6,6 +6,7 @@ import Icono from '@/components/ui/Icono';
 import Modal from '@/components/ui/Modal';
 import AvisoIA from '@/components/negocio/AvisoIA';
 import AIResultBadge from '@/components/negocio/AIResultBadge';
+import TarjetaAccion from '@/components/ia/TarjetaAccion';
 import { TEXTO_IA_LARGO } from '@/lib/iaTransparencia';
 import styles from './page.module.css';
 
@@ -241,6 +242,61 @@ export default function AsistenteIA() {
     });
   }
 
+  // Actualiza sólo el estado de una tarjeta de acción, sin tocar el resto del chat.
+  function actualizarEstadoAccion(idConv, idMsg, estado) {
+    setConversaciones((prev) => {
+      const lista = prev.map((c) => {
+        if (c.id !== idConv) return c;
+        return {
+          ...c,
+          mensajes: (c.mensajes || []).map((m) => (m.id === idMsg ? { ...m, accionEstado: estado } : m)),
+        };
+      });
+      persistir(lista);
+      return lista;
+    });
+  }
+
+  async function aplicarAccion(convId, mensaje) {
+    const propuesta = mensaje.accionPropuesta;
+    if (!propuesta?.args) return;
+
+    actualizarEstadoAccion(convId, mensaje.id, { fase: 'ejecutando' });
+
+    try {
+      const res = await fetch('/api/ia/accion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool: propuesta.tool, args: propuesta.args, huella: propuesta.huella }),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        actualizarEstadoAccion(convId, mensaje.id, {
+          fase: 'aplicada',
+          mensaje: data.yaAplicada ? 'Esta acción ya se había aplicado antes.' : data.mensaje,
+        });
+        return;
+      }
+
+      // Un 409 significa que el registro cambió desde que se propuso: la
+      // propuesta ya no sirve y reintentar no la arregla, hay que pedirla de nuevo.
+      actualizarEstadoAccion(convId, mensaje.id, {
+        fase: 'error',
+        mensaje: data?.error || 'No se pudo aplicar la acción.',
+      });
+    } catch {
+      actualizarEstadoAccion(convId, mensaje.id, {
+        fase: 'error',
+        mensaje: 'No pude conectarme con el servidor. Intentá de nuevo.',
+      });
+    }
+  }
+
+  function descartarAccion(convId, mensaje) {
+    actualizarEstadoAccion(convId, mensaje.id, { fase: 'rechazada' });
+  }
+
   async function enviar(mensaje, opciones = {}) {
     const { breve = false, hablar = false } = opciones;
     const texto = (mensaje || input).trim();
@@ -274,23 +330,98 @@ export default function AsistenteIA() {
       const res = await fetch('/api/ia', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: texto, historial: historialReciente, breve }),
+        body: JSON.stringify({ mensaje: texto, historial: historialReciente, breve, stream: true }),
       });
-      const data = await res.json();
 
-      if (res.ok && data.respuesta) {
+      const esStream = (res.headers.get('content-type') || '').includes('text/event-stream');
+
+      if (esStream && res.ok && res.body) {
+        const idMsg = nuevoId();
+        let acumulado = '';
+        let eventoFinal = null;
+
+        const pintar = () => {
+          actualizarConversacion(idActual, [
+            ...listaMensajesBase,
+            {
+              id: idMsg,
+              role: 'assistant',
+              content: acumulado || '…',
+              hora: formatHora(),
+            },
+          ]);
+        };
+        pintar();
+
+        const reader = res.body.getReader();
+        const decodificador = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decodificador.decode(value, { stream: true });
+          const partes = buffer.split('\n\n');
+          buffer = partes.pop() || '';
+          for (const parte of partes) {
+            const linea = parte.trim();
+            if (!linea.startsWith('data:')) continue;
+            let evento;
+            try {
+              evento = JSON.parse(linea.slice(5).trim());
+            } catch {
+              continue;
+            }
+            if (evento.delta) {
+              acumulado += evento.delta;
+              pintar();
+            }
+            if (evento.fin) eventoFinal = evento;
+          }
+        }
+
+        const textoFinal = eventoFinal?.respuesta || acumulado;
         const primeraRespuesta = !listaMensajesBase.some((m) => m.role === 'assistant');
-        const contenido = primeraRespuesta && data.avisoIA
-          ? `${TEXTO_IA_LARGO}\n\n${data.respuesta}`
-          : data.respuesta;
-        const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: contenido, hora: formatHora() }];
+        const contenido =
+          primeraRespuesta && eventoFinal?.avisoIA ? `${TEXTO_IA_LARGO}\n\n${textoFinal}` : textoFinal;
+        const final = [
+          ...listaMensajesBase,
+          {
+            id: idMsg,
+            role: 'assistant',
+            content: contenido,
+            hora: formatHora(),
+            ...(eventoFinal?.accionPropuesta
+              ? { accionPropuesta: eventoFinal.accionPropuesta, accionEstado: { fase: 'pendiente' } }
+              : {}),
+          },
+        ];
         actualizarConversacion(idActual, final);
-        if (hablar && leerRef.current) hablar(data.respuesta);
+        if (hablar && leerRef.current) hablar(textoFinal);
       } else {
-        const tipo = data?.tipo || 'ERROR_SERVICIO';
-        const info = ERRORES_UI[tipo] || ERRORES_UI.ERROR_SERVICIO;
-        const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: `**${info.titulo}**\n\n${info.detalle}`, hora: formatHora(), esError: true }];
-        actualizarConversacion(idActual, final);
+        const data = await res.json();
+
+        if (res.ok && data.respuesta) {
+          const primeraRespuesta = !listaMensajesBase.some((m) => m.role === 'assistant');
+          const contenido = primeraRespuesta && data.avisoIA
+            ? `${TEXTO_IA_LARGO}\n\n${data.respuesta}`
+            : data.respuesta;
+          const final = [...listaMensajesBase, {
+            id: nuevoId(),
+            role: 'assistant',
+            content: contenido,
+            hora: formatHora(),
+            ...(data.accionPropuesta
+              ? { accionPropuesta: data.accionPropuesta, accionEstado: { fase: 'pendiente' } }
+              : {}),
+          }];
+          actualizarConversacion(idActual, final);
+          if (hablar && leerRef.current) hablar(data.respuesta);
+        } else {
+          const tipo = data?.tipo || 'ERROR_SERVICIO';
+          const info = ERRORES_UI[tipo] || ERRORES_UI.ERROR_SERVICIO;
+          const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: `**${info.titulo}**\n\n${info.detalle}`, hora: formatHora(), esError: true }];
+          actualizarConversacion(idActual, final);
+        }
       }
     } catch {
       const final = [...listaMensajesBase, { id: nuevoId(), role: 'assistant', content: `**Sin conexión**\n\nNo se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.`, hora: formatHora(), esError: true }];
@@ -542,7 +673,7 @@ export default function AsistenteIA() {
             </div>
             <div className={styles.workspaceHeaderInfo}>
               <div className={styles.workspaceHeaderTitles}>
-                <h2 className={styles.workspaceTitle}>Asistente IA de L&T</h2>
+                <h2 className={styles.workspaceTitle}>Asistente IA de B&T</h2>
               </div>
               <p className={styles.workspaceSub}>En línea · datos en tiempo real</p>
             </div>
@@ -618,6 +749,14 @@ export default function AsistenteIA() {
                   <div className={styles.burbuja}>
                     {m.role === 'assistant' ? <Markdown content={contenidoParaMostrar} /> : m.content}
                   </div>
+                  {m.accionPropuesta && (
+                    <TarjetaAccion
+                      propuesta={m.accionPropuesta}
+                      estado={m.accionEstado}
+                      onAprobar={() => aplicarAccion(idActiva, m)}
+                      onRechazar={() => descartarAccion(idActiva, m)}
+                    />
+                  )}
                   {m.role === 'assistant' && !m.esError && (
                     <div className={styles.iaBadgeRow}><AIResultBadge /></div>
                   )}

@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo, getUsuario, getMiembroActivo, hashPassword } from '@/lib/auth';
+import { getMiembroActivo, hashPassword } from '@/lib/auth';
+import { exigirNegocio, exigirAdmin } from '@/lib/apiSegura';
 import { esAdmin, esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
+import { limiteUsuarios } from '@/lib/planes';
+import { puedeAgregarMiembro, textoLimiteUsuarios } from '@/lib/limites';
 
 // GET /api/miembros — equipo (profesionales) del negocio activo
+// (cualquier miembro puede listar: turnos/ventas eligen profesional)
 export async function GET() {
-  const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
-  if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirNegocio();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const { usuario, negocio } = ctxGuard;
   const miembro = await getMiembroActivo(negocio.id);
   const esAdmin = esAdminDeNegocio(usuario, negocio, miembro);
   try {
@@ -35,12 +40,9 @@ export async function GET() {
 
 // POST /api/miembros — agregar un empleado/profesional al negocio activo
 export async function POST(request) {
-  const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
-  if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
-  const miembro = await getMiembroActivo(negocio.id);
-  if (!esAdminDeNegocio(usuario, negocio, miembro)) {
-    return NextResponse.json({ error: 'Solo el dueño o un encargado puede administrar el equipo' }, { status: 403 });
-  }
+  const ctxGuard = await exigirAdmin();
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const { usuario, negocio } = ctxGuard;
   try {
     const body = await request.json();
     const email = String(body.email || '').trim().toLowerCase();
@@ -58,10 +60,29 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Ingresá un email válido para el empleado' }, { status: 400 });
     }
 
+    // Tope de usuarios del plan (lo define la cuenta dueña del negocio).
+    const duenio = await prisma.usuario.findUnique({
+      where: { id: negocio.usuarioId },
+      select: { plan: true },
+    });
+    const limite = limiteUsuarios(duenio?.plan);
+    const actuales = await prisma.miembro.count({ where: { negocioId: negocio.id } });
+    if (!puedeAgregarMiembro(actuales, limite)) {
+      return NextResponse.json(
+        {
+          error: `Tu plan incluye ${textoLimiteUsuarios(limite)}. Pasate a un plan mayor para sumar más gente.`,
+          codigo: 'LIMITE_USUARIOS',
+          limite: Number.isFinite(limite) ? limite : null,
+          actuales,
+        },
+        { status: 403 }
+      );
+    }
+
     let usuarioEmpleado = await prisma.usuario.findUnique({ where: { email } });
     if (!usuarioEmpleado) {
-      if (password.length < 6) {
-        return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
+      if (password.length < 8) {
+        return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 });
       }
       usuarioEmpleado = await prisma.usuario.create({
         data: {

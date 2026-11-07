@@ -10,7 +10,7 @@ export async function GET() {
     const compras = await prisma.compra.findMany({
       where: { negocioId: negocio.id },
       orderBy: { fecha: 'desc' },
-      include: { proveedor: true, items: true },
+      include: { proveedor: true, items: true, abonos: { orderBy: { fecha: 'desc' } } },
     });
     return NextResponse.json(compras);
   } catch {
@@ -24,11 +24,20 @@ export async function POST(request) {
   const negocio = ctx.negocio;
   try {
     const body = await request.json();
-    const { proveedorId, fecha, notas, items } = body;
+    const { proveedorId, fecha, notas, items, credito, vencimiento } = body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Faltan ítems' }, { status: 400 });
     }
+
+    let venc = null;
+    if (vencimiento) {
+      venc = new Date(vencimiento);
+      if (Number.isNaN(venc.getTime())) {
+        return NextResponse.json({ error: 'Fecha de vencimiento inválida' }, { status: 400 });
+      }
+    }
+    const esCredito = credito === true && venc !== null;
 
     for (const it of items) {
       const cantidad = Number(it.cantidad);
@@ -67,6 +76,10 @@ export async function POST(request) {
           fecha: fecha ? new Date(fecha) : new Date(),
           monto,
           notas: notas || null,
+          credito: esCredito,
+          vencimiento: esCredito ? venc : null,
+          estado: esCredito ? 'PENDIENTE' : 'PAGADA',
+          saldo: esCredito ? monto : 0,
           proveedorId: proveedorId ? Number(proveedorId) : null,
           negocioId: negocio.id,
           items: {
@@ -78,7 +91,7 @@ export async function POST(request) {
             })),
           },
         },
-        include: { proveedor: true, items: true },
+        include: { proveedor: true, items: true, abonos: true },
       });
 
       for (const it of productosResueltos) {

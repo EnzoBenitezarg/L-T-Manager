@@ -25,6 +25,24 @@
   color: var(--c-accent);
 }
 
+.totalPagarBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--c-yellow-dim);
+  color: var(--c-yellow-ink);
+  border: 1px solid color-mix(in oklab, var(--c-yellow) 40%, transparent);
+  border-radius: var(--r-md);
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+}
+
+.totalPagarBar strong {
+  font-size: 1.1rem;
+  color: var(--c-yellow-solid);
+}
+
 .tabs {
   display: flex;
   gap: 0.5rem;
@@ -86,6 +104,79 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--c-text);
+}
+
+.compraTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.estadoChip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--r-full);
+  line-height: 1.4;
+}
+
+.estadoPendiente {
+  background: var(--c-yellow-dim);
+  color: var(--c-yellow-ink);
+}
+
+.estadoPagada {
+  background: var(--c-green-dim);
+  color: var(--c-green-ink);
+}
+
+.compraMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.saldo {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--c-yellow-ink);
+  background: var(--c-yellow-dim);
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--r-md);
+}
+
+.vence {
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+}
+
+.abonoRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.abonoTitulo {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.abonoChip {
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+  background: var(--c-bg);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--r-md);
+}
+
+.compraAction {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
 }
 
 .compraFecha {
@@ -207,6 +298,83 @@
 .totalLine strong {
   color: var(--c-accent);
   font-size: 1.1rem;
+}
+
+.creditoRow {
+  display: flex;
+  align-items: center;
+  margin: 0.9rem 0 0.5rem;
+}
+
+.creditoLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.creditoLabel input[type='checkbox'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+.pagoResumen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.pagoResumenLabel {
+  font-size: 0.85rem;
+  color: var(--c-text-2);
+  overflow-wrap: anywhere;
+}
+
+.pagoResumen strong {
+  font-size: 1rem;
+  color: var(--c-accent);
+  flex-shrink: 0;
+}
+
+.pagoRapido {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.chipAccion {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: var(--r-full);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: all var(--t-fast);
+}
+
+.chipAccion:hover {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+.chipAccion:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .proveedorCard {

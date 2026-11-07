@@ -1,0 +1,74 @@
+/* Landing por rubro (/para/[rubro]) — M4.
+   El resto del layout se apoya en landing.module.css. */
+
+.beneficios {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beneficio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.beneficioIcono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+}
+
+.beneficioTitulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--c-text);
+}
+
+.beneficioTexto {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+@media (min-width: 640px) {
+  .beneficios {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.rubroLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text);
+  transition: color var(--t-fast);
+}
+
+.rubroLink:hover,
+.rubroLink:focus-visible {
+  color: var(--c-accent-ink);
+}
+
+.rubroLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-sm);
+}

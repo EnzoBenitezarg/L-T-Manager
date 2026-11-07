@@ -12,6 +12,13 @@ export default function DashboardLoading() {
         <Skeleton width="260px" height="0.9rem" radius="var(--r-sm)" />
       </div>
 
+      {/* Panel "Hoy" (misma grilla 1/3 que .hoyPanel) */}
+      <div className={styles.loadingHoy}>
+        {[...Array(3)].map((_, i) => (
+          <Skeleton key={i} height="104px" radius="var(--r-xl)" />
+        ))}
+      </div>
+
       {/* KPIs (misma grilla 2/4 que .statsGrid) */}
       <div className={styles.loadingGrid}>
         {[...Array(4)].map((_, i) => (

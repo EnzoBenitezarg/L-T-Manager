@@ -13,6 +13,7 @@ const TIPOS = {
   CIERRE_CAJA: { label: '🔒 Cierre de caja', para: () => '' },
   CUMPLEANOS: { label: '🎂 Cumpleaños', para: (m) => (m.cliente ? m.cliente.nombre : '') },
   REACTIVACION: { label: '💫 Reactivación', para: (m) => (m.cliente ? m.cliente.nombre : '') },
+  OFERTA_SLOT: { label: '🎁 Turno liberado', para: (m) => (m.cliente ? m.cliente.nombre : '') },
 };
 
 function Switch({ on, onChange, label }) {

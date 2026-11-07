@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import ComboBox from '@/components/ui/ComboBox';
 import PresupuestoPDFBtn from '@/components/negocio/PresupuestoPDFBtn';
 import AIResultBadge from '@/components/negocio/AIResultBadge';
 import styles from './presupuestos.module.css';
@@ -132,7 +132,7 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
       </div>
 
       <div className={styles.label}>Cliente (opcional)</div>
-      <SelectBusqueda
+      <ComboBox
         options={clientes}
         valueKey="id"
         labelKey="nombre"

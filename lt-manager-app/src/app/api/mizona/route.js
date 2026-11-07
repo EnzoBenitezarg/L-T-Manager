@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo, getUsuario, getMiembroActivo } from '@/lib/auth';
+import { getUsuario, getMiembroActivo } from '@/lib/auth';
+import { exigirModulo } from '@/lib/apiSegura';
 
 // GET /api/mizona — agenda y comisiones del miembro activo (todo el negocio si es dueño/admin)
 export async function GET() {
-  const [usuario, negocio] = await Promise.all([getUsuario(), getNegocioActivo()]);
-  if (!usuario || !negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('mizona');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const { usuario, negocio } = ctxGuard;
   try {
     const miembro = await getMiembroActivo(negocio.id);
 

@@ -1,6 +1,7 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
+import { limiteDeNegocio } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,8 +28,17 @@ function extraerJson(respuesta) {
 // El dueño describe lo que quiere cotizar (ej: "corte + barba + una pomada")
 // y la IA arma la lista de ítems con precios reales del negocio.
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay un negocio activo seleccionado.' }, { status: 401 });
+  const ctxGuard = await exigirModulo('ia');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
+
+  const tope = await limiteDeNegocio(negocio.id, 'ia:presupuesto', 30);
+  if (tope) {
+    return NextResponse.json(
+      { error: 'Llegaste al tope de presupuestos por hora. Se reinicia en una hora.' },
+      { status: 429, headers: { 'Retry-After': String(tope.reintentarEn) } }
+    );
+  }
 
   if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
     return NextResponse.json({ error: 'El asistente no está configurado. Faltan las credenciales de Cloudflare en el .env.' }, { status: 500 });

@@ -1,0 +1,8 @@
+{
+  "crons": [
+    { "path": "/api/cron/mensajes", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/recurrentes", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/vencimientos", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/mantenimiento", "schedule": "15 3 * * *" }
+  ]
+}

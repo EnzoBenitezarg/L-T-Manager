@@ -1,11 +1,12 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 // GET /api/bloqueos — listar, opcionalmente por fecha o recurrentes
 export async function GET(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('turnos');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const { searchParams } = new URL(request.url);
     const fecha = searchParams.get('fecha');
@@ -29,8 +30,9 @@ export async function GET(request) {
 
 // POST /api/bloqueos — crear bloqueo
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('turnos');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const body = await request.json();
     const { fecha, horaInicio, horaFin, diaSemana, motivo, diaCompleto } = body;

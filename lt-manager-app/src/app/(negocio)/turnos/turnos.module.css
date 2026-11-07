@@ -753,6 +753,90 @@
   gap: var(--sp-3);
 }
 
+.input {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: 0.9375rem;
+  color: var(--c-text);
+  background-color: var(--c-surface);
+  outline: none;
+  font-family: var(--font);
+}
+
+.input:focus-visible {
+  border-color: var(--c-accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- F21: venta de productos al cobrar un turno ---------- */
+.cobroProductos {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.cobroProductosTitulo {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: var(--sp-2);
+}
+
+.cobroProductosOpc {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--c-text-3);
+}
+
+.cobroProductosAdd {
+  align-self: flex-end;
+  margin-bottom: var(--sp-3);
+}
+
+.cobroProductosList {
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--c-border-2);
+}
+
+.cobroProductosItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px dashed var(--c-border-2);
+}
+
+.cobroProductosNombre {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--c-text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cobroProductosMonto {
+  font-weight: 700;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+.cobroProductosTotal {
+  margin-top: var(--sp-2);
+  text-align: right;
+  font-size: 0.9rem;
+  color: var(--c-text-2);
+}
+
+.cobroProductosTotal strong {
+  color: var(--c-accent);
+}
+
 .conflicto {
   border: 1px solid var(--c-red);
   background: var(--c-red-dim);
@@ -1150,4 +1234,37 @@
   .franjaHeader::after {
     display: none;
   }
+}
+
+.semanaCarril {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: var(--sp-2);
+}
+
+.semanaCarrilHead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.semanaCarrilDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.semanaTurno {
+  cursor: grab;
+}
+
+.semanaTurno:active {
+  cursor: grabbing;
 }

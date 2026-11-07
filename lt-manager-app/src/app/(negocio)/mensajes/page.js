@@ -8,11 +8,13 @@ import Input from '@/components/ui/Input';
 import Icono from '@/components/ui/Icono';
 import TabBar from '@/components/ui/TabBar';
 import BuzonAutomatico from './BuzonAutomatico';
+import RiesgoPanel from './RiesgoPanel';
 import styles from './mensajes.module.css';
 
 const TABS = [
   { key: 'manual', label: 'Manual', icono: 'send' },
   { key: 'auto', label: 'Automático', icono: 'zap' },
+  { key: 'riesgo', label: 'En riesgo', icono: 'bell' },
 ];
 
 const NEGOCIO_ESTIMADO = 'tu negocio';
@@ -485,6 +487,14 @@ export default function MensajesPage() {
         </div>
       )}
       </>
+      ) : vista === 'riesgo' ? (
+        <div>
+          <PageHeader
+            title="Clientes en riesgo"
+            subtitle="Sin turnos hace tiempo: reactivalos con un mensaje listo para enviar"
+          />
+          <RiesgoPanel />
+        </div>
       ) : (
         <div>
           <PageHeader

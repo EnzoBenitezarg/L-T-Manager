@@ -8,6 +8,12 @@
 
 .list { display: flex; flex-direction: column; gap: var(--sp-3); }
 
+.miembro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -155,6 +161,98 @@
 }
 
 .formActions { display: flex; gap: var(--sp-3); }
+
+/* ── Días libres (F24) ──────────────────────────────────────────── */
+
+.recesoSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.recesoTitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.recesoVacio {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--c-text-3);
+}
+
+.recesoLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.recesoItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  font-size: 0.82rem;
+}
+
+.recesoRango { font-weight: 600; color: var(--c-text); min-width: 0; }
+
+.recesoAfecta { font-size: 0.75rem; color: var(--c-text-3); font-variant-numeric: tabular-nums; }
+.recesoAfectaOn { color: var(--c-accent-ink); font-weight: 700; }
+
+.recesoDelete {
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.recesoForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.recesoInput {
+  flex: 1 1 130px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.85rem;
+  font-family: var(--font);
+}
+
+@media (max-width: 600px) {
+  .recesoTitulo { font-size: 0.9rem; }
+  .recesoDelete { width: 44px; height: 44px; }
+  .recesoForm > .recesoInput { flex-basis: 100%; }
+  .recesoForm > button { flex: 1; }
+}
 
 @media (max-width: 600px) {
   .actions { margin-left: 0; width: 100%; flex-wrap: wrap; }

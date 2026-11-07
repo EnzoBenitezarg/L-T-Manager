@@ -1,0 +1,568 @@
+// Catálogo de acciones que la IA puede proponer sobre los datos del negocio.
+//
+// Idea: la IA NUNCA escribe en la base. Propone un bloque [ACCION] que el
+// usuario tiene que aprobar; recién entonces se invoca el handler HTTP real del
+// módulo correspondiente. Así la autorización, el aislamiento por negocio y las
+// reglas de negocio (disponibilidad, bloqueos, choques, capacidad, deduplicación)
+// se cumplen una sola vez, en el código que ya existe y ya está testeado.
+//
+// Este archivo es la única fuente de verdad del catálogo: el prompt de
+// /api/ia se arma a partir de acá, así que una herramienta nueva aparece
+// documentada en el prompt sin tocar el texto.
+
+import crypto from 'crypto';
+import prisma from './prisma';
+import { ESTADOS_TURNO } from './turnos';
+
+export const NIVEL_CONFIRMAR = 'CONFIRMAR';
+export const NIVEL_CONFIRMAR_FUERTE = 'CONFIRMAR_FUERTE';
+
+// --- definición de campos -----------------------------------------------------
+
+const C = (campo, etiqueta, tipo, requerido = false, extra = {}) => ({
+  campo,
+  etiqueta,
+  tipo,
+  requerido,
+  ...extra,
+});
+
+// 'referencia' apunta a otro registro: acepta el id numérico del índice de
+// entidades o el nombre textual, y se resuelve siempre dentro del negocio.
+//   refSalida: nombre del campo del cuerpo donde va el id resuelto (alturas).
+//   opciones:  { soloIdentifica } para el registro que la edición modifica.
+const ref = (campo, etiqueta, refObjetivo, requerido, refSalida, opciones = {}) =>
+  C(campo, etiqueta, 'referencia', requerido, { refObjetivo, refSalida, ...opciones });
+
+/** Atajo para la referencia que identifica el registro a editar. */
+const refId = (campo, etiqueta, refObjetivo) =>
+  ref(campo, etiqueta, refObjetivo, true, null, { soloIdentifica: true });
+
+// --- catálogo -----------------------------------------------------------------
+
+export const HERRAMIENTAS = {
+  crear_cliente: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'cliente',
+    modulo: 'clientes',
+    verbo: 'Crear cliente',
+    cuando: 'para dar de alta un cliente que todavía no está en el sistema',
+    ruta: '/api/clientes',
+    metodoCrear: 'POST',
+    metodoEditar: null,
+    campos: [
+      C('nombre', 'Nombre', 'texto', true),
+      C('telefono', 'Teléfono', 'texto'),
+      C('email', 'Email', 'texto'),
+      C('etiquetas', 'Etiquetas', 'texto', false, { ayuda: 'separadas por coma' }),
+    ],
+  },
+  editar_cliente: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'cliente',
+    modulo: 'clientes',
+    edicion: true,
+    verbo: 'Editar cliente',
+    cuando: 'para corregir o completar los datos de un cliente existente',
+    ruta: '/api/clientes',
+    metodoCrear: null,
+    metodoEditar: 'PUT',
+    campos: [
+      refId('cliente', 'Cliente', 'cliente'),
+      C('nombre', 'Nombre', 'texto'),
+      C('telefono', 'Teléfono', 'texto'),
+      C('email', 'Email', 'texto'),
+      C('etiquetas', 'Etiquetas', 'texto', false, { ayuda: 'separadas por coma' }),
+    ],
+  },
+
+  crear_servicio: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'servicio',
+    modulo: 'servicios',
+    verbo: 'Crear servicio',
+    cuando: 'para agregar un servicio nuevo a la carta',
+    ruta: '/api/servicios',
+    metodoCrear: 'POST',
+    metodoEditar: null,
+    campos: [
+      C('nombre', 'Nombre', 'texto', true),
+      C('precio', 'Precio', 'numero', true),
+      C('duracion', 'Duración', 'entero', false, { ayuda: 'minutos' }),
+      C('descripcion', 'Descripción', 'texto'),
+      C('iva', 'IVA', 'numero', false, { ayuda: 'porcentaje, ej 21' }),
+    ],
+  },
+  editar_servicio: {
+    nivel: NIVEL_CONFIRMAR_FUERTE,
+    objetivo: 'servicio',
+    modulo: 'servicios',
+    edicion: true,
+    verbo: 'Editar servicio',
+    cuando:
+      'para cambiar precio, duración o IVA de un servicio. Siempre se pide confirmación: el precio se usa en turnos y ventas ya tomados',
+    ruta: '/api/servicios',
+    metodoCrear: null,
+    metodoEditar: 'PUT',
+    campos: [
+      refId('servicio', 'Servicio', 'servicio'),
+      C('nombre', 'Nombre', 'texto'),
+      C('precio', 'Precio', 'numero'),
+      C('duracion', 'Duración', 'entero', false, { ayuda: 'minutos' }),
+      C('descripcion', 'Descripción', 'texto'),
+      C('iva', 'IVA', 'numero', false, { ayuda: 'porcentaje, ej 21' }),
+    ],
+  },
+
+  crear_producto: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'producto',
+    modulo: 'productos',
+    verbo: 'Crear producto',
+    cuando: 'para cargar un producto en el stock',
+    ruta: '/api/productos',
+    metodoCrear: 'POST',
+    metodoEditar: null,
+    campos: [
+      C('nombre', 'Nombre', 'texto', true),
+      C('precio', 'Precio', 'numero', true),
+      C('stock', 'Stock', 'entero'),
+      C('stockMinimo', 'Stock mínimo', 'entero'),
+      C('unidad', 'Unidad', 'texto', false, { ayuda: 'ej: unidad, kg, caja' }),
+    ],
+  },
+  editar_producto: {
+    nivel: NIVEL_CONFIRMAR_FUERTE,
+    objetivo: 'producto',
+    modulo: 'productos',
+    edicion: true,
+    verbo: 'Editar producto',
+    cuando:
+      'para tocar precio o stock de un producto. Siempre se pide confirmación: el precio se usa en ventas y el stock se descuenta al vender',
+    ruta: '/api/productos',
+    metodoCrear: null,
+    metodoEditar: 'PUT',
+    campos: [
+      refId('producto', 'Producto', 'producto'),
+      C('nombre', 'Nombre', 'texto'),
+      C('precio', 'Precio', 'numero'),
+      C('stock', 'Stock', 'entero'),
+      C('stockMinimo', 'Stock mínimo', 'entero'),
+      C('unidad', 'Unidad', 'texto'),
+    ],
+  },
+
+  crear_turno: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'turno',
+    modulo: 'turnos',
+    verbo: 'Agendar turno',
+    cuando: 'para reservar un turno para un cliente',
+    ruta: '/api/turnos',
+    metodoCrear: 'POST',
+    metodoEditar: null,
+    campos: [
+      ref('cliente', 'Cliente', 'cliente', true, 'clienteId'),
+      ref('servicio', 'Servicio', 'servicio', true, 'servicioId'),
+      C('fecha', 'Fecha y hora', 'fecha', true, { ayuda: 'formato YYYY-MM-DD HH:MM' }),
+      C('duracion', 'Duración', 'entero', false, { ayuda: 'minutos; si se omite usa la del servicio' }),
+      C('profesionalId', 'Profesional', 'entero', false, { ayuda: 'id del profesional, si corresponde' }),
+    ],
+  },
+  editar_turno: {
+    nivel: NIVEL_CONFIRMAR_FUERTE,
+    objetivo: 'turno',
+    modulo: 'turnos',
+    edicion: true,
+    verbo: 'Modificar turno',
+    cuando:
+      'para mover, cambiar el estado o reasignar un turno ya reservado. Siempre se pide confirmación porque toca la agenda de un cliente',
+    ruta: '/api/turnos',
+    metodoCrear: null,
+    metodoEditar: 'PATCH',
+    campos: [
+      refId('turno', 'Turno', 'turno'),
+      C('fecha', 'Fecha y hora', 'fecha', false, { ayuda: 'formato YYYY-MM-DD HH:MM' }),
+      C('estado', 'Estado', 'estado', false, { valores: ESTADOS_TURNO }),
+      C('profesionalId', 'Profesional', 'entero'),
+    ],
+  },
+
+  crear_gasto: {
+    nivel: NIVEL_CONFIRMAR,
+    objetivo: 'gasto',
+    modulo: null,
+    soloAdmin: true,
+    verbo: 'Registrar gasto',
+    cuando: 'para cargar un gasto del negocio',
+    ruta: '/api/gastos',
+    metodoCrear: 'POST',
+    metodoEditar: null,
+    campos: [
+      C('concepto', 'Concepto', 'texto', true),
+      C('monto', 'Monto', 'numero', true),
+      C('categoria', 'Categoría', 'texto', false, { ayuda: 'ej: Alquiler, Insumos, Servicios' }),
+    ],
+  },
+  editar_gasto: {
+    nivel: NIVEL_CONFIRMAR_FUERTE,
+    objetivo: 'gasto',
+    modulo: null,
+    soloAdmin: true,
+    edicion: true,
+    verbo: 'Editar gasto',
+    cuando: 'para corregir el monto, concepto o categoría de un gasto cargado',
+    ruta: '/api/gastos',
+    metodoCrear: null,
+    metodoEditar: 'PUT',
+    campos: [
+      refId('gasto', 'Gasto', 'gasto'),
+      C('concepto', 'Concepto', 'texto'),
+      C('monto', 'Monto', 'numero'),
+      C('categoria', 'Categoría', 'texto'),
+    ],
+  },
+};
+
+export const NOMBRES_HERRAMIENTAS = Object.keys(HERRAMIENTAS);
+
+// --- helpers de valor ---------------------------------------------------------
+
+const esVacio = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+
+function textoLimpio(valor) {
+  return String(valor ?? '').trim();
+}
+
+/** Deja la fecha en "YYYY-MM-DD HH:MM" para que la IA no se coma los segundos. */
+function normalizarFecha(valor) {
+  const crudo = textoLimpio(valor);
+  if (!crudo) return null;
+  // Acepta "2026-03-10 14:00", "2026-03-10T14:00", "10/03/2026 14:00", o ya un ISO.
+  let iso = crudo;
+  if (/^\d{2}\/\d{2}\/\d{4}/.test(crudo)) {
+    const [d, m, y] = crudo.slice(0, 10).split('/');
+    iso = `${y}-${m}-${d}${crudo.slice(10)}`;
+  }
+  iso = iso.replace('T', ' ');
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})[ ]?(\d{2})?:?(\d{2})?/);
+  if (!match) return null;
+  const [, y, mes, dia, hh = '00', mm = '00'] = match;
+  const fecha = new Date(Number(y), Number(mes) - 1, Number(dia), Number(hh), Number(mm));
+  if (Number.isNaN(fecha.getTime())) return null;
+  return fecha;
+}
+
+function formatearFechaParaIA(fecha) {
+  const dosDig = (n) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dosDig(fecha.getMonth() + 1)}-${dosDig(fecha.getDate())} ${dosDig(fecha.getHours())}:${dosDig(fecha.getMinutes())}`;
+}
+
+// --- resolución de referencias ------------------------------------------------
+
+const SELECTORES = {
+  cliente: { modelo: 'cliente', campos: { nombre: true, telefono: true } },
+  servicio: { modelo: 'servicio', campos: { nombre: true, precio: true } },
+  producto: { modelo: 'producto', campos: { nombre: true, precio: true, stock: true } },
+  gasto: { modelo: 'gasto', campos: { concepto: true, monto: true } },
+  turno: { modelo: 'turno', campos: { fecha: true, estado: true, cliente: { select: { nombre: true } }, servicio: { select: { nombre: true } } } },
+};
+
+const PLURAL = {
+  cliente: 'clientes',
+  servicio: 'servicios',
+  producto: 'productos',
+  gasto: 'gastos',
+  turno: 'turnos',
+};
+
+async function buscarRegistros(negocioId, objetivo, termino) {
+  const conf = SELECTORES[objetivo];
+  if (!conf) return [];
+  const tx = prisma[conf.modelo];
+  const base = { where: { negocioId }, select: conf.campos };
+
+  // un turno no tiene nombre: sin id no hay forma de desambiguar
+  if (objetivo === 'turno') {
+    if (!/^\d+$/.test(termino)) return [];
+    const porId = await tx.findFirst({ ...base, where: { ...base.where, id: Number(termino) } });
+    return porId ? [porId] : [];
+  }
+
+  if (/^\d+$/.test(termino)) {
+    const porId = await tx.findFirst({ ...base, where: { ...base.where, id: Number(termino) } });
+    return porId ? [porId] : [];
+  }
+  const campo = objetivo === 'gasto' ? 'concepto' : 'nombre';
+  return tx.findMany({
+    ...base,
+    where: { ...base.where, [campo]: { contains: termino, mode: 'insensitive' } },
+    take: 5,
+  });
+}
+
+function etiquetaDeRegistro(objetivo, reg) {
+  if (!reg) return '';
+  if (objetivo === 'gasto') return reg.concepto;
+  if (objetivo === 'turno') {
+    return `${reg.cliente?.nombre || 'Cliente'} — ${reg.servicio?.nombre || 'Servicio'} (${estadoDe(reg.estado)})`;
+  }
+  return reg.nombre;
+}
+
+const estadoDe = (e) => (e === 'CANCELADO' ? 'cancelado' : String(e || '').toLowerCase());
+
+async function resolver(negocioId, objetivo, valor) {
+  const termino = textoLimpio(valor);
+  if (!termino) return { ok: false, error: `falta indicar ${objetivo}` };
+  const encontrados = await buscarRegistros(negocioId, objetivo, termino);
+  if (encontrados.length === 0) {
+    return { ok: false, error: `no encontré ${objetivo} «${termino}» en este negocio` };
+  }
+  if (encontrados.length > 1) {
+    const lista = encontrados.map((r) => `«${etiquetaDeRegistro(objetivo, r)}»`).join(', ');
+    return { ok: false, error: `hay ${encontrados.length} ${PLURAL[objetivo] || objetivo} con ese nombre (${lista}). Decime cuál usando el id` };
+  }
+  return { ok: true, registro: encontrados[0] };
+}
+
+// --- validación ---------------------------------------------------------------
+
+function validarCampo(campo, bruto, negocioId) {
+  // referencias se resuelven aparte (pueden ser id o nombre)
+  if (campo.tipo === 'referencia') return bruto;
+
+  if (campo.tipo === 'numero' || campo.tipo === 'entero') {
+    if (esVacio(bruto)) return campo.requerido ? { error: `falta ${campo.etiqueta.toLowerCase()}` } : null;
+    const n = Number(String(bruto).replace(',', '.'));
+    if (!Number.isFinite(n)) return { error: `${campo.etiqueta} no es un número válido` };
+    if (n < 0) return { error: `${campo.etiqueta} no puede ser negativo` };
+    return campo.tipo === 'entero' ? Math.round(n) : n;
+  }
+
+  if (campo.tipo === 'fecha') {
+    if (esVacio(bruto)) return campo.requerido ? { error: 'falta la fecha' } : null;
+    const fecha = normalizarFecha(bruto);
+    if (!fecha) return { error: `no entendí la fecha «${bruto}». Usá el formato YYYY-MM-DD HH:MM` };
+    return fecha;
+  }
+
+  if (campo.tipo === 'estado') {
+    if (esVacio(bruto)) return null;
+    const v = textoLimpio(bruto).toUpperCase().replace(/\s+/g, '_');
+    if (!campo.valores.includes(v)) {
+      return { error: `estado inválido. Valores válidos: ${campo.valores.join(', ')}` };
+    }
+    return v;
+  }
+
+  const texto = textoLimpio(bruto);
+  if (esVacio(texto)) return campo.requerido ? { error: `falta ${campo.etiqueta.toLowerCase()}` } : null;
+  if (campo.campo === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
+    return { error: 'el email no parece válido' };
+  }
+  if (campo.campo === 'telefono' && !/[\d]/.test(texto)) {
+    return { error: 'el teléfono no tiene dígitos' };
+  }
+  return texto;
+}
+
+function valorActual(registro, campo) {
+  if (!registro) return null;
+  const v = registro[campo.campo];
+  if (campo.tipo === 'fecha' && v) return formatearFechaParaIA(new Date(v));
+  return v ?? null;
+}
+
+/**
+ * Valida los argumentos que proposed el modelo y los deja listos para mandarse
+ * al handler del módulo. No ejecuta nada: solo normaliza y chequea.
+ */
+export async function validarAccion({ negocioId, tool, args }) {
+  const def = HERRAMIENTAS[tool];
+  if (!def) return { ok: false, error: `no conozco la acción «${tool}»` };
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    return { ok: false, error: 'la acción no trae datos' };
+  }
+
+  const salida = {};
+  const refsResueltas = {};
+  const errores = [];
+
+  for (const campo of def.campos) {
+    const bruto = args[campo.campo];
+
+    if (campo.tipo === 'referencia') {
+      if (esVacio(bruto)) {
+        errores.push(`falta indicar ${campo.etiqueta.toLowerCase()}`);
+        continue;
+      }
+      const r = await resolver(negocioId, campo.refObjetivo, bruto);
+      if (!r.ok) {
+        errores.push(r.error);
+        continue;
+      }
+      refsResueltas[campo.refObjetivo] = { registro: r.registro, salida: campo.refSalida, soloIdentifica: !!campo.soloIdentifica };
+      continue;
+    }
+
+    const resultado = validarCampo(campo, bruto, negocioId);
+    if (resultado && resultado.error) {
+      errores.push(resultado.error);
+      continue;
+    }
+    if (resultado !== null && resultado !== undefined) salida[campo.campo] = resultado;
+  }
+
+  // en ediciones, la referencia que identifica el registro es obligatoria
+  if (def.edicion) {
+    const identificador = def.campos.find((c) => c.soloIdentifica);
+    if (identificador && !refsResueltas[identificador.refObjetivo]) {
+      errores.push(`no encontré el registro a modificar`);
+    }
+  }
+
+  if (errores.length) return { ok: false, error: errores.join(' · ') };
+
+  // las referencias que NO son identificador se inyectan en el cuerpo
+  for (const [objetivo, info] of Object.entries(refsResueltas)) {
+    if (info.soloIdentifica) continue;
+    if (info.salida) salida[info.salida] = info.registro.id;
+  }
+
+  return { ok: true, args: salida, refs: refsResueltas, def };
+}
+
+/**
+ * Arma la propuesta completa (incluye el diff) que se muestra en la tarjeta de
+ * confirmación. Se corre al proponer Y al ejecutar: si el diff cambió entre
+ * ambos momentos, significa que alguien editó el registro y hay que avisar.
+ */
+export async function prepararAccion({ negocioId, tool, args }) {
+  const v = await validarAccion({ negocioId, tool, args });
+  if (!v.ok) return v;
+  const { def, args: cuerpo, refs } = v;
+
+  const identificador = def.campos.find((c) => c.soloIdentifica);
+  const entidad = identificador ? refs[identificador.refObjetivo]?.registro : null;
+
+  // diff: para ediciones, qué cambia de verdad (y no lo que la IA pidió)
+  let cambios = [];
+  if (def.edicion && entidad) {
+    cambios = def.campos
+      .filter((c) => c.tipo !== 'referencia')
+      .filter((c) => cuerpo[c.campo] !== undefined)
+      .map((c) => ({
+        etiqueta: c.etiqueta,
+        antes: valorActual(entidad, c),
+        despues: c.tipo === 'fecha' ? formatearFechaParaIA(cuerpo[c.campo]) : cuerpo[c.campo],
+      }))
+      .filter((c) => JSON.stringify(c.antes) !== JSON.stringify(c.despues));
+
+    if (cambios.length === 0) {
+      // Ojo: este camino también se dispara cuando la IA pidió un dato que la
+      // herramienta no expone (por ejemplo las notas de un cliente, que en la app
+      // viven en la ficha de deuda). Decir sólo "todo igual" deja al usuario sin
+      // salida, así que se enlistan los campos que sí se pueden tocar.
+      const editables = def.campos
+        .filter((c) => c.tipo !== 'referencia' && !c.soloIdentifica)
+        .map((c) => c.etiqueta)
+        .join(', ');
+      return {
+        ok: false,
+        error: `no hay nada que cambiar con esos datos. Los campos que puedo editar acá son: ${editables}`,
+      };
+    }
+  }
+
+  // el cuerpo ya trae las referencias resueltas (validarAccion las inyectó)
+  const cuerpoFinal = { ...cuerpo };
+
+  // para creaciones, pares etiqueta/valor listos para pintar: las referencias
+  // se muestran por nombre, nunca por id crudo
+  let detalle = [];
+  if (!def.edicion) {
+    detalle = def.campos
+      .filter((c) => cuerpoFinal[c.campo] !== undefined)
+      .map((c) => ({
+        etiqueta: c.etiqueta,
+        valor:
+          c.tipo === 'referencia'
+            ? etiquetaDeRegistro(c.refObjetivo, refs[c.refObjetivo]?.registro)
+            : c.tipo === 'fecha'
+              ? formatearFechaParaIA(cuerpoFinal[c.campo])
+              : cuerpoFinal[c.campo],
+      }));
+  }
+
+  const preparacion = {
+    tool,
+    nivel: def.nivel,
+    verbo: def.verbo,
+    objetivo: def.objetivo,
+    entidadId: entidad ? entidad.id : null,
+    entidad: entidad ? etiquetaDeRegistro(def.objetivo, entidad) : null,
+    cuerpo: cuerpoFinal,
+    cambios,
+    detalle,
+  };
+  preparacion.huella = huellaDe(preparacion);
+  return { ok: true, preparacion };
+}
+
+/**
+ * Huella del contenido. Incluye el diff (valor actual + nuevo) y no sólo el
+ * cuerpo: si alguien editó el registro entre que se propuso y que se aprobó,
+ * el "valor actual" cambia, la huella no coincide y la acción se frena.
+ */
+export function huellaDe(preparacion) {
+  return crypto
+    .createHash('sha1')
+    .update(
+      JSON.stringify({
+        tool: preparacion.tool,
+        id: preparacion.entidadId,
+        cuerpo: preparacion.cuerpo,
+        cambios: preparacion.cambios,
+      })
+    )
+    .digest('hex')
+    .slice(0, 16);
+}
+
+export function metodoDe(def, esEdicion) {
+  return esEdicion ? def.metodoEditar : def.metodoCrear;
+}
+
+// --- prompt -------------------------------------------------------------------
+
+const TIPOS_PALABRA = {
+  texto: 'texto',
+  numero: 'número',
+  entero: 'número entero',
+  fecha: "fecha 'YYYY-MM-DD HH:MM'",
+  estado: 'uno de',
+  referencia: 'id o nombre',
+};
+
+function lineaDeCampo(campo) {
+  const partes = [`"${campo.campo}" (${campo.etiqueta}, ${TIPOS_PALABRA[campo.tipo] || campo.tipo}`];
+  if (campo.tipo === 'referencia') partes.push(` - ${campo.refObjetivo} del índice`);
+  if (campo.valores) partes.push(`: ${campo.valores.join(' | ')}`);
+  if (campo.ayuda) partes.push(`, ${campo.ayuda}`);
+  if (campo.requerido) partes.push(', OBLIGATORIO');
+  return `    - ${partes.join('')})`;
+}
+
+/** Documentación del catálogo. Se inyecta en el prompt desde acá, nunca a mano. */
+export function catalogoParaPrompt() {
+  return NOMBRES_HERRAMIENTAS.map((nombre) => {
+    const d = HERRAMIENTAS[nombre];
+    return [
+      `${d.verbo} — tool: "${nombre}" (nivel ${d.nivel === NIVEL_CONFIRMAR_FUERTE ? 'CONFIRMAR_FUERTE' : 'CONFIRMAR'})`,
+      `  Cuándo: ${d.cuando}.`,
+      `  Campos:`,
+      ...d.campos.map(lineaDeCampo),
+    ].join('\n');
+  }).join('\n');
+}

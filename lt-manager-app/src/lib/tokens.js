@@ -45,3 +45,27 @@ export function verificarTokenReset(token) {
   if (!Number.isFinite(exp) || exp < Date.now()) return null;
   return { email };
 }
+
+export function generarTokenValorar({ negocioId, clienteId, turnoId }) {
+  const cuerpo = `${negocioId}:${clienteId}:${turnoId}`;
+  const firmado = `${cuerpo}|${hmac(cuerpo)}`;
+  return Buffer.from(firmado, 'utf8').toString('base64url');
+}
+
+export function verificarTokenValorar(token) {
+  if (!token || typeof token !== 'string') return null;
+  let contenido;
+  try {
+    contenido = Buffer.from(token, 'base64url').toString('utf8');
+  } catch {
+    return null;
+  }
+  const [cuerpo, firma, ...sobrante] = contenido.split('|');
+  if (!cuerpo || !firma || sobrante.length) return null;
+  if (!firmaValida(hmac(cuerpo), firma)) return null;
+  const [negocioId, clienteId, turnoId] = cuerpo.split(':').map(Number);
+  if (!Number.isInteger(negocioId) || !Number.isInteger(clienteId) || !Number.isInteger(turnoId)) {
+    return null;
+  }
+  return { negocioId, clienteId, turnoId };
+}

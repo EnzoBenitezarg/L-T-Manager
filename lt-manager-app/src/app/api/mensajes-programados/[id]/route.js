@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirAdmin } from '@/lib/apiSegura';
 
-// PATCH /api/mensajes-programados/[id] — marcar un mensaje como ENVIADO o DESCARTADO
+// PATCH /api/mensajes-programados/[id] — cambiar el estado del mensaje
+// (PENDIENTE, ENVIADO, OMITIDO o DESCARTADO). ENVIADO setea enviadoEn.
 export async function PATCH(request, { params }) {
   const base = await exigirAdmin();
   if (base instanceof Response) return base;
@@ -10,8 +11,11 @@ export async function PATCH(request, { params }) {
 
   const cuerpo = await request.json().catch(() => ({}));
   const estado = String(cuerpo.estado || '').toUpperCase();
-  if (!['ENVIADO', 'DESCARTADO'].includes(estado)) {
-    return NextResponse.json({ error: 'Estado inválido. Usá ENVIADO o DESCARTADO' }, { status: 400 });
+  if (!['PENDIENTE', 'ENVIADO', 'OMITIDO', 'DESCARTADO'].includes(estado)) {
+    return NextResponse.json(
+      { error: 'Estado inválido. Usá PENDIENTE, ENVIADO, OMITIDO o DESCARTADO' },
+      { status: 400 }
+    );
   }
 
   const mensaje = await prisma.mensajeProgramado.findFirst({

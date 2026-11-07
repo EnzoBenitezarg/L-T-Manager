@@ -1,0 +1,40 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  margin-bottom: var(--sp-4);
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--c-accent-soft-2);
+  border-radius: var(--r-md);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-size: 0.85rem;
+}
+
+.texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.cta {
+  flex-shrink: 0;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.cta:hover {
+  background: var(--c-accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta {
+    transition: none;
+  }
+}

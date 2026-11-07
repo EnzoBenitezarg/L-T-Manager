@@ -1,6 +1,6 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 function esc(x) {
   let s = x == null ? '' : String(x);
@@ -22,8 +22,9 @@ function toDateStr(d) {
 
 // GET /api/exportar — descarga un CSV con los datos del negocio
 export async function GET(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('configuracion');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
 
   try {
     const { searchParams } = new URL(request.url);

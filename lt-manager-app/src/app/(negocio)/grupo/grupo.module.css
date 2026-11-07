@@ -1,0 +1,75 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-width: 1040px;
+}
+
+.tablaCard {
+  padding: var(--sp-4);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.caption {
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+  padding-bottom: var(--sp-3);
+}
+
+.tabla th,
+.tabla td {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--c-border-2);
+  white-space: nowrap;
+}
+
+.tabla thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+.local {
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.alerta {
+  color: var(--c-red-ink);
+  font-weight: 600;
+}
+
+.tabla tfoot th,
+.tabla tfoot td {
+  border-bottom: none;
+  border-top: 1px solid var(--c-border);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.error {
+  padding: var(--sp-4);
+  color: var(--c-red-ink);
+  font-size: 0.85rem;
+}

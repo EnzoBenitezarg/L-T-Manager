@@ -1,4 +1,11 @@
 // Utilidades de fechas y horas en HORA LOCAL (Argentina, sin UTC).
+// Formateo y comparaciones con date-fns; la API pública se mantiene estable
+// para no romper a los callers (mismas salidas que antes).
+
+import { format, formatDistance, isToday, isYesterday } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+const esLocale = { locale: es };
 
 // Fecha local como 'YYYY-MM-DD'
 export function toDateString(date) {
@@ -38,16 +45,35 @@ export function aDatetimeLocal(date) {
 // Etiqueta corta de día: "Hoy", "Ayer" o "17 sept"
 export function diaLegible(fecha) {
   const d = new Date(fecha);
-  const hoy = new Date();
-  const mismoDia = (a, b) => a.toDateString() === b.toDateString();
-  if (mismoDia(d, hoy)) return 'Hoy';
-  const ayer = new Date(hoy);
-  ayer.setDate(hoy.getDate() - 1);
-  if (mismoDia(d, ayer)) return 'Ayer';
-  return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+  if (isToday(d)) return 'Hoy';
+  if (isYesterday(d)) return 'Ayer';
+  return format(d, 'd MMM', esLocale);
 }
 
 // Hora local corta: "14:30"
 export function horaCorta(fecha) {
-  return new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  return format(new Date(fecha), 'HH:mm');
+}
+
+// Fecha corta: "sáb 20 sep"
+export function fechaCorta(fecha) {
+  return format(new Date(fecha), 'EEE d MMM', esLocale);
+}
+
+// Fecha legible completa en es-AR: "jueves 17 de septiembre"
+export function fechaLegible(fecha) {
+  return format(new Date(fecha), 'EEEE d \'de\' MMMM', esLocale);
+}
+
+// Fecha + hora legible: "jueves 17 de septiembre, 14:30"
+export function fechaHoraLegible(fecha) {
+  return format(new Date(fecha), 'EEEE d \'de\' MMMM, HH:mm', esLocale);
+}
+
+// Marca "hace X" relativa (ej: "hace 3 días"). Devuelve '' si está en el futuro.
+export function hace(fecha) {
+  const f = new Date(fecha);
+  const hoy = new Date();
+  if (f.getTime() > hoy.getTime()) return '';
+  return formatDistance(f, hoy, esLocale);
 }

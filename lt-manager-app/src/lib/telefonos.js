@@ -15,3 +15,14 @@ export function normalizarTelefono(raw) {
 export function limpiarNumeros(tel) {
   return (tel || '').replace(/[^\d]/g, '');
 }
+
+// Solo dígitos, para validar y armar links wa.me (alias reutilizable de limpiarNumeros)
+export function limpiarTelefono(raw) {
+  return (raw || '').replace(/[^\d]/g, '');
+}
+
+// ¿El teléfono sirve para armar un link wa.me? (formato internacional, 8 a 15 dígitos)
+export function telefonoValido(raw) {
+  const t = limpiarTelefono(raw);
+  return t.length >= 8 && t.length <= 15;
+}

@@ -40,6 +40,12 @@ export default function LoginPage() {
   const [googleHabilitado, setGoogleHabilitado] = useState(false);
   const demoEnterrado = useRef(false);
 
+  // La cuenta de demo es solo para desarrollo: nunca se ofrece en producción.
+  // Next.js reemplaza esto en build (estático por entorno), así que no se
+  // filtra la demo a producción.
+  const esProduccion = process.env.NODE_ENV === 'production';
+  // En producción la demo solo aparece si el build la habilita con NEXT_PUBLIC_DEMO=1.
+  const demoVisible = !esProduccion || process.env.NEXT_PUBLIC_DEMO === '1';
   const ERRORES_GOOGLE = {
     google_no_config: 'El acceso con Google todavía no está configurado.',
     google_denied: 'Cancelaste el acceso con Google o el pedido no fue válido. Intentá de nuevo.',
@@ -48,14 +54,12 @@ export default function LoginPage() {
   };
 
   async function handleDemo() {
+    // Sin demo habilitada no hay CTA ni atajo por ?demo=1.
+    if (!demoVisible) return;
     setError('');
     setDemoLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'demo@ltmanager.com', password: 'demo1234' }),
-      });
+      const res = await fetch('/api/auth/demo', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'No se pudo entrar a la demo');
@@ -77,7 +81,7 @@ export default function LoginPage() {
       if (googleError && ERRORES_GOOGLE[googleError]) {
         setError(ERRORES_GOOGLE[googleError]);
       }
-      if (params.get('demo') === '1') {
+      if (params.get('demo') === '1' && demoVisible) {
         demoEnterrado.current = true;
         handleDemo();
       }
@@ -220,30 +224,38 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className={styles.demo}>
-        <div>
-          <p className={styles.demoTitle}>¿Solo querés mirar?</p>
-          <p className={styles.demoText}>
-            Entrá a una cuenta con turnos, cobros y clientes de ejemplo ya cargados.
-          </p>
+      {demoVisible && (
+        <div className={styles.demo}>
+          <div>
+            <p className={styles.demoTitle}>¿Solo querés mirar?</p>
+            <p className={styles.demoText}>
+              Entrá a una cuenta con turnos, cobros y clientes de ejemplo ya cargados.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={styles.demoBtn}
+            onClick={handleDemo}
+            disabled={loading || demoLoading}
+          >
+            <span>
+              <Icono nombre="eye" size={16} />
+              {demoLoading ? 'Entrando...' : 'Entrar a la demo'}
+            </span>
+          </button>
         </div>
-        <button
-          type="button"
-          className={styles.demoBtn}
-          onClick={handleDemo}
-          disabled={loading || demoLoading}
-        >
-          <span>
-            <Icono nombre="eye" size={16} />
-            {demoLoading ? 'Entrando...' : 'Entrar a la demo'}
-          </span>
-        </button>
-      </div>
+      )}
 
       <p className={styles.switchText}>
         ¿No tenés cuenta?{' '}
         <Link href="/registro" className={styles.switchLink}>
           Crear cuenta
+        </Link>
+      </p>
+
+      <p className={styles.switchText}>
+        <Link href="/" className={styles.switchLink}>
+          ← Volver al inicio
         </Link>
       </p>
 

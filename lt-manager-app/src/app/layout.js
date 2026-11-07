@@ -1,5 +1,6 @@
 import { Inter, Plus_Jakarta_Sans, Baloo_2 } from 'next/font/google';
 import './globals.css';
+import Providers from '@/components/Providers';
 import { ToastProvider } from '@/components/ui/Toast';
 import CookieBanner from '@/components/ui/CookieBanner';
 
@@ -8,7 +9,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variabl
 const baloo = Baloo_2({ subsets: ['latin'], display: 'swap', variable: '--font-baloo' });
 
 export const metadata = {
-  title: 'L&T Agendas',
+  title: 'B&T Manager',
   description:
     'Reservá turnos online y gestioná tu negocio en una sola app. Turnos, clientes, cobros y stock sin reemplazar tu WhatsApp.',
 };
@@ -22,7 +23,9 @@ export default function RootLayout({ children }) {
             __html: `(function(){try{var t=window.localStorage.getItem('lt-theme')||window.localStorage.getItem('lt-tema');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`,
           }}
         />
-        <ToastProvider>{children}</ToastProvider>
+        <Providers>
+          <ToastProvider>{children}</ToastProvider>
+        </Providers>
         <CookieBanner />
       </body>
     </html>

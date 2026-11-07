@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Icono from '@/components/ui/Icono';
+import Campana from './Campana';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { openCommandPalette } from '@/components/ui/CommandPalette';
 import styles from './Sidebar.module.css';
-import { itemsDelNegocio, RUBROS, rubroIcono } from '@/lib/navegacion';
+import { itemsDelNegocio, RUBROS, rubroIcono, GRUPOS, grupoDe } from '@/lib/navegacion';
 import { itemsDelNegocioFiltrados, esAdmin, ROL_ETIQUETA } from '@/lib/permisos';
 
 function useMobile() {
@@ -83,6 +84,7 @@ export default function Sidebar({ negocio, usuario, miembro }) {
     const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
     return (
       <Link key={item.href} href={item.href} className={`${styles.navItem} ${isActive ? styles.active : ''}`}
+        data-agente={`nav${item.href}`} data-agente-texto={item.label}
         onClick={() => setMasAbierto(false)}>
         <svg className={styles.navIcon} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
           <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
@@ -103,11 +105,14 @@ export default function Sidebar({ negocio, usuario, miembro }) {
         </div>
         {!colapsado && !esMobile && (
           <div className={styles.brandText}>
-            <span className={styles.brandName}>L&T Manager</span>
+            <span className={styles.brandName}>B&T Manager</span>
             <span className={styles.brandSub}>{negocio?.nombre}</span>
           </div>
         )}
       </div>
+
+      {/* Avisos */}
+      {!esMobile && <Campana colapsado={colapsado} />}
 
       {/* Rubro */}
       <div className={styles.rubroBadge}>
@@ -151,7 +156,18 @@ export default function Sidebar({ negocio, usuario, miembro }) {
 
       {/* Nav */}
       <nav className={styles.nav}>
-        {navItems.map(renderNavItem)}
+        {esMobile
+          ? navItems.map(renderNavItem)
+          : GRUPOS.map((nombre) => {
+              const delGrupo = navItems.filter((item) => grupoDe(item.key) === nombre);
+              if (!delGrupo.length) return null;
+              return (
+                <div key={nombre} className={styles.grupo}>
+                  {!colapsado && <span className={styles.grupoLabel}>{nombre}</span>}
+                  {delGrupo.map(renderNavItem)}
+                </div>
+              );
+            })}
         {masItems.length > 0 && (
           <button className={`${styles.navItem} ${styles.masBtn}`} onClick={() => setMasAbierto(true)} aria-label="Ver más secciones">
             <svg className={styles.navIcon} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -192,7 +208,6 @@ export default function Sidebar({ negocio, usuario, miembro }) {
               <Link href="/perfil" className={styles.negociosLink}>
                 Mi cuenta
               </Link>
-              <div className={styles.planBadge}>Plan {usuario?.plan}</div>
               <button onClick={handleLogout} className={styles.logoutBtn}>
                 Cerrar sesión
               </button>

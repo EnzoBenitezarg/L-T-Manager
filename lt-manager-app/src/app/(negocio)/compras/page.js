@@ -6,8 +6,11 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import SelectBusqueda from '@/components/ui/SelectBusqueda';
+import ComboBox from '@/components/ui/ComboBox';
+import DatePicker from '@/components/ui/DatePicker';
 import styles from './compras.module.css';
+
+const ESTADO_LABEL = { PENDIENTE: 'Pendiente', PARCIAL: 'Parcial', PAGADA: 'Pagada' };
 
 export default function ComprasPage() {
   const [compras, setCompras] = useState([]);
@@ -22,8 +25,10 @@ export default function ComprasPage() {
   const [showProveedorModal, setShowProveedorModal] = useState(false);
   const [editingProveedor, setEditingProveedor] = useState(null);
   const [filtroProducto, setFiltroProducto] = useState('');
+  const [pagoCompra, setPagoCompra] = useState(null);
+  const [montoPago, setMontoPago] = useState('');
 
-  const [formCompra, setFormCompra] = useState({ proveedorId: '', fecha: '', notas: '', items: [] });
+  const [formCompra, setFormCompra] = useState({ proveedorId: '', fecha: '', notas: '', items: [], credito: false, vencimiento: '' });
   const [formProveedor, setFormProveedor] = useState({ nombre: '', telefono: '', email: '', notas: '' });
 
   const showMensaje = (texto) => {
@@ -49,7 +54,7 @@ export default function ComprasPage() {
 
   useEffect(() => {
     if (!showCompraModal) {
-      setFormCompra({ proveedorId: '', fecha: '', notas: '', items: [] });
+      setFormCompra({ proveedorId: '', fecha: '', notas: '', items: [], credito: false, vencimiento: '' });
     }
   }, [showCompraModal]);
 
@@ -61,6 +66,7 @@ export default function ComprasPage() {
   }, [showProveedorModal]);
 
   const totalCompras = compras.reduce((acc, c) => acc + c.monto, 0);
+  const totalPagar = compras.reduce((acc, c) => acc + Number(c.saldo || 0), 0);
 
   const agregarItem = () => {
     setFormCompra((prev) => ({
@@ -104,6 +110,8 @@ export default function ComprasPage() {
           proveedorId: formCompra.proveedorId || null,
           fecha: formCompra.fecha || null,
           notas: formCompra.notas || null,
+          credito: formCompra.credito,
+          vencimiento: formCompra.vencimiento || null,
           items: formCompra.items.map((it) => ({
             productoId: Number(it.productoId),
             cantidad: Number(it.cantidad),
@@ -121,6 +129,35 @@ export default function ComprasPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handlePago = async (e) => {
+    e.preventDefault();
+    const monto = Number(montoPago);
+    if (!Number.isFinite(monto) || monto <= 0 || !pagoCompra) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/compras/${pagoCompra.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monto }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar el pago');
+      showMensaje('Pago registrado');
+      setPagoCompra(null);
+      setMontoPago('');
+      await fetchData();
+    } catch (err) {
+      showMensaje(err?.message || 'Error al registrar pago');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openPago = (c) => {
+    setPagoCompra(c);
+    setMontoPago('');
   };
 
   const handleProveedor = async (e) => {
@@ -200,6 +237,12 @@ export default function ComprasPage() {
             <span>Total en compras ({compras.length})</span>
             <strong>${totalCompras.toLocaleString('es-AR')}</strong>
           </div>
+          {totalPagar > 0 && (
+            <div className={styles.totalPagarBar}>
+              <span>Total por pagar</span>
+              <strong>${totalPagar.toLocaleString('es-AR')}</strong>
+            </div>
+          )}
           {compras.length === 0 ? (
             <div className={styles.empty}>Todavía no registraste ninguna compra.</div>
           ) : (
@@ -208,7 +251,12 @@ export default function ComprasPage() {
                 <Card key={c.id} className={styles.compraCard}>
                   <div className={styles.compraTop}>
                     <div className={styles.compraLeft}>
-                      <div className={styles.compraProveedor}>{c.proveedor?.nombre || 'Sin proveedor'}</div>
+                      <div className={styles.compraTitleRow}>
+                        <div className={styles.compraProveedor}>{c.proveedor?.nombre || 'Sin proveedor'}</div>
+                        <span className={`${styles.estadoChip} ${c.estado === 'PAGADA' ? styles.estadoPagada : styles.estadoPendiente}`}>
+                          {ESTADO_LABEL[c.estado] || 'Pagada'}
+                        </span>
+                      </div>
                       <div className={styles.compraFecha}>{new Date(c.fecha).toLocaleDateString('es-AR')}</div>
                     </div>
                     <div className={styles.compraMonto}>${c.monto.toLocaleString('es-AR')}</div>
@@ -220,6 +268,29 @@ export default function ComprasPage() {
                       </span>
                     ))}
                   </div>
+                  {Number(c.saldo || 0) > 0 && (
+                    <div className={styles.compraMeta}>
+                      <span className={styles.saldo}>Saldo: ${Number(c.saldo).toLocaleString('es-AR')}</span>
+                      {c.vencimiento && (
+                        <span className={styles.vence}>Vence: {new Date(c.vencimiento).toLocaleDateString('es-AR')}</span>
+                      )}
+                    </div>
+                  )}
+                  {(c.abonos || []).length > 0 && (
+                    <div className={styles.abonoRow}>
+                      <span className={styles.abonoTitulo}>Pagos:</span>
+                      {c.abonos.map((a) => (
+                        <span key={a.id} className={styles.abonoChip}>
+                          ${Number(a.monto).toLocaleString('es-AR')} · {new Date(a.fecha).toLocaleDateString('es-AR')}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {Number(c.saldo || 0) > 0 && (
+                    <div className={styles.compraAction}>
+                      <Button size="sm" onClick={() => openPago(c)}>Registrar pago</Button>
+                    </div>
+                  )}
                 </Card>
               ))}
             </div>
@@ -256,7 +327,7 @@ export default function ComprasPage() {
       ) : (
         <>
           <div className={styles.filterBar}>
-            <SelectBusqueda
+            <ComboBox
               options={productos.map((p) => ({ id: p.id, nombre: p.nombre, precio: `$${Number(p.precio).toLocaleString('es-AR')}` }))}
               valueKey="id"
               labelKey="nombre"
@@ -298,7 +369,7 @@ export default function ComprasPage() {
         <Modal title="Registrar compra" size="lg" onClose={() => setShowCompraModal(false)}>
           <form onSubmit={handleCompra} className={styles.form}>
             <div className={styles.label}>Proveedor (opcional)</div>
-            <SelectBusqueda
+            <ComboBox
               options={proveedores}
               valueKey="id"
               labelKey="nombre"
@@ -307,12 +378,32 @@ export default function ComprasPage() {
               onSelect={(v) => setFormCompra((prev) => ({ ...prev, proveedorId: v }))}
               allowClear
             />
-            <Input label="Fecha" type="date" value={formCompra.fecha} onChange={(e) => setFormCompra((prev) => ({ ...prev, fecha: e.target.value }))} />
+            <DatePicker label="Fecha" value={formCompra.fecha} onSelect={(v) => setFormCompra((prev) => ({ ...prev, fecha: v }))} />
+            <div className={styles.creditoRow}>
+              <label className={styles.creditoLabel}>
+                <input
+                  type="checkbox"
+                  checked={formCompra.credito}
+                  onChange={(e) => setFormCompra((prev) => ({ ...prev, credito: e.target.checked }))}
+                />
+                Compra a crédito
+              </label>
+            </div>
+            {formCompra.credito && (
+              <DatePicker
+                label="Vencimiento *"
+                name="vencimiento"
+                required
+                allowClear
+                value={formCompra.vencimiento}
+                onSelect={(v) => setFormCompra((prev) => ({ ...prev, vencimiento: v }))}
+              />
+            )}
             <div className={styles.itemsSection}>
               <div className={styles.label}>Ítems de la compra *</div>
               {formCompra.items.map((it, idx) => (
                 <div key={idx} className={styles.itemRow}>
-                  <SelectBusqueda
+                  <ComboBox
                     options={productos.map((p) => ({ id: p.id, nombre: `${p.nombre} (stock: ${p.stock})` }))}
                     valueKey="id"
                     labelKey="nombre"
@@ -363,6 +454,47 @@ export default function ComprasPage() {
             <div className={styles.formActions}>
               <Button type="button" variant="secondary" onClick={() => setShowProveedorModal(false)}>Cancelar</Button>
               <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {pagoCompra && (
+        <Modal title="Registrar pago" onClose={() => setPagoCompra(null)}>
+          <form onSubmit={handlePago} className={styles.form}>
+            <div className={styles.pagoResumen}>
+              <span className={styles.pagoResumenLabel}>
+                {pagoCompra.proveedor?.nombre || 'Compra sin proveedor'} · {new Date(pagoCompra.fecha).toLocaleDateString('es-AR')}
+              </span>
+              <strong>Saldo: ${Number(pagoCompra.saldo || 0).toLocaleString('es-AR')}</strong>
+            </div>
+            <Input
+              label="Monto a pagar ($) *"
+              name="montoPago"
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              step="0.01"
+              max={Number(pagoCompra.saldo || 0)}
+              value={montoPago}
+              onChange={(e) => setMontoPago(e.target.value)}
+              placeholder={String(Number(pagoCompra.saldo || 0))}
+              required
+              autoFocus
+            />
+            <div className={styles.pagoRapido}>
+              <button type="button" className={styles.chipAccion} onClick={() => setMontoPago(String(Math.round(Number(pagoCompra.saldo || 0) / 2)))}>
+                Mitad
+              </button>
+              <button type="button" className={styles.chipAccion} onClick={() => setMontoPago(String(Number(pagoCompra.saldo || 0)))}>
+                Saldo completo
+              </button>
+            </div>
+            <div className={styles.formActions}>
+              <Button type="button" variant="secondary" onClick={() => setPagoCompra(null)}>Cancelar</Button>
+              <Button type="submit" disabled={saving || !Number(montoPago) || Number(montoPago) <= 0}>
+                {saving ? 'Guardando...' : 'Registrar pago'}
+              </Button>
             </div>
           </form>
         </Modal>

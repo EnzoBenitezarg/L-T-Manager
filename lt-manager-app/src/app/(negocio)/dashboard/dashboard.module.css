@@ -661,3 +661,9 @@
 @media (max-width: 768px) {
   .avisosBtn { min-height: 44px; }
 }
+
+/* ─── Selector de rango del gráfico de ingresos ── */
+.chartRangoRow {
+  display: flex;
+  padding-top: var(--sp-3);
+}

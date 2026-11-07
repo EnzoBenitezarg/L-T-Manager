@@ -1,10 +1,11 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 
 export async function GET() {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('servicios');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const servicios = await prisma.servicio.findMany({ where: { negocioId: negocio.id }, orderBy: { nombre: 'asc' } });
     return NextResponse.json(servicios);
@@ -14,11 +15,12 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) return NextResponse.json({ error: 'No hay negocio activo' }, { status: 401 });
+  const ctxGuard = await exigirModulo('servicios');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
   try {
     const body = await request.json();
-    const { nombre, descripcion, precio, duracion } = body;
+    const { nombre, descripcion, precio, duracion, iva, capacidad } = body;
 
     if (!nombre?.trim()) return NextResponse.json({ error: 'Nombre requerido' }, { status: 400 });
     if (!precio || isNaN(Number(precio))) return NextResponse.json({ error: 'Precio inválido' }, { status: 400 });
@@ -29,6 +31,8 @@ export async function POST(request) {
         descripcion: descripcion?.trim() || null,
         precio: Number(precio),
         duracion: Number(duracion) || 30,
+        iva: Math.max(0, Number(iva) || 0),
+        capacidad: Math.max(1, Math.floor(Number(capacidad) || 1)),
         negocioId: negocio.id,
       },
     });

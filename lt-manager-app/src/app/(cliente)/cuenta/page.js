@@ -3,6 +3,7 @@ import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { getUsuario } from '@/lib/auth';
 import TurnoCard from '../turno-card';
+import MisDatos from './mis-datos';
 import styles from './cuenta.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -29,12 +30,32 @@ export default async function CuentaPage() {
   });
   const historial = turnos.filter((t) => !proximos.includes(t)).slice(0, 5);
 
+  // Historial de pagos: los cobros de los turnos de este cliente.
+  const pagos = await prisma.pago.findMany({
+    where: { turno: { cliente: { usuarioId: usuario.id } } },
+    select: {
+      id: true,
+      monto: true,
+      propina: true,
+      metodo: true,
+      fecha: true,
+      turno: { select: { negocio: { select: { nombre: true } }, servicio: { select: { nombre: true } } } },
+    },
+    orderBy: { fecha: 'desc' },
+    take: 10,
+  });
+
   return (
     <div>
       <div className={styles.welcome}>
         <h1>Hola, {usuario.nombre.split(' ')[0]} 👋</h1>
         <p>Acá vas a ver tus próximas citas y podés cancelar si algo cambió.</p>
       </div>
+
+      <div className={styles.sectionTitle}>
+        <h2>Mis datos</h2>
+      </div>
+      <MisDatos nombre={usuario.nombre} email={usuario.email} />
 
       {turnos.length === 0 && (
         <div className={styles.empty}>
@@ -68,6 +89,29 @@ export default async function CuentaPage() {
               {historial.map((t) => <TurnoCard key={t.id} turno={t} verReagendar />)}
             </>
           )}
+        </>
+      )}
+
+      {pagos.length > 0 && (
+        <>
+          <div className={styles.sectionTitle}>
+            <h2>Mis pagos</h2>
+          </div>
+          <ul className={styles.pagos}>
+            {pagos.map((p) => (
+              <li key={p.id} className={styles.pagoRow}>
+                <span className={styles.pagoConcepto}>
+                  {p.turno?.servicio?.nombre || 'Servicio'} · {p.turno?.negocio?.nombre}
+                </span>
+                <span className={styles.pagoFecha}>
+                  {new Date(p.fecha).toLocaleDateString('es-AR')}
+                </span>
+                <strong className={styles.pagoMonto}>
+                  ${Number(p.monto + (p.propina || 0)).toLocaleString('es-AR')}
+                </strong>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </div>

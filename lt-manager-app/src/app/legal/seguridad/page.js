@@ -5,7 +5,7 @@ import { LEGAL_ACTUALIZADO } from '@/lib/legalTextos';
 import styles from './page.module.css';
 
 export const metadata = {
-  title: 'Seguridad y privacidad de datos · L&T Manager',
+  title: 'Seguridad y privacidad de datos · B&T Manager',
   description: 'Medidas de seguridad, plazos de retención y notificación de brechas.',
 };
 

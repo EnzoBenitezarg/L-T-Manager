@@ -4,6 +4,10 @@
   gap: var(--sp-5);
 }
 
+.rangoWrap {
+  display: flex;
+}
+
 .chips {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));

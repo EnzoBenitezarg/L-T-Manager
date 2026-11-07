@@ -1,7 +1,11 @@
+import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo, leerSesion } from '@/lib/auth';
+import { leerSesion } from '@/lib/auth';
+import { limiteDeNegocio } from '@/lib/rateLimit';
 import { registrarDisclosure } from '@/lib/iaTransparencia';
+import { prepararAccion, catalogoParaPrompt } from '@/lib/iaHerramientas';
+import { puedeConsultarIA, patchConsultaIA, mensajeCuotaAgotada } from '@/lib/iaCuota';
 
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -26,6 +30,8 @@ async function obtenerContextoDelNegocio(negocioId) {
     turnosSemana,
     ventas,
     ventasMes,
+    turnosProximos,
+    miembros,
   ] = await Promise.all([
     prisma.cliente.findMany({
       where: { negocioId },
@@ -35,11 +41,11 @@ async function obtenerContextoDelNegocio(negocioId) {
     }),
     prisma.servicio.findMany({
       where: { negocioId },
-      select: { nombre: true, precio: true, duracion: true },
+      select: { id: true, nombre: true, precio: true, duracion: true },
     }),
     prisma.producto.findMany({
       where: { negocioId },
-      select: { nombre: true, precio: true, stock: true, stockMinimo: true },
+      select: { id: true, nombre: true, precio: true, stock: true, stockMinimo: true },
     }),
     prisma.turno.count({
       where: { negocioId, fecha: { gte: inicioDelDia(), lte: finDelDia() } },
@@ -71,6 +77,22 @@ async function obtenerContextoDelNegocio(negocioId) {
     prisma.venta.findMany({
       where: { negocioId, fecha: { gte: inicioDelMes() } },
       include: { items: true },
+    }),
+    prisma.turno.findMany({
+      where: { negocioId, fecha: { gte: inicioDelDia() }, estado: { not: 'CANCELADO' } },
+      select: {
+        id: true,
+        fecha: true,
+        estado: true,
+        cliente: { select: { nombre: true } },
+        servicio: { select: { nombre: true } },
+      },
+      orderBy: { fecha: 'asc' },
+      take: 30,
+    }),
+    prisma.miembro.findMany({
+      where: { negocioId, activo: true },
+      select: { id: true, rol: true, usuario: { select: { nombre: true } } },
     }),
   ]);
 
@@ -115,6 +137,28 @@ async function obtenerContextoDelNegocio(negocioId) {
     .map((c) => `${c.nombre}${c.telefono ? ' (tel: ' + c.telefono + ')' : ''} — ${turnosPorClienteMap[c.id] || 0} turnos, gastó $${montoPorCliente[c.id] || 0}`)
     .join(' | ');
 
+  // Índice de referencias: sin esto la IA conoce los nombres pero no puede
+  // señalar un registro puntual, y las acciones sobre "este cliente" fallarían.
+  const dosDig = (n) => String(n).padStart(2, '0');
+  const fechaCorta = (d) =>
+    `${d.getFullYear()}-${dosDig(d.getMonth() + 1)}-${dosDig(d.getDate())} ${dosDig(d.getHours())}:${dosDig(d.getMinutes())}`;
+
+  const filas = [
+    `CLIENTES (id=nombre): ${clientes.map((c) => `${c.id}=${c.nombre}`).join('; ') || 'ninguno'}`,
+    `SERVICIOS (id=nombre): ${servicios.map((s) => `${s.id}=${s.nombre}`).join('; ') || 'ninguno'}`,
+    `PRODUCTOS (id=nombre): ${productos.map((p) => `${p.id}=${p.nombre}`).join('; ') || 'ninguno'}`,
+    `TURNOS PRÓXIMOS (id=fecha cliente/servicio): ${
+      turnosProximos
+        .map((t) => `${t.id}=${fechaCorta(new Date(t.fecha))} ${t.cliente?.nombre || '?'}/${t.servicio?.nombre || '?'} (${t.estado})`)
+        .join('; ') || 'ninguno'
+    }`,
+    `PROFESIONALES (id=nombre): ${
+      miembros
+        .map((m) => `${m.id}=${m.usuario?.nombre || 'sin nombre'}`)
+        .join('; ') || 'ninguno'
+    }`,
+  ];
+
   return `Resumen del negocio:
 - ${clientes.length} clientes registrados: ${resumenClientes || 'Ninguno'}
 - Servicios: ${servicios.map((s) => `${s.nombre} ($${s.precio}, ${s.duracion} min)`).join(', ') || 'Ninguno'}
@@ -127,7 +171,10 @@ async function obtenerContextoDelNegocio(negocioId) {
 - Deudores (falta pagar): ${deudoresCount}${deudores.length ? ` (${deudores.map((d) => d.cliente?.nombre).filter(Boolean).join(', ')})` : ''}
 - Productos con stock bajo: ${stockBajoCount}
 - Ventas de productos por artículo (históricas): ${resumenVentasProducto || 'Ninguna'}
-- Productos que aún no se vendieron: ${productosNoVendidos.join(', ') || 'Ninguno'}`;
+- Productos que aún no se vendieron: ${productosNoVendidos.join(', ') || 'Ninguno'}
+
+ÍNDICE DE REFERENCIAS (usá estos ids cuando propongas una acción):
+${filas.join('\n')}`;
 }
 
 function inicioDelDia() {
@@ -161,14 +208,52 @@ function jsonError(mensaje, tipo, status) {
   return NextResponse.json({ error: mensaje, tipo, status }, { status });
 }
 
+/**
+ * Saca el bloque [ACCION] del texto que devolvió el modelo. Devuelve el texto
+ * que hay que mostrarle al usuario (sin el bloque, que es ruido interno) y el
+ * JSON de la acción propuesta, o null si no propuso nada.
+ */
+function extraerAccion(respuesta) {
+  const patron = /\[ACCION\]\s*([\s\S]*?)\s*\[\/ACCION\]/i;
+  const match = respuesta.match(patron);
+  if (!match) return { texto: respuesta, accion: null, error: null };
+
+  const sinBloque = respuesta.replace(match[0], '').replace(/\n{3,}/g, '\n\n').trim();
+
+  const crudo = match[1]
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
+  try {
+    const datos = JSON.parse(crudo);
+    if (!datos || typeof datos !== 'object' || typeof datos.tool !== 'string') {
+      return { texto: sinBloque, accion: null, error: 'la acción no tiene un "tool" válido' };
+    }
+    return { texto: sinBloque, accion: { tool: datos.tool, args: datos.args || {} }, error: null };
+  } catch {
+    return { texto: sinBloque, accion: null, error: 'no pude interpretar el JSON de la acción' };
+  }
+}
+
 export async function POST(request) {
-  const negocio = await getNegocioActivo();
-  if (!negocio) {
-    return jsonError(
-      'No hay un negocio activo seleccionado. Elegí un negocio desde "Mis negocios" para poder usar el asistente.',
-      'NO_NEGOCIO',
-      401
-    );
+  const ctxGuard = await exigirModulo('ia');
+  if (ctxGuard instanceof Response) return ctxGuard;
+  const negocio = ctxGuard.negocio;
+
+  const tope = await limiteDeNegocio(negocio.id, 'ia:chat', 30);
+  if (tope) return jsonError('Llegaste al tope de consultas del asistente. Se reinicia en una hora.', 'LIMITE', 429);
+
+  // Cuota mensual del plan. Se cuenta en la cuenta dueña del negocio para que
+  // en Multi las consultas se compartan entre locales.
+  const duenio = await prisma.usuario.findUnique({
+    where: { id: negocio.usuarioId },
+    select: { id: true, plan: true, iaConsultasMes: true, iaMes: true },
+  });
+  const cuota = puedeConsultarIA(duenio?.plan, duenio);
+  if (!cuota.permitido) {
+    return jsonError(mensajeCuotaAgotada(cuota.limite), 'CUOTA_IA', 402);
   }
 
   if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
@@ -209,7 +294,7 @@ export async function POST(request) {
 
   const guiaApp = `GUÍA DE LA PLATAFORMA (para ayudar al usuario a usar la web):
 SECCIONES Y CÓMO SE USA CADA UNA:
-- Dashboard (/): vista general. Muestra estadísticas (ingresos, turnos, cobros), un gráfico, el top de clientes, los turnos del día, los deudores y el stock bajo de un vistazo.
+- Dashboard (/dashboard): vista general. Muestra estadísticas (ingresos, turnos, cobros), un gráfico, el top de clientes, los turnos del día, los deudores y el stock bajo de un vistazo.
 - Turnos (/turnos): para agendar y administrar turnos. El selector arriba cambia entre vista de DÍA, SEMANA y MES (calendario). El botón "+ Nuevo turno" agenda un nuevo turno (cliente, servicio, día y hora y profesional). Desde acá también se pueden mover turnos entre horas o días.
 - Clientes (/clientes): alta, edición y lista de clientes (nombre, teléfono, email, notas, etiquetas). Desde acá se ve la ficha de cada cliente.
 - Servicios (/servicios): para crear los servicios que ofrece el negocio, con su precio y duración en minutos. Son la base para los turnos.
@@ -236,6 +321,7 @@ TUS SUPERCONTENIDOS (lo que sabés):
 1) LOS DATOS REALES DEL NEGOCIO (contexto de abajo): clientes con sus nombres, cuánto gastó cada uno, servicios y precios, productos y stock, turnos de hoy y de la semana, ingresos del mes (cobros de turnos + venta de productos), gastos, deudores, y qué productos se vendieron o no.
 2) CÓMO FUNCIONA LA PÁGINA WEB POR COMPLETO (guía de abajo): si el usuario no sabe hacer algo en la app, le explicás paso a paso cómo hacerlo en la sección correcta.
 3) CAPACIDAD DE MENSAJES WHATSAPP: si el usuario te pide que redactes un mensaje, generás un borrador listo para copiar y pegar en WhatsApp.
+4) CAPACIDAD DE MODIFICAR DATOS: podés proponer acciones reales sobre clientes, servicios, productos, turnos y gastos (ver ACCIONES).
 
 DATOS REALES DEL NEGOCIO:
 ${contexto}
@@ -262,13 +348,40 @@ REGLAS PARA MENSAJES WHATSAPP:
   [MENSAJE WHATSAPP]
   (acá el mensaje listo para copiar)
   [/MENSAJE WHATSAPP]
-  Y después podés agregar un breve comentario sobre el mensaje.
+   Y después podés agregar un breve comentario sobre el mensaje.
 
-CONTEXTO ECONÓMICO ARGENTINO (Agosto 2026):
+ACCIONES SOBRE LOS DATOS (tu superpoder n°4):
+Podés crear o modificar registros reales. El usuario ve una tarjeta de confirmación con el detalle exacto y decide. Si rechaza, no pasa nada. NUNCA digas que ya lo hiciste ni que ya quedó guardado: solo proponelo.
+
+CÓMO PROPONER UNA ACCIÓN:
+1) Si el pedido es una orden clara e inequívoca ("agendá un turno para Juan con/coloración el jueves a las 10"), proponé la acción.
+2) Si falta un dato indispensable, NO adivines: preguntá primero.
+3) Escribí SIEMPRE un párrafo breve antes del bloque, explicando en una línea qué vas a hacer y por qué.
+4) Emití UN solo bloque, así exacto (sin comillas sueltas, sin texto antes del {):
+[ACCION]
+{"tool": "nombre_de_la_herramienta", "args": { ...campos... }}
+[/ACCION]
+5) El bloque va al FINAL de tu respuesta. No escribas nada después.
+6) NUNCA pongas un bloque [ACCION] si el usuario solo pregunta, si pide un análisis o una explicación, o si estás respondiendo con datos que ya tenés. Para esas cosas respondé normal.
+7) Si el usuario pide varias acciones en un mismo mensaje, proponé SOLO la primera y mencioná que las demás las vas a ir haciendo de a una.
+
+CATÁLOGO DE HERRAMIENTAS:
+${catalogoParaPrompt()}
+
+REGLAS DE LAS ACCIONES:
+- Para referirte a un registro usá el id del ÍNDICE DE REFERENCIAS (ej: "cliente": 12). Si no hay id, usá el nombre exacto.
+- Las fechas van como "YYYY-MM-DD HH:MM".
+- Todos los montos van en pesos argentinos, como número sin signo $ ni puntos: "precio": 8000.
+- Fechas y horas: interpretá "el jueves que viene", "mañana a las 10", "el 12/03" y traducilas al formato pedido. Si la fecha es ambigua, preguntá.
+- No inventes ids que no estén en el índice.
+
+
+CONTEXTO ECONÓMICO ARGENTINO (${new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })}):
 - El negocio opera en PESOS argentinos (ARS): todos los montos están en pesos. Nunca menciones dólares, USD ni conviertas a otra moneda.
 - Inflación acumulada del año: ~35-40%
 - Inflación mensual: ~3-4%
 - Salario mínimo: ~650.000 ARS
+(cifras de referencia del momento en que se escribió esta guía: si te piden valores exactos actuales, aclará que pueden haber cambiado)
 - Poder adquisitivo en contracción: los consumidores son sensibles a los precios
 - Tendencia: los negocios de servicios están subiendo precios gradualmente
 - Regla general: si un servicio no se ajustó en los últimos 3 meses, está "atrasado"
@@ -325,7 +438,7 @@ REGLAS DE RESPUESTA:
           ],
           max_tokens: breve ? 300 : 1200,
           temperature: 0.7,
-          stream: false,
+          stream: body?.stream === true,
         }),
         signal: controller.signal,
       }
@@ -389,6 +502,102 @@ REGLAS DE RESPUESTA:
     );
   }
 
+  // ─── Modo streaming (T25) ────────────────────────────────────────────────
+  // Se transmite el texto visible y se retiene el bloque [ACCION] para que no
+  // aparezca crudo en pantalla: la tarjeta de acción llega en el evento final.
+  if (body?.stream === true && res.body) {
+    const encoder = new TextEncoder();
+    const MARCA = '[ACCION]';
+    let acumulado = '';
+    let enviado = 0;
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        const emitir = (obj) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lineas = buffer.split('\n');
+            buffer = lineas.pop() || '';
+            for (const linea of lineas) {
+              const limpia = linea.trim();
+              if (!limpia.startsWith('data:')) continue;
+              const payload = limpia.slice(5).trim();
+              if (!payload || payload === '[DONE]') continue;
+              let delta = '';
+              try {
+                delta = JSON.parse(payload)?.response || '';
+              } catch {
+                continue;
+              }
+              if (!delta) continue;
+              acumulado += delta;
+              const corte = acumulado.indexOf(MARCA);
+              const visible = corte >= 0 ? acumulado.slice(0, corte) : acumulado;
+              if (visible.length > enviado) {
+                emitir({ delta: visible.slice(enviado) });
+                enviado = visible.length;
+              }
+            }
+          }
+
+          let accionPropuesta = null;
+          let textoFinal = acumulado;
+          if (/\[ACCION\]/i.test(acumulado)) {
+            const { texto, accion } = extraerAccion(acumulado);
+            textoFinal = texto || 'Preparé una acción para que la revises.';
+            if (accion) {
+              try {
+                const prep = await prepararAccion({
+                  negocioId: negocio.id,
+                  tool: accion.tool,
+                  args: accion.args,
+                });
+                if (prep.ok) accionPropuesta = { ...prep.preparacion, args: accion.args };
+              } catch (error) {
+                console.error('[ia] error preparando acción en stream:', error);
+              }
+            }
+          }
+
+          if (duenio) {
+            try {
+              await prisma.usuario.update({ where: { id: duenio.id }, data: patchConsultaIA(duenio) });
+            } catch (error) {
+              console.error('[ia] no se pudo registrar la consulta en la cuota:', error);
+            }
+          }
+          try {
+            const usuarioId = await leerSesion();
+            await registrarDisclosure({ negocioId: negocio.id, usuarioId, superficie: 'CHAT_IA' });
+          } catch (error) {
+            console.error('[ia] disclosure en stream:', error);
+          }
+
+          emitir({ fin: true, respuesta: textoFinal, accionPropuesta, avisoIA: 1 });
+        } catch (error) {
+          console.error('[ia] stream interrumpido:', error);
+          emitir({ error: 'Se cortó la respuesta. Probá de nuevo.' });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+      },
+    });
+  }
+
   let data;
   try {
     data = await res.json();
@@ -419,5 +628,45 @@ REGLAS DE RESPUESTA:
   const usuarioId = await leerSesion();
   await registrarDisclosure({ negocioId: negocio.id, usuarioId, superficie: 'CHAT_IA' });
 
-  return NextResponse.json({ respuesta, avisoIA: 1 });
+  // Acción propuesta: se prepara con el diff real, pero NO se ejecuta acá.
+  // El usuario la aprueba desde el chat y recién entonces corre /api/ia/accion.
+  let textoRespuesta = respuesta;
+  let accionPropuesta = null;
+
+  if (/\[ACCION\]/i.test(respuesta)) {
+    const { texto, accion, error } = extraerAccion(respuesta);
+    textoRespuesta = texto || 'Preparé una acción para que la revises.';
+
+    if (accion) {
+      try {
+        const prep = await prepararAccion({ negocioId: negocio.id, tool: accion.tool, args: accion.args });
+        if (prep.ok) {
+          // Se devuelven los args tal como los propuso el modelo: el chat los
+          // reenvía tal cual al aprobar y /api/ia/accion los vuelve a validar
+          // contra el estado actual. El `cuerpo` de la propuesta es sólo para
+          // mostrar; nunca se usa como entrada de la ejecución.
+          accionPropuesta = { ...prep.preparacion, args: accion.args };
+        } else {
+          console.warn('[ia] acción descartada en la propuesta:', accion.tool, prep.error);
+          textoRespuesta += `\n\n_(No pude preparar esa acción: ${prep.error}.)_`;
+        }
+      } catch (error) {
+        console.error('[ia] error preparando acción:', error);
+        textoRespuesta += '\n\n_(No pude preparar esa acción. Probá de nuevo con esos datos.)_';
+      }
+    } else if (error) {
+      console.warn('[ia] bloque [ACCION] ilegible:', error);
+      textoRespuesta += '\n\n_(No pude entender la acción que propuse. Probá de nuevo.)_';
+    }
+  }
+
+  if (duenio) {
+    try {
+      await prisma.usuario.update({ where: { id: duenio.id }, data: patchConsultaIA(duenio) });
+    } catch (error) {
+      console.error('[ia] no se pudo registrar la consulta en la cuota:', error);
+    }
+  }
+
+  return NextResponse.json({ respuesta: textoRespuesta, avisoIA: 1, accionPropuesta });
 }

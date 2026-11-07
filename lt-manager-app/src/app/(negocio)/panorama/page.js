@@ -6,6 +6,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import HeatmapChart from '@/components/ui/HeatmapChart';
+import ResumenEnPalabras from '@/components/ui/ResumenEnPalabras';
+import RangoSelector from '@/components/ui/RangoSelector';
 import styles from './panorama.module.css';
 
 const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
@@ -16,6 +18,21 @@ const fechaCorta = (fecha) =>
 const fechaRango = (desde, hasta) =>
   `${new Date(desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} → ${new Date(hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`;
 
+const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// Del heatmap 7x24 saca el día y la franja con más turnos (para la tarjeta en palabras).
+function mejorMomentoDe(heatmap) {
+  if (!heatmap?.grid || !heatmap.grid.length) return { mejorDia: null, mejorFranja: null };
+  let mejor = null;
+  heatmap.grid.forEach((fila, di) => {
+    fila.forEach((v, hi) => {
+      if (v > 0 && (!mejor || v > mejor.v)) mejor = { v, dia: DIAS_LARGOS[di], h: heatmap.horas[hi] };
+    });
+  });
+  if (!mejor) return { mejorDia: null, mejorFranja: null };
+  return { mejorDia: mejor.dia, mejorFranja: `${mejor.h} a ${Math.min(mejor.h + 3, 23)}` };
+}
+
 export default function PanoramaPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,11 +41,20 @@ export default function PanoramaPage() {
   const [avisoCom, setAvisoCom] = useState('');
   const [agenda, setAgenda] = useState(null);
   const [exportando, setExportando] = useState(false);
+  const [rango, setRango] = useState({ tipo: 'preset', dias: 30 });
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (rangoSel) => {
     setLoading(true);
     try {
-      const res = await fetch('/api/panorama');
+      const rangoElegido = rangoSel || { tipo: 'preset', dias: 30 };
+      const q = new URLSearchParams();
+      if (rangoElegido.tipo === 'custom' && rangoElegido.desde && rangoElegido.hasta) {
+        q.set('desde', rangoElegido.desde);
+        q.set('hasta', rangoElegido.hasta);
+      } else {
+        q.set('dias', String(rangoElegido.dias || 30));
+      }
+      const res = await fetch(`/api/panorama?${q.toString()}`);
       const json = await res.json();
       if (res.ok) setData(json);
     } finally {
@@ -56,7 +82,11 @@ export default function PanoramaPage() {
     }
   }, []);
 
-  useEffect(() => { fetchData(); fetchComisiones(); fetchAgenda(); }, [fetchData, fetchComisiones, fetchAgenda]);
+  useEffect(() => {
+    fetchData(rango);
+    fetchComisiones();
+    fetchAgenda();
+  }, [fetchData, fetchComisiones, fetchAgenda, rango]);
 
   const exportarPDF = async () => {
     if (!data) return;
@@ -64,9 +94,11 @@ export default function PanoramaPage() {
     try {
       const { generateReportePDF, datosNegocio } = await import('@/lib/pdf');
       const negocio = await datosNegocio();
-      const hasta = new Date();
-      const desde = new Date();
-      desde.setDate(desde.getDate() - 29);
+      const rangoDatos = data?.rango;
+      const desde = rangoDatos
+        ? new Date(`${rangoDatos.desde}T00:00:00`)
+        : new Date(Date.now() - 29 * 86400000);
+      const hasta = rangoDatos ? new Date(`${rangoDatos.hasta}T00:00:00`) : new Date();
       const etiqueta = `${desde.toLocaleDateString('es-AR')} — ${hasta.toLocaleDateString('es-AR')}`;
       const iso = (d) => d.toISOString().slice(0, 10);
       generateReportePDF(
@@ -107,11 +139,28 @@ export default function PanoramaPage() {
   const totalMetodos = metodos.reduce((a, b) => a + (Number(b.value) || 0), 0);
   const clientesTotales = (data?.clientesNuevos || []).reduce((a, b) => a + (Number(b.value) || 0), 0);
   const turnosTotales = (data?.turnosSemana || []).reduce((a, b) => a + (Number(b.value) || 0), 0);
+  const diasRango = data?.rango?.dias ?? rango.dias;
+
+  const subtitulo = rango.tipo === 'custom'
+    ? `Toda la foto del negocio en el período elegido`
+    : `Toda la foto del negocio en los últimos ${rango.dias} días`;
 
   let mejorDia = null;
   if (data) {
     mejorDia = data.series30.reduce((a, b) => (b.value > (a?.value || 0) ? b : a), null);
   }
+
+  const { mejorDia: mejorDiaAgenda, mejorFranja } = mejorMomentoDe(agenda?.heatmap);
+  const datosResumen = {
+    ...(data?.resumen || {}),
+    mejorDia: mejorDiaAgenda || undefined,
+    mejorFranja: mejorFranja || undefined,
+    acciones: {
+      esConfigurar: '/configuracion',
+      esVerClientes: '/clientes',
+      esVerDeudas: '/cobros',
+    },
+  };
 
   const vacio = (mensaje) => (
     <div className={styles.empty} style={{ padding: '2.5rem 0' }}>{mensaje}</div>
@@ -121,7 +170,7 @@ export default function PanoramaPage() {
     <div className={styles.page}>
       <PageHeader
         title="Panorama"
-        subtitle="Toda la foto del negocio en los últimos 30 días"
+        subtitle={subtitulo}
         action={
           <Button variant="secondary" size="sm" type="button" disabled={exportando || !data} onClick={exportarPDF}>
             {exportando ? 'Generando...' : 'Exportar PDF'}
@@ -129,15 +178,20 @@ export default function PanoramaPage() {
         }
       />
 
+      <div className={styles.rangoWrap}>
+        <RangoSelector value={rango} onChange={setRango} />
+      </div>
+
       {loading ? (
         <div className={styles.empty} style={{ padding: '3rem 0' }}>Cargando...</div>
       ) : !data ? (
         <div className={styles.empty} style={{ padding: '3rem 0' }}>No se pudieron cargar los datos.</div>
       ) : (
         <>
+          <ResumenEnPalabras datos={datosResumen} />
           <div className={styles.chips}>
             <Card className={styles.chip}>
-              <span className={styles.chipLabel}>Ingresos 30 días</span>
+              <span className={styles.chipLabel}>Ingresos {diasRango} días</span>
               <span className={styles.chipValue}>{formatearPlata(stats.total)}</span>
             </Card>
             <Card className={styles.chip}>
@@ -146,7 +200,7 @@ export default function PanoramaPage() {
             </Card>
             <Card className={styles.chip}>
               <span className={styles.chipLabel}>Días con ventas</span>
-              <span className={styles.chipValue}>{stats.conVentas} de 30</span>
+              <span className={styles.chipValue}>{stats.conVentas} de {diasRango}</span>
             </Card>
             <Card className={styles.chip}>
               <span className={styles.chipLabel}>Mejor día</span>
@@ -174,6 +228,12 @@ export default function PanoramaPage() {
                   formatearValor={formatearPlata}
                   centro={{ valor: formatearPlata(totalMetodos), etiqueta: 'Total' }}
                 />
+              )}
+            </Card>
+            <Card className={styles.chartCard}>
+              <div className={styles.chartTitle}>Ingresos mes a mes</div>
+              {(data.meses || []).every((m) => m.value === 0) ? vacio('Todavía no hay ventas registradas.') : (
+                <Grafico type="bar" data={data.meses || []} height={210} formatearValor={formatearPlata} />
               )}
             </Card>
           </div>

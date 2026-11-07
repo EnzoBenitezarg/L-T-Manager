@@ -256,3 +256,16 @@
 .emptyCta {
   min-width: min(200px, 100%);
 }
+
+.grupoLinkRow {
+  margin-top: calc(var(--sp-3) * -1);
+}
+
+.grupoLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-accent-ink);
+  text-decoration: none;
+}
+
+.grupoLink:hover { text-decoration: underline; }

@@ -134,6 +134,17 @@
   white-space: nowrap;
 }
 
+.cupos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--c-accent-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* ── Carga ───────────────────────────────────────────────────────── */
 
 .filaEsqueleto {
@@ -217,6 +228,35 @@
   gap: var(--sp-3);
 }
 
+.capacidadRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.capacidadInput { flex: 1; }
+
+.capacidadInfo {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-top: 1.45rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--t-fast), color var(--t-fast);
+}
+
+.capacidadInfo:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
 .formActions {
   display: flex;
   justify-content: flex-end;
@@ -248,5 +288,10 @@
 
   .row {
     grid-template-columns: 1fr;
+  }
+
+  .capacidadInfo {
+    width: 44px;
+    height: 44px;
   }
 }

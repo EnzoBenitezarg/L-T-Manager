@@ -16,6 +16,12 @@ export default function ConfirmarTurno() {
   const [resuelto, setResuelto] = useState(null);
   const [editorCancel, setEditorCancel] = useState(false);
   const [telefonoCheck, setTelefonoCheck] = useState('');
+  const [editorReagendar, setEditorReagendar] = useState(false);
+  const [fechaIngreso, setFechaIngreso] = useState('');
+  const [slotDia, setSlotDia] = useState([]);
+  const [slotSel, setSlotSel] = useState('');
+  const [cargandoSlots, setCargandoSlots] = useState(false);
+  const [errorRg, setErrorRg] = useState('');
 
   const token = params?.token;
 
@@ -67,6 +73,58 @@ export default function ConfirmarTurno() {
   const fecha = turno ? new Date(turno.fecha) : null;
   const dia = fecha ? fecha.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const hora = fecha ? fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const hoy = new Date().toLocaleDateString('en-CA');
+
+  const abrirReagendar = () => {
+    setFechaIngreso(hoy);
+    setSlotDia([]);
+    setSlotSel('');
+    setErrorRg('');
+    setEditorReagendar(true);
+  };
+
+  const buscarSlots = async () => {
+    if (!fechaIngreso) { setErrorRg('Elegí un día'); return; }
+    setCargandoSlots(true);
+    setSlotDia([]);
+    setSlotSel('');
+    setErrorRg('');
+    try {
+      const r = await fetch(`/api/confirmar/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'reagendar', etapa: 'slots', fecha: fechaIngreso }),
+      });
+      const d = await r.json();
+      if (!r.ok) { setErrorRg(d.error || 'No se pudieron cargar los horarios'); setCargandoSlots(false); return; }
+      setSlotDia(d.slots || []);
+      setCargandoSlots(false);
+    } catch {
+      setErrorRg('Error de conexión');
+      setCargandoSlots(false);
+    }
+  };
+
+  const confirmarReagendar = async () => {
+    if (!slotSel) { setErrorRg('Elegí una hora'); return; }
+    setProcesando(true);
+    setErrorRg('');
+    try {
+      const r = await fetch(`/api/confirmar/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'reagendar', etapa: 'confirmar', nuevaFecha: `${fechaIngreso}T${slotSel}` }),
+      });
+      const d = await r.json();
+      if (!r.ok) { setErrorRg(d.error || 'No se pudo reagendar'); setProcesando(false); return; }
+      setTurno((t) => ({ ...t, fecha: d.nuevaFecha }));
+      setResuelto('reagendar');
+      setProcesando(false);
+    } catch {
+      setErrorRg('Error de conexión');
+      setProcesando(false);
+    }
+  };
 
   if (cargando) return <div className={styles.page}><div className={styles.card}>Cargando...</div></div>;
 
@@ -108,7 +166,25 @@ export default function ConfirmarTurno() {
             <span><b>Día:</b> {dia}</span>
             <span><b>Hora:</b> {hora}</span>
           </div>
-          <Link href="/reservar" className={styles.btn}>Volver a L&T Agendas</Link>
+          <Link href="/reservar" className={styles.btn}>Volver a B&T Manager</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (resuelto === 'reagendar') {
+    return (
+      <div className={styles.page}>
+        <div className={styles.card}>
+          <span className={styles.emoji}><Icono nombre="calendar" size={34} /></span>
+          <h1>Turno reagendado</h1>
+          <p>¡Listo <b>{turno.cliente}</b>! Tu turno en <b>{turno.negocio}</b> quedó así:</p>
+          <div className={styles.datos}>
+            <span><b>Servicio:</b> {turno.servicio}</span>
+            <span><b>Día:</b> {dia}</span>
+            <span><b>Hora:</b> {hora}</span>
+          </div>
+          <Link href="/reservar" className={styles.btn}>Volver a B&T Manager</Link>
         </div>
       </div>
     );
@@ -134,7 +210,55 @@ export default function ConfirmarTurno() {
               {turno.senia > 0 && <span><b>Seña pagada:</b> ${Number(turno.senia).toLocaleString('es-AR')}</span>}
             </div>
             {turno.confirmado ? (
-              <p className={styles.ok}>Vas a asistir. ¡Te esperamos!</p>
+              <>
+                <p className={styles.ok}>Vas a asistir. ¡Te esperamos!</p>
+                {editorReagendar ? (
+                  <div className={styles.botones}>
+                    <label htmlFor="fechaNueva" className={styles.rotulo}>Elegí el nuevo día:</label>
+                    <input
+                      id="fechaNueva"
+                      type="date"
+                      className={styles.input}
+                      min={hoy}
+                      value={fechaIngreso}
+                      onChange={(e) => setFechaIngreso(e.target.value)}
+                      disabled={procesando || cargandoSlots}
+                    />
+                    <button className={styles.btn} onClick={buscarSlots} disabled={procesando || cargandoSlots || !fechaIngreso}>
+                      {cargandoSlots ? 'Buscando...' : 'Ver horarios disponibles'}
+                    </button>
+                    {slotDia.length > 0 && (
+                      <>
+                        <label className={styles.rotulo}>Elegí la hora:</label>
+                        <div className={styles.slots}>
+                          {slotDia.map((s) => (
+                            <button key={s} className={slotSel === s ? styles.slotSel : styles.slot} onClick={() => setSlotSel(s)} disabled={procesando}>
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {slotDia.length === 0 && !cargandoSlots && fechaIngreso && (
+                      <p className={styles.hint}>Ese día no tiene horarios libres. Probá con otro.</p>
+                    )}
+                    {errorRg && <p className={styles.error} role="alert">{errorRg}</p>}
+                    <button className={styles.btn} onClick={confirmarReagendar} disabled={procesando || !slotSel}>
+                      {procesando ? '...' : 'Confirmar nuevo turno'}
+                    </button>
+                    <button className={styles.btnSecundario} onClick={() => { setEditorReagendar(false); setErrorRg(''); }} disabled={procesando}>
+                      Volver
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.botones}>
+                    {error && <p className={styles.error} role="alert">{error}</p>}
+                    <button className={styles.btnTercero} onClick={abrirReagendar} disabled={procesando}>
+                      Reagendar
+                    </button>
+                  </div>
+                )}
+              </>
             ) : editorCancel ? (
               <div className={styles.botones}>
                 <label htmlFor="telefonoCheck" className={styles.rotulo}>Para cancelar, escribí los últimos 4 dígitos del teléfono con el que reservaste:</label>
@@ -157,6 +281,44 @@ export default function ConfirmarTurno() {
                   Volver
                 </button>
               </div>
+            ) : editorReagendar ? (
+              <div className={styles.botones}>
+                <label htmlFor="fechaNueva" className={styles.rotulo}>Elegí el nuevo día:</label>
+                <input
+                  id="fechaNueva"
+                  type="date"
+                  className={styles.input}
+                  min={hoy}
+                  value={fechaIngreso}
+                  onChange={(e) => setFechaIngreso(e.target.value)}
+                  disabled={procesando || cargandoSlots}
+                />
+                <button className={styles.btn} onClick={buscarSlots} disabled={procesando || cargandoSlots || !fechaIngreso}>
+                  {cargandoSlots ? 'Buscando...' : 'Ver horarios disponibles'}
+                </button>
+                {slotDia.length > 0 && (
+                  <>
+                    <label className={styles.rotulo}>Elegí la hora:</label>
+                    <div className={styles.slots}>
+                      {slotDia.map((s) => (
+                        <button key={s} className={slotSel === s ? styles.slotSel : styles.slot} onClick={() => setSlotSel(s)} disabled={procesando}>
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {slotDia.length === 0 && !cargandoSlots && fechaIngreso && (
+                  <p className={styles.hint}>Ese día no tiene horarios libres. Probá con otro.</p>
+                )}
+                {errorRg && <p className={styles.error} role="alert">{errorRg}</p>}
+                <button className={styles.btn} onClick={confirmarReagendar} disabled={procesando || !slotSel}>
+                  {procesando ? '...' : 'Confirmar nuevo turno'}
+                </button>
+                <button className={styles.btnSecundario} onClick={() => { setEditorReagendar(false); setErrorRg(''); }} disabled={procesando}>
+                  Volver
+                </button>
+              </div>
             ) : (
               <div className={styles.botones}>
                 {error && <p className={styles.error} role="alert">{error}</p>}
@@ -170,7 +332,7 @@ export default function ConfirmarTurno() {
             )}
           </>
         )}
-        <Link href="/reservar" className={styles.linkVolver}>← Volver a L&T Agendas</Link>
+        <Link href="/reservar" className={styles.linkVolver}>← Volver a B&T Manager</Link>
       </div>
     </div>
   );
