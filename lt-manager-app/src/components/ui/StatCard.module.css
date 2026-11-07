@@ -92,3 +92,21 @@
 .up { background: var(--c-green-dim); color: var(--c-green-ink); }
 .down { background: var(--c-red-dim); color: var(--c-red-ink); }
 .flat { background: var(--c-surface-3); color: var(--c-text-2); }
+
+/* Estilo B&T: número protagonista, sin borde */
+.card {
+  border: none;
+  box-shadow: none;
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-4);
+  background: var(--c-surface-2);
+  gap: var(--sp-3);
+}
+
+.icono {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-accent-ink);
+}

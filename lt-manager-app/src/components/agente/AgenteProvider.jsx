@@ -81,21 +81,45 @@ function colocarCerca(r) {
   return { x: mejor.x, y: mejor.y };
 }
 
-function calcularBurbuja() {
+function calcularBurbuja(pos, marca) {
   if (typeof window === 'undefined') return undefined;
 
   if (window.innerWidth <= 768) {
     return { left: 12, right: 12, bottom: 104, top: 'auto', width: 'auto', maxHeight: '62vh' };
   }
 
-  // Panel acoplado a la derecha, del mismo alto que la ventana útil.
+  const ancho = 360;
+  const alto = Math.min(470, window.innerHeight - 48);
+
+  // Se abre del lado del bicho que tiene más lugar y no tapa el control marcado.
+  const derecha = { left: pos.x + TAM + 12, top: pos.y + TAM / 2 - alto / 2 };
+  const izquierda = { left: pos.x - ancho - 12, top: pos.y + TAM / 2 - alto / 2 };
+
+  const cabe = (c) => c.left >= 12 && c.left + ancho <= window.innerWidth - 12;
+  const zona = marca
+    ? { x: marca.x - 8, y: marca.y - 8, w: marca.w + 16, h: marca.h + 16 }
+    : null;
+
+  const tapa = (c) => (zona ? areaSolape({ x: c.left, y: c.top, w: ancho, h: alto }, zona) > 0 : false);
+
+  const preferida = pos.x + TAM / 2 < window.innerWidth / 2 ? derecha : izquierda;
+  const alterna = preferida === derecha ? izquierda : derecha;
+
+  let elegida = null;
+  if (cabe(preferida) && !tapa(preferida)) elegida = preferida;
+  else if (cabe(alterna) && !tapa(alterna)) elegida = alterna;
+  else if (cabe(preferida)) elegida = preferida;
+  else if (cabe(alterna)) elegida = alterna;
+
+  if (!elegida) return undefined;
+
   return {
-    left: 'auto',
-    right: 24,
-    top: 24,
-    bottom: 24,
-    width: 400,
-    maxHeight: 'none',
+    left: Math.min(Math.max(elegida.left, 12), window.innerWidth - ancho - 12),
+    top: Math.min(Math.max(elegida.top, 12), window.innerHeight - alto - 12),
+    right: 'auto',
+    bottom: 'auto',
+    width: ancho,
+    maxHeight: alto,
   };
 }
 
@@ -232,12 +256,10 @@ export default function AgenteProvider({ children }) {
     return () => clearInterval(id);
   }, [abierto]);
 
-  // Al abrir el chat se alegra un instante y se corre al costado del panel.
+  // Al abrir el chat se alegra un instante y la burbuja se acomoda a su lado.
   useEffect(() => {
     if (!abierto) return undefined;
-    const anchoPanel = window.innerWidth > 768 ? 424 : 0;
-    const x = Math.max(limiteIzquierda(), window.innerWidth - TAM - 24 - anchoPanel);
-    fijarPos({ x, y: window.innerHeight - TAM - 24, ms: 320 });
+    fijarPos({ ...casaRef.current, ms: 320 });
     setEstado('feliz');
     const t = setTimeout(() => setEstado('reposo'), 700);
     return () => clearTimeout(t);
@@ -725,7 +747,7 @@ export default function AgenteProvider({ children }) {
     return ['Qué podés hacer', 'Andá a turnos', 'Cargá 5 clientes'];
   }, [estadoAgente, pathname]);
 
-  const estiloBurbuja = calcularBurbuja();
+  const estiloBurbuja = calcularBurbuja(pos, marca);
 
   return (
     <AgenteCtx.Provider value={{ estado, mensajes, abierto, alternar, responder, cerrar }}>

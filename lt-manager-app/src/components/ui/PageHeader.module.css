@@ -45,3 +45,28 @@
   }
 }
 
+
+/* El header queda a la vista mientras se scrollea */
+.header {
+  position: sticky;
+  top: calc(var(--header-h) * -1);
+  z-index: 20;
+  margin: 0 0 var(--sp-5);
+  padding: var(--sp-4) 0 var(--sp-3);
+  background: var(--c-bg);
+}
+
+.title {
+  font-size: 1.35rem;
+}
+
+.action {
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .header {
+    position: static;
+    padding-top: 0;
+  }
+}

@@ -10,3 +10,18 @@
   box-shadow: var(--sh-sm);
   border-color: var(--c-border-strong);
 }
+
+/* Estilo B&T: sin borde ni sombra, separación por tono */
+.card {
+  border: none;
+  box-shadow: none;
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  transition: background var(--t-fast);
+}
+
+.card:hover {
+  box-shadow: none;
+  border: none;
+  background: var(--c-surface);
+}

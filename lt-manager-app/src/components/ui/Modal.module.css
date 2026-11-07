@@ -120,3 +120,14 @@
     padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
   }
 }
+
+/* Estilo B&T: modal amplio, sin borde, elevación real */
+.overlay {
+  padding: var(--sp-5);
+}
+
+.modal {
+  border: none;
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-overlay);
+}

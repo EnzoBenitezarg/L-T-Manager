@@ -30,3 +30,21 @@
 .input.inputError:focus { box-shadow: var(--focus-ring-error); }
 
 .errorText { font-size: 0.75rem; color: var(--c-red-ink); }
+
+/* Estilo B&T: campo alto, radio suave, foco con anillo */
+.input {
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.label {
+  font-weight: 600;
+  color: var(--c-text-2);
+  font-size: 0.8rem;
+}
+
+.input:hover {
+  border-color: var(--c-border-strong);
+}
