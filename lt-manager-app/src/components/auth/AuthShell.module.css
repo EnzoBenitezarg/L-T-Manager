@@ -1,199 +1,234 @@
+/* Marco de cuenta con los tokens de la landing: claro por defecto, oscuro por
+   atributo en <html data-landing="oscuro">. Sin sombras ni degradados. */
+
 .split {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+  --bg: #fbfaf6;
+  --panel: #ffffff;
+  --tone: #f1efe9;
+  --line: #e4e1d7;
+  --line-fuerte: #cfcabb;
+  --ink: #17160f;
+  --muted: #5c5a52;
+  --tenue: #7d7a70;
+  --accent: #3a1f86;
+  --accent-hover: #2f186d;
+  --accent-suave: #efeafb;
+  --accent-dim: #e7e0fa;
+  --on-accent: #ffffff;
+  --rojo-fondo: #fbeaea;
+  --rojo-texto: #8a1f1f;
+  --verde: #1f7a4d;
+
+  /* Puente con las clases compartidas de auth.module.css */
+  --c-bg: var(--bg);
+  --c-surface: var(--panel);
+  --c-surface-2: var(--tone);
+  --c-border: var(--line);
+  --c-border-strong: var(--line-fuerte);
+  --c-text: var(--ink);
+  --c-text-2: var(--muted);
+  --c-text-3: var(--tenue);
+  --c-accent: var(--accent);
+  --c-accent-hover: var(--accent-hover);
+  --c-accent-ink: var(--accent);
+  --c-accent-soft: var(--accent-suave);
+  --c-accent-dim: var(--accent-dim);
+  --c-on-accent: var(--on-accent);
+  --c-red-dim: var(--rojo-fondo);
+  --c-red-ink: var(--rojo-texto);
+  --c-green: var(--verde);
+  --font-display: var(--font-baloo, 'Trebuchet MS', ui-rounded, sans-serif);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-jakarta, -apple-system, 'Segoe UI', Roboto, sans-serif);
 }
 
-/* ─── Columna de marca (sólo desktop) ─── */
+:global(html[data-landing='oscuro']) .split {
+  --bg: #08080b;
+  --panel: #0d0d12;
+  --tone: #111116;
+  --line: #23232c;
+  --line-fuerte: #34343f;
+  --ink: #f3f1ec;
+  --muted: #a5a29a;
+  --tenue: #8a877f;
+  --accent: #c4b0ff;
+  --accent-hover: #b39cff;
+  --accent-suave: #1b1630;
+  --accent-dim: #221a3d;
+  --on-accent: #0b0b10;
+  --rojo-fondo: #2a1414;
+  --rojo-texto: #ffb4b4;
+  --verde: #6fe0a0;
+}
+
+/* ── Columna de marca (sólo desktop) ────────────────── */
+
 .marca {
   display: none;
 }
 
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: var(--r-md);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  font-family: var(--font-brand), var(--font);
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-
-.marcaNombre {
-  font-family: var(--font-brand), var(--font);
+.marcaTop {
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
-  color: var(--c-text);
-  white-space: nowrap;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
-/* ─── Panel del formulario ─── */
+.marcaTitulo {
+  margin: 16px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  max-width: 16ch;
+}
+
+.marcaTexto {
+  margin: 18px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: var(--muted);
+  max-width: 40ch;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.marcaLista {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.marcaLista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.marcaLista svg {
+  color: var(--verde);
+  flex-shrink: 0;
+}
+
+.marcaPie {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--tenue);
+}
+
+/* ── Panel del formulario ───────────────────────────── */
+
 .panel {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: var(--sp-5) var(--sp-4) var(--sp-8);
+  padding: 20px 20px 32px;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.marcaMobile {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .panelInner {
   width: 100%;
-  max-width: 440px;
+  max-width: 430px;
   margin: 0 auto;
-}
-
-/* En mobile la marca vive en este header fino */
-.mobileHead {
+  flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-8);
+  flex-direction: column;
+  justify-content: center;
 }
 
-.mobileBrand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 44px;
+.volver {
+  margin: 28px 0 0;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--muted);
 }
 
-.mobileBack {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--c-text-2);
+.volver a:hover {
+  color: var(--accent);
 }
 
-.mobileBack:hover {
-  color: var(--c-accent-ink);
-}
+/* ── Desktop ────────────────────────────────────────── */
 
-@media (min-width: 960px) {
+@media (min-width: 980px) {
   .split {
-    flex-direction: row;
-    align-items: stretch;
+    grid-template-columns: 46% 54%;
   }
 
   .marca {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: var(--sp-10);
+    gap: 40px;
+    padding: clamp(40px, 5vw, 64px);
+    background: var(--tone);
+    min-height: 100vh;
     position: sticky;
     top: 0;
-    align-self: flex-start;
-    width: 44%;
-    max-width: 620px;
-    height: 100vh;
-    padding: var(--sp-10) var(--sp-8);
-    background: var(--c-surface-2);
-    border-right: 1px solid var(--c-border);
-  }
-
-  .marcaTop {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    gap: var(--sp-2);
-    padding: var(--sp-1) var(--sp-2);
-    margin-left: calc(var(--sp-2) * -1);
-    border-radius: var(--r-md);
-  }
-
-  .marcaTop:hover {
-    background: var(--c-accent-soft);
   }
 
   .marcaCuerpo {
-    max-width: 400px;
-  }
-
-  .kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--c-accent-ink);
-  }
-
-  .kicker::before {
-    content: '';
-    width: 18px;
-    height: 2px;
-    border-radius: var(--r-full);
-    background: var(--c-accent);
-  }
-
-  .marcaTitulo {
-    margin-top: var(--sp-4);
-    font-family: var(--font-display), var(--font);
-    font-weight: 700;
-    font-size: clamp(1.6rem, 2.4vw, 2.15rem);
-    line-height: 1.12;
-    letter-spacing: -0.025em;
-    color: var(--c-text);
-    max-width: 17ch;
-    text-wrap: balance;
-  }
-
-  .marcaTexto {
-    margin-top: var(--sp-4);
-    font-size: 0.95rem;
-    line-height: 1.65;
-    color: var(--c-text-2);
-    max-width: 42ch;
-  }
-
-  .marcaLista {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-    margin: var(--sp-6) 0 0;
-    padding: 0;
-  }
-
-  .marcaLista li {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--c-text-2);
-  }
-
-  .marcaLista svg {
-    color: var(--c-green);
-    flex-shrink: 0;
-  }
-
-  .marcaPie {
-    font-size: 0.78rem;
-    color: var(--c-text-3);
+    max-width: 420px;
   }
 
   .panel {
-    justify-content: center;
-    padding: var(--sp-12) var(--sp-10);
+    padding: 24px clamp(32px, 5vw, 64px) 40px;
+    min-height: 100vh;
+  }
+
+  .barra {
+    justify-content: flex-end;
+    margin-bottom: 0;
+  }
+
+  .marcaMobile {
+    display: none;
   }
 
   .panelInner {
-    max-width: 460px;
+    max-width: 440px;
   }
+}
 
-  .mobileHead {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .split * {
+    transition: none !important;
+    animation: none !important;
   }
 }

@@ -153,11 +153,14 @@ export default async function LandingPage() {
 
       <main id="contenido">
         <section className={styles.hero}>
-          <div className={`${styles.heroTexto} ${styles.sube}`}>
+          <div className={styles.heroTexto}>
             <h1 className={styles.titulo}>
-              El agente de IA que
-              <br />
-              ordena tu negocio.
+              <span className={styles.linea}>
+                <span className={styles.lineaInt}>El agente de IA que</span>
+              </span>
+              <span className={styles.linea}>
+                <span className={styles.lineaInt}>ordena tu negocio.</span>
+              </span>
             </h1>
             <p className={styles.entrada}>
               Turnos, cobros, deudas, stock y reservas en una pantalla. Le pedís lo que necesitás y lo
@@ -319,18 +322,23 @@ export default async function LandingPage() {
 
         <section className={styles.confianza} aria-labelledby="confianza-titulo">
           <h2 id="confianza-titulo" className={styles.h2}>
-            Quiénes están atrás.
+            Sin letra chica.
           </h2>
           <div className={styles.confianzaGrilla}>
             <p>
-              <strong>B&amp;T Software</strong>, un equipo chico de Argentina. No somos una agencia.
+              <strong>Tres días gratis y sin tarjeta.</strong> Si no te sirve, no pagás nada.
             </p>
             <p>
-              Si algo falla, escribís a{' '}
-              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y contesta una persona.
+              <strong>El precio es el que ves.</strong> Sin comisión por turno ni costos escondidos.
             </p>
             <p>
-              Cada negocio ve solo sus datos, y podés exportarlos completos cuando quieras.
+              <strong>Tus datos son tuyos.</strong> Los exportás completos desde Configuración cuando
+              quieras.
+            </p>
+            <p>
+              <strong>Contesta una persona.</strong> Escribís a{' '}
+              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y te responde alguien del
+              equipo, no un robot.
             </p>
           </div>
         </section>

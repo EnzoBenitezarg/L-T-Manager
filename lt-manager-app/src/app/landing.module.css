@@ -1168,3 +1168,130 @@
   }
 }
 
+
+/* ── Botones legibles (el color del enlace ya no pisa el del botón) ── */
+
+.page .boton,
+.page .boton:visited {
+  color: var(--cta-ink);
+}
+
+.page .boton:hover {
+  color: var(--cta-ink);
+  opacity: 0.9;
+}
+
+/* ── Intro más corta: 1 segundo ─────────────────────── */
+
+.intro {
+  animation: cortina 380ms cubic-bezier(0.76, 0, 0.24, 1) 620ms forwards;
+}
+
+.introMarca {
+  animation: marcaEntra 460ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.introBarra span {
+  animation: barraCrece 620ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
+}
+
+/* ── Texto que se revela por línea ──────────────────── */
+
+.linea {
+  display: block;
+  overflow: hidden;
+}
+
+.lineaInt {
+  display: block;
+  animation: subeLinea 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.linea:nth-child(1) .lineaInt {
+  animation-delay: 700ms;
+}
+
+.linea:nth-child(2) .lineaInt {
+  animation-delay: 780ms;
+}
+
+@keyframes subeLinea {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.entrada {
+  animation: subeEntrada 520ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+.accionesHero {
+  animation: entraBotones 520ms cubic-bezier(0.22, 1, 0.36, 1) 1010ms both;
+}
+
+@keyframes entraBotones {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.entradaPanel {
+  animation: subeEntrada 560ms cubic-bezier(0.22, 1, 0.36, 1) 960ms both;
+}
+
+.panelLista li:nth-child(1) {
+  animation-delay: 1120ms;
+}
+
+.panelLista li:nth-child(2) {
+  animation-delay: 1180ms;
+}
+
+.panelLista li:nth-child(3) {
+  animation-delay: 1240ms;
+}
+
+.panelLista li {
+  animation-duration: 420ms;
+}
+
+/* Sección de confianza: cuatro compromisos en dos columnas */
+
+.confianzaGrilla {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 44px;
+}
+
+/* ── Sin intro repetida ni movimiento ───────────────── */
+
+:global(html[data-intro='off']) .lineaInt,
+:global(html[data-intro='off']) .entrada,
+:global(html[data-intro='off']) .accionesHero,
+:global(html[data-intro='off']) .entradaPanel,
+:global(html[data-intro='off']) .panelLista li {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineaInt,
+  .entrada,
+  .accionesHero,
+  .entradaPanel,
+  .panelLista li {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .confianzaGrilla {
+    grid-template-columns: 1fr;
+  }
+}

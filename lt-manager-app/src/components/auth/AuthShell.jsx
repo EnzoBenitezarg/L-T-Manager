@@ -1,19 +1,18 @@
 import Link from 'next/link';
 import Icono from '@/components/ui/Icono';
+import ToggleTema from '@/components/landing/ToggleTema';
 import styles from './AuthShell.module.css';
 
 const PUNTOS = ['11 rubros listos para usar', 'Reservas online desde el link', 'Cambiás de plan cuando quieras'];
 
-// Shell de las pantallas de cuenta: en desktop parte la pantalla en dos
-// columnas (marca a la izquierda, formulario a la derecha); en mobile la
-// marca se comprime a un header fino y manda el formulario.
+// Marco de las pantallas de cuenta. Desktop: marca a la izquierda, formulario a
+// la derecha. Mobile: marca fina arriba y el formulario ocupando la pantalla.
 export default function AuthShell({ kicker, titulo, texto, children }) {
   return (
     <div className={styles.split}>
       <aside className={styles.marca}>
         <Link href="/" className={styles.marcaTop}>
-          <span className={styles.mark}>L</span>
-          <span className={styles.marcaNombre}>B&T Manager</span>
+          B&amp;T Manager
         </Link>
 
         <div className={styles.marcaCuerpo}>
@@ -23,7 +22,7 @@ export default function AuthShell({ kicker, titulo, texto, children }) {
           <ul className={styles.marcaLista}>
             {PUNTOS.map((p) => (
               <li key={p}>
-                <Icono nombre="check" size={15} />
+                <Icono nombre="check" size={16} />
                 {p}
               </li>
             ))}
@@ -34,18 +33,18 @@ export default function AuthShell({ kicker, titulo, texto, children }) {
       </aside>
 
       <div className={styles.panel}>
-        <div className={styles.panelInner}>
-          <header className={styles.mobileHead}>
-            <Link href="/" className={styles.mobileBrand}>
-              <span className={styles.mark}>L</span>
-              <span className={styles.marcaNombre}>B&T Manager</span>
-            </Link>
-            <Link href="/" className={styles.mobileBack}>
-              Volver al inicio
-            </Link>
-          </header>
-          {children}
-        </div>
+        <header className={styles.barra}>
+          <Link href="/" className={styles.marcaMobile}>
+            B&amp;T Manager
+          </Link>
+          <ToggleTema />
+        </header>
+
+        <div className={styles.panelInner}>{children}</div>
+
+        <p className={styles.volver}>
+          <Link href="/">Volver al inicio</Link>
+        </p>
       </div>
     </div>
   );
