@@ -5,11 +5,7 @@ import { limiteDeNegocio } from '@/lib/rateLimit';
 import { puedeConsultarIA, patchConsultaIA, mensajeCuotaAgotada } from '@/lib/iaCuota';
 import { construirContexto, contextoATexto } from '@/lib/agente/contexto';
 import { extraerJson, validarPasos } from '@/lib/agente/pasos';
-
-const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
-const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
-const CLOUDFLARE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const MODELO_TIMEOUT_MS = 30000;
+import { llamarModelo, proveedorActivo } from '@/lib/agente/proveedores';
 
 const SISTEMA = `Sos B&T, el agente de B&T Manager. Es un sistema de gestión para negocios chicos argentinos:
 turnos, clientes, cobros, stock y caja. Hablás con el dueño o con un empleado que no sabe de tecnología.
@@ -103,8 +99,8 @@ export async function POST(request) {
   const cuota = puedeConsultarIA(duenio?.plan, duenio);
   if (!cuota.permitido) return json({ error: mensajeCuotaAgotada(cuota.limite) }, 402);
 
-  if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
-    return json({ error: 'El agente no está configurado: faltan las credenciales de Cloudflare.' }, 500);
+  if (!proveedorActivo()) {
+    return json({ error: 'El agente no está configurado: falta una clave de IA.' }, 500);
   }
 
   let body;
@@ -140,51 +136,22 @@ ${catalogo}
 PEDIDO DEL USUARIO
 ${mensaje}`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), MODELO_TIMEOUT_MS);
-
-  let res;
+  let texto = '';
   try {
-    res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${CLOUDFLARE_MODEL}`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: SISTEMA },
-            ...historial.map((m) => ({
-              role: m.de === 'usuario' ? 'user' : 'assistant',
-              content: String(m.texto || '').slice(0, 300),
-            })),
-            { role: 'user', content: peticion },
-          ],
-          max_tokens: 900,
-          temperature: 0.5,
-        }),
-        signal: controller.signal,
-      }
-    );
+    const respuesta = await llamarModelo({ sistema: SISTEMA, historial, peticion });
+    texto = respuesta.texto;
   } catch (error) {
-    clearTimeout(timeout);
+    console.error('[agente] proveedor de IA:', error?.message);
     if (error?.name === 'AbortError') {
       return json({ error: 'El agente tardó demasiado. Probá de nuevo.' }, 504);
     }
-    return json({ error: 'No pude conectarme con el agente.' }, 502);
-  }
-  clearTimeout(timeout);
-
-  if (!res.ok) {
-    console.error('[agente] cloudflare respondió', res.status);
+    if (error?.message === 'sin_proveedor') {
+      return json({ error: 'El agente no está configurado: falta una clave de IA.' }, 500);
+    }
     return json({ error: 'El agente no está disponible ahora.' }, 502);
   }
 
-  const data = await res.json().catch(() => null);
-  const texto = data?.result?.response ?? data?.response ?? '';
-  const crudo = extraerJson(typeof texto === 'string' ? texto : JSON.stringify(texto));
+  const crudo = extraerJson(texto);
 
   try {
     const cambio = patchConsultaIA(duenio);
