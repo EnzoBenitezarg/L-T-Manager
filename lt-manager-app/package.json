@@ -21,6 +21,7 @@
     "@neon/config": "^1.7.3",
     "@neon/env": "^1.4.4",
     "@prisma/client": "^6.19.3",
+    "@rive-app/react-canvas": "^4.38.1",
     "@tanstack/react-query": "^5.103.1",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",

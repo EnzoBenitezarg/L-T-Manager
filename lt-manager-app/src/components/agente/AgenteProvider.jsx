@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import Bichito from './Bichito';
+import Mascota from './Mascota';
 import BurbujaChat from './BurbujaChat';
 import { buscarSenuelo, leerSenuelos } from './senuelos';
 import { elegirDestino, esPregunta, normalizar } from '@/lib/agente/router';
@@ -797,7 +797,7 @@ export default function AgenteProvider({ children }) {
             aria-expanded={abierto}
             title="Tocame o arrastrame"
           >
-            <Bichito estado={estado} />
+            <Mascota estado={estado} />
           </button>
         </div>
         {abierto && (
