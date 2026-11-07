@@ -15,8 +15,8 @@ import {
 
 const base = { plan: 'STARTER', planConfirmado: false, planTrial: false, planVence: null };
 
-test('DIAS_TRIAL es 14', () => {
-  assert.equal(DIAS_TRIAL, 14);
+test('DIAS_TRIAL es 3', () => {
+  assert.equal(DIAS_TRIAL, 3);
 });
 
 test('puedeIniciarTrial: cuenta nueva sin plan ni vencimiento puede empezar', () => {
@@ -76,7 +76,7 @@ test('datosAltaTrial: patch con TRIAL confirmado por 14 días', () => {
 test('la grilla de planes coincide con el deck', () => {
   assert.deepEqual(PLANES.map((p) => p.precioNumero), [14900, 27900, 49900]);
   assert.deepEqual(PLANES.map((p) => p.nombre), ['Básico', 'Pyme', 'Empresa']);
-  assert.deepEqual(PLANES.map((p) => p.negocios), [1, 1, 3]);
+  assert.deepEqual(PLANES.map((p) => p.negocios), [1, 3, 10]);
   assert.deepEqual(PLANES.map((p) => p.usuarios), [2, 5, null]);
   assert.deepEqual(PLANES.map((p) => p.consultasIA), [500, 1500, 4000]);
   assert.deepEqual(PLANES.map((p) => p.reservasOnline), [false, true, true]);

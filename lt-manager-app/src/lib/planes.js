@@ -15,12 +15,12 @@
 export const LIMITE_PLAN = {
   TRIAL: 1,
   STARTER: 1,
-  PYME: 1,
-  EMPRESA: 3,
+  PYME: 3,
+  EMPRESA: 10,
 };
 
-// Duración de la prueba gratis sin tarjeta (N6).
-export const DIAS_TRIAL = 14;
+// Duración de la prueba gratis sin tarjeta.
+export const DIAS_TRIAL = 3;
 
 // Ventana en la que un pago de plan recién recibido sigue pudiendo activarse
 // (transferencias y boletos acreditan tarde). La usa el webhook de MercadoPago
@@ -60,7 +60,7 @@ export const PLANES = [
     tagline: 'El que elige la mayoría cuando el negocio crece.',
     destacado: true,
     features: [
-      '1 negocio · hasta 5 usuarios',
+      'Hasta 3 negocios · 5 usuarios',
       'Todo lo del Básico, sin límite',
       'Reservas online + recordatorios por WhatsApp',
       '1.500 consultas al asistente',
@@ -80,7 +80,7 @@ export const PLANES = [
     tagline: 'Para quien maneja más de un local.',
     destacado: false,
     features: [
-      'Hasta 3 negocios en la misma cuenta',
+      'Varios locales en la misma cuenta',
       'Usuarios sin límite',
       'Panel comparativo entre locales',
       '4.000 consultas compartidas',

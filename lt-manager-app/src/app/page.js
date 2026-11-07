@@ -1,22 +1,16 @@
 import Link from 'next/link';
 import { getUsuario } from '@/lib/auth';
-import { RUBROS } from '@/lib/navegacion';
-import { PLANES, puedeEntrarAlPanel } from '@/lib/planes';
+import { PLANES, puedeEntrarAlPanel, DIAS_TRIAL } from '@/lib/planes';
 import { TIPOS } from '@/lib/permisos';
-import MobileNav from '@/components/landing/MobileNav';
-import Reveal from '@/components/landing/Reveal';
-import Counter from '@/components/landing/Counter';
-import DemoIA from '@/components/landing/DemoIA';
-import ThemeSwitch from '@/components/landing/ThemeSwitch';
 import styles from './landing.module.css';
 
 export const metadata = {
-  title: 'B&T Manager · Turnos, caja y stock en un solo panel',
+  title: 'B&T Manager · El agente que ya sabe usar el software',
   description:
-    'Agenda, cobros, deudas y stock en un panel. Tus clientes reservan solos desde un link, sin instalar nada. 7 días gratis.',
+    'Un agente para negocios pequeños. Conoce tus turnos, tu caja y tu stock, y ejecuta lo que le pides. Prueba gratis sin tarjeta.',
   openGraph: {
-    title: 'B&T Manager · Turnos, caja y stock en un solo panel',
-    description: 'El panel del negocio y las reservas online en el mismo lugar. 7 días gratis.',
+    title: 'B&T Manager · El agente que ya sabe usar el software',
+    description: 'Turnos, cobros, deudas y stock. El agente propone y ejecuta con tu permiso.',
     type: 'website',
     url: process.env.APP_URL || 'http://localhost:3000',
     siteName: 'B&T Manager',
@@ -25,43 +19,90 @@ export const metadata = {
 };
 
 const NAV = [
-  { label: 'El panel', href: '#panel' },
-  { label: 'Rubros', href: '#rubros' },
-  { label: 'IA', href: '#ia' },
+  { label: 'El agente', href: '#agente' },
+  { label: 'Acciones', href: '#acciones' },
+  { label: 'Módulos', href: '#modulos' },
   { label: 'Precios', href: '#precios' },
-  { label: 'Preguntas', href: '#preguntas' },
 ];
 
-const TURNOS = [
-  { hora: '09:00', quien: 'Juan', serv: 'Corte', estado: 'ok' },
-  { hora: '10:30', quien: 'Marta', serv: 'Color', estado: 'ok' },
-  { hora: '12:00', quien: 'Lucas', serv: 'Barba', estado: 'pend' },
-  { hora: '16:30', quien: 'Sofía', serv: 'Peinado', estado: 'ok' },
+const PROBLEMAS = [
+  'Dos clientes en el mismo horario.',
+  'Deudas anotadas en papel.',
+  'Stock controlado a ojo.',
+  'Una caja que no cierra.',
+];
+
+const ACCIONES = [
+  {
+    n: '01',
+    titulo: 'Crear turno',
+    texto: 'Eliges cliente, servicio y horario. El agente avisa si el hueco ya está ocupado.',
+  },
+  {
+    n: '02',
+    titulo: 'Cobrar',
+    texto: 'Efectivo, transferencia, tarjeta o mixto. Queda registrado en la caja del día.',
+  },
+  {
+    n: '03',
+    titulo: 'Anotar deuda',
+    texto: 'El fiado deja de vivir en un cuaderno. Se ve el saldo y cuánto falta.',
+  },
+  {
+    n: '04',
+    titulo: 'Reponer stock',
+    texto: 'El agente marca lo que está por debajo del mínimo y sugiere qué comprar.',
+  },
+  {
+    n: '05',
+    titulo: 'Ver la caja',
+    texto: 'Lo que entró, lo que salió y la diferencia. Sin sumar a mano.',
+  },
+];
+
+const MODULOS = [
+  {
+    grupo: 'Operación',
+    items: ['Hoy', 'Turnos', 'Clientes', 'Cobros', 'Ventas', 'Gastos', 'Mi zona'],
+  },
+  { grupo: 'Catálogo', items: ['Servicios', 'Productos', 'Compras', 'Presupuestos'] },
+  { grupo: 'Análisis', items: ['Números', 'Mensajes'] },
+  { grupo: 'Sistema', items: ['Configuración'] },
 ];
 
 const FAQS = [
   {
     p: '¿Reemplaza a WhatsApp?',
-    r: 'No. Lo complementa: la app te prepara el mensaje y vos lo mandás desde tu WhatsApp. Nunca escribe por vos.',
+    r: 'No. La app prepara el mensaje y lo abres en tu WhatsApp. Nunca envía por ti.',
   },
   {
-    p: '¿Mis clientes necesitan cuenta?',
-    r: 'No. Reservan con nombre y teléfono desde tu link. La cuenta es opcional, para ver el historial.',
+    p: '¿El agente hace lo que quiere?',
+    r: 'No. Por defecto propone y espera tu aprobación. Si eliges acceso total, ejecuta sin preguntar, salvo acciones destructivas: borrar, anular o cancelar siempre piden confirmación.',
   },
   {
-    p: '¿Qué pasa si dos reservan el mismo horario?',
-    r: 'El sistema bloquea el horario apenas se confirma la primera reserva. La segunda ve el hueco ocupado.',
+    p: '¿Respeta los permisos del equipo?',
+    r: 'Sí. Dueño, encargado y empleado tienen alcances distintos, y el servidor lo valida en cada pedido.',
   },
   {
-    p: '¿Puedo cambiar de plan o darme de baja?',
-    r: 'Sí, cuando quieras y desde el panel. No hay permanencia ni penalidad.',
+    p: '¿Qué datos ve la inteligencia artificial?',
+    r: 'Nombres y montos del negocio. Los teléfonos y correos no se envían al modelo.',
+  },
+  {
+    p: '¿Necesito instalar algo?',
+    r: 'No. Funciona en el navegador del mostrador y en el teléfono.',
+  },
+  {
+    p: '¿Emiten factura electrónica?',
+    r: 'Todavía no. Hoy hay comprobante interno y una planilla mensual para tu contador.',
   },
 ];
 
+function precioDe(plan) {
+  return plan.precio;
+}
+
 export default async function LandingPage() {
   const usuario = await getUsuario();
-  // La landing queda siempre accesible, incluso con sesión: desde el panel se
-  // vuelve a ella y desde acá se entra al panel con un click.
   const destinoPanel = !usuario
     ? null
     : usuario.tipo === TIPOS.CLIENTE
@@ -72,331 +113,343 @@ export default async function LandingPage() {
 
   return (
     <div className={styles.page}>
-      {/* Aplica el tema guardado antes del primer pintado: sin flash. */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            "try{if(localStorage.getItem('bt-tema-landing')==='dark'){document.documentElement.setAttribute('data-landing-theme','dark')}}catch(e){}",
-        }}
-      />
-      <a href="#contenido" className={styles.skip}>
+      <a className={styles.skip} href="#contenido">
         Saltar al contenido
       </a>
 
-      <header className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href="/" className={styles.brand}>
-            <span className={styles.brandMark}>B</span>
-            <span className={styles.brandName}>B&amp;T Manager</span>
-          </Link>
+      <header className={styles.header}>
+        <Link href="/" className={styles.marca} aria-label="B&T Manager, inicio">
+          <span className={styles.marcaPunto} aria-hidden="true" />
+          B&amp;T Manager
+        </Link>
 
-          <nav className={styles.links} aria-label="Principal">
-            {NAV.map((l) => (
-              <a key={l.href} href={l.href} className={styles.link}>
-                {l.label}
-              </a>
-            ))}
-          </nav>
+        <nav className={styles.nav} aria-label="Principal">
+          {NAV.map((item) => (
+            <a key={item.href} href={item.href} className={styles.navLink}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
 
-          <div className={styles.navRight}>
-            <div className={styles.actions}>
-              {destinoPanel ? (
-                <Link href={destinoPanel} className={styles.btn}>
-                  Ir a mi panel
-                </Link>
-              ) : (
-                <>
-                  <Link href="/login" className={styles.btnQuiet}>
-                    Ingresar
-                  </Link>
-                  <Link href="/registro" className={styles.btn}>
-                    Probá gratis
-                  </Link>
-                </>
-              )}
-            </div>
-            <ThemeSwitch />
-          </div>
-
-          <MobileNav links={NAV} />
+        <div className={styles.headerAcciones}>
+          {destinoPanel ? (
+            <Link href={destinoPanel} className={styles.botonSolido}>
+              Ir a mi panel
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className={styles.enlaceSuave}>
+                Ingresar
+              </Link>
+              <Link href="/registro" className={styles.botonSolido}>
+                Empezar gratis
+              </Link>
+            </>
+          )}
         </div>
       </header>
 
       <main id="contenido">
-        {/* ─── Hero ─── */}
+        {/* Hero: la tesis del producto, sin adornos */}
         <section className={styles.hero}>
-          <div className={styles.heroGrid}>
-            <div className={styles.heroCopy}>
-              <p className={styles.kicker}>Para barberías, estéticas, gimnasios y comercios</p>
-              <h1 className={styles.title}>
-                {'Tu negocio,'.split(' ').map((w, i) => (
-                  <span key={w} style={{ '--i': i }} className={styles.word}>
-                    {w}&nbsp;
-                  </span>
-                ))}
-                <br />
-                <span className={styles.word} style={{ '--i': 2 }}>
-                  <em>ordenado.</em>
-                </span>
-              </h1>
-              <p className={styles.sub}>
-                Turnos, caja, deudas y stock en un solo panel. Tus clientes reservan solos desde un
-                link.
-              </p>
+          <div className={styles.heroTexto}>
+            <p className={styles.kicker}>Agent as a Service</p>
+            <h1 className={styles.titulo}>
+              Otros venden software.
+              <br />
+              <span className={styles.tituloAcento}>Aquí trabajas con un empleado</span> que ya sabe usarlo.
+            </h1>
+            <p className={styles.entrada}>
+              B&amp;T Manager conoce tus turnos, tu caja y tu stock. Le pides algo y lo hace: cobra, agenda,
+              anota una deuda, marca lo que falta reponer.
+            </p>
+            <div className={styles.accionesHero}>
+              <Link href="/registro" className={styles.botonSolido}>
+                Probar {DIAS_TRIAL} días gratis
+              </Link>
+              <a href="#agente" className={styles.enlaceSuave}>
+                Ver cómo trabaja
+              </a>
+            </div>
+            <p className={styles.notaHero}>Sin tarjeta. Sin comisión por turno.</p>
+          </div>
 
-              <div className={styles.ctaRow}>
-                <Link href="/registro" className={styles.btn}>
-                  Probá 7 días gratis
-                </Link>
-                <Link href="/login?demo=1" className={styles.btnLink}>
-                  Ver la demo <span aria-hidden="true">→</span>
-                </Link>
+          {/* Fragmento real del panel: números que cierran */}
+          <aside className={styles.panel} aria-label="Ejemplo del panel de hoy">
+            <div className={styles.panelCabecera}>
+              <span>Hoy</span>
+              <span className={styles.panelModo}>Con aprobación</span>
+            </div>
+            <p className={styles.panelSaludo}>Buenos días. Tienes 7 turnos y una seña sin confirmar.</p>
+
+            <div className={styles.panelMetricas}>
+              <div>
+                <span className={styles.metricaEtiqueta}>En caja</span>
+                <span className={styles.metricaValor}>$142.500</span>
               </div>
-
-              <p className={styles.note}>Sin tarjeta · Nada que instalar · Asistente IA incluido</p>
+              <div>
+                <span className={styles.metricaEtiqueta}>Por cobrar</span>
+                <span className={styles.metricaValor}>$38.000</span>
+              </div>
+              <div>
+                <span className={styles.metricaEtiqueta}>Para reponer</span>
+                <span className={styles.metricaValor}>3</span>
+              </div>
             </div>
 
-            <Reveal className={styles.panel} delay={0.1}>
-              <div className={styles.panelTop}>
-                <span className={styles.dot} aria-hidden="true" />
-                <span className={styles.panelName}>Barbería Central</span>
-                <span className={styles.hoy}>HOY</span>
-              </div>
+            <ul className={styles.panelLista}>
+              <li>
+                <span className={styles.hora}>09:00</span>
+                <span>Juan · Corte</span>
+                <span className={styles.estadoOk}>Cobrado</span>
+              </li>
+              <li>
+                <span className={styles.hora}>10:30</span>
+                <span>Marta · Color</span>
+                <span className={styles.estadoPendiente}>Seña</span>
+              </li>
+              <li>
+                <span className={styles.hora}>12:00</span>
+                <span>Lucas · Barba</span>
+                <span className={styles.estadoOk}>Cobrado</span>
+              </li>
+            </ul>
 
-              <ul className={styles.rows}>
-                {TURNOS.map((t) => (
-                  <li key={t.hora} className={styles.row}>
-                    <span className={styles.hora}>{t.hora}</span>
-                    <span className={styles.quien}>{t.quien}</span>
-                    <span className={styles.serv}>{t.serv}</span>
-                    <span
-                      className={t.estado === 'ok' ? styles.ok : styles.pend}
-                      aria-label={t.estado === 'ok' ? 'Confirmado' : 'Pendiente'}
-                    >
-                      {t.estado === 'ok' ? '✓' : '·'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className={styles.panelFoot}>
-                <span>
-                  <b>$42.300</b> hoy
-                </span>
-                <span>
-                  <b>$8.500</b> fiado
-                </span>
-                <span className={styles.warn}>
-                  <b>3</b> stock bajo
-                </span>
-              </div>
-            </Reveal>
-          </div>
+            <p className={styles.panelPie}>Los cuatro turnos restantes siguen abajo.</p>
+          </aside>
         </section>
 
-        {/* ─── Marquee de rubros ─── */}
-        <div className={styles.marquee} aria-hidden="true">
-          <div className={styles.marqueeTrack}>
-            {[...RUBROS, ...RUBROS].map((r, i) => (
-              <span key={`${r.key}-${i}`} className={styles.marqueeItem}>
-                {r.label}
-                <i className={styles.marqueeDot} />
-              </span>
+        {/* El problema, en el idioma del dueño */}
+        <section className={styles.problema} aria-labelledby="problema-titulo">
+          <h2 id="problema-titulo" className={styles.seccionTitulo}>
+            El día se rompe en cuatro lugares.
+          </h2>
+          <ul className={styles.problemaLista}>
+            {PROBLEMAS.map((p) => (
+              <li key={p}>{p}</li>
             ))}
+          </ul>
+          <p className={styles.problemaCierre}>
+            No hace falta un sistema más grande. Hace falta alguien que lo maneje contigo.
+          </p>
+        </section>
+
+        {/* El agente y sus dos modos */}
+        <section id="agente" className={styles.agente} aria-labelledby="agente-titulo">
+          <div className={styles.agenteIntro}>
+            <p className={styles.kicker}>El agente</p>
+            <h2 id="agente-titulo" className={styles.seccionTitulo}>
+              Conoce el negocio. Explica lo que ve. Ejecuta con tu permiso.
+            </h2>
+            <p className={styles.parrafo}>
+              No es un chatbot al costado del panel. Lee tus datos reales, responde y propone la acción
+              concreta. Si no está seguro, pregunta antes de tocar nada.
+            </p>
+            <ul className={styles.hechos}>
+              <li>Guía paso a paso y señala el control siguiente.</li>
+              <li>Respeta el rol de cada persona del equipo.</li>
+              <li>No inventa datos ni ve otros negocios.</li>
+            </ul>
           </div>
-        </div>
 
-        {/* ─── Números ─── */}
-        <section className={styles.proof} aria-label="En números">
-          {[
-            [11, 'rubros'],
-            [0, 'para instalar'],
-            [7, 'días gratis'],
-            [3, 'pasos para reservar'],
-          ].map(([n, label], i) => (
-            <Reveal key={label} className={styles.proofItem} delay={i * 0.06}>
-              <span className={styles.num}>
-                <Counter value={n} />
-              </span>
-              <span className={styles.numLabel}>{label}</span>
-            </Reveal>
-          ))}
+          <div className={styles.modos}>
+            <article className={styles.modo}>
+              <h3 className={styles.modoTitulo}>Con aprobación</h3>
+              <p className={styles.modoEtiqueta}>Modo por defecto</p>
+              <p className={styles.modoTexto}>
+                El agente propone y espera. Ves qué va a cambiar y aceptas o rechazas.
+              </p>
+              <p className={styles.modoPara}>Para empezar y para lo delicado.</p>
+            </article>
+
+            <article className={styles.modo}>
+              <h3 className={styles.modoTitulo}>Acceso total</h3>
+              <p className={styles.modoEtiqueta}>Para quien ya confía</p>
+              <p className={styles.modoTexto}>
+                Le dices qué hacer y lo ejecuta sin preguntar. Las acciones destructivas siguen pidiendo
+                confirmación.
+              </p>
+              <p className={styles.modoPara}>Para el día a día, cuando ya hay confianza.</p>
+            </article>
+          </div>
         </section>
 
-        {/* ─── Antes / después ─── */}
-        <section className={styles.compare} id="panel">
-          <Reveal className={styles.col}>
-            <h2 className={styles.colTitle}>Hoy, sin sistema</h2>
-            <ul className={styles.colList}>
-              <li>¿Tenés turno el jueves?</li>
-              <li>Sí, a las 16</li>
-              <li>¿Y el sábado?</li>
-              <li>Lleno</li>
-            </ul>
-            <ul className={styles.colList}>
-              <li>
-                Juli <b>3.500</b> <span className={styles.ok}>✓</span>
-              </li>
-              <li>
-                Marcos <b>2.000</b> <span className={styles.pend}>?</span>
-              </li>
-              <li>
-                Ana <b>9.000</b> <span className={styles.pend}>?</span>
-              </li>
-            </ul>
-            <p className={styles.colNote}>Se pierde</p>
-          </Reveal>
+        {/* Las cinco acciones */}
+        <section id="acciones" className={styles.acciones} aria-labelledby="acciones-titulo">
+          <h2 id="acciones-titulo" className={styles.seccionTitulo}>
+            Cinco cosas resuelven el día.
+          </h2>
+          <p className={styles.parrafo}>
+            Se pueden hacer con un botón o pidiéndoselas al agente. Ningún camino es obligatorio.
+          </p>
 
-          <Reveal className={styles.col} delay={0.12}>
-            <h2 className={styles.colTitle}>Con B&amp;T</h2>
-            <ul className={styles.colList}>
-              {TURNOS.slice(0, 4).map((t) => (
-                <li key={t.hora}>
-                  <span className={styles.hora}>{t.hora}</span> {t.quien}{' '}
-                  <span className={styles.serv}>{t.serv}</span>
-                </li>
-              ))}
-            </ul>
-            <ul className={styles.colList}>
-              <li>
-                Entró hoy <b>$42.300</b>
+          <ol className={styles.listaAcciones}>
+            {ACCIONES.map((a) => (
+              <li key={a.n} className={styles.accion}>
+                <span className={styles.accionNumero}>{a.n}</span>
+                <h3 className={styles.accionTitulo}>{a.titulo}</h3>
+                <p className={styles.accionTexto}>{a.texto}</p>
               </li>
-              <li>
-                Por cobrar <b>$8.500</b>
-              </li>
-              <li>
-                Diferencia <b>$0</b>
-              </li>
-            </ul>
-            <p className={styles.colNote}>Queda escrito</p>
-          </Reveal>
+            ))}
+          </ol>
         </section>
 
-        {/* ─── Rubros ─── */}
-        <section className={styles.rubros} id="rubros">
-          <Reveal>
-            <h2 className={styles.h2}>Un panel. Once rubros.</h2>
-            <p className={styles.rubroLine}>{RUBROS.map((r) => r.label).join(' · ')}</p>
-            <p className={styles.note}>Elegís el rubro y el panel se arma solo.</p>
-          </Reveal>
-        </section>
+        {/* Módulos: el menú como texto, no como tarjetas */}
+        <section id="modulos" className={styles.modulos} aria-labelledby="modulos-titulo">
+          <div className={styles.modulosIntro}>
+            <h2 id="modulos-titulo" className={styles.seccionTitulo}>
+              Todo el menú, siempre a la vista.
+            </h2>
+            <p className={styles.parrafo}>
+              Sin modo simple que esconda secciones. Cuatro grupos, en el orden en que se trabaja.
+            </p>
+          </div>
 
-        {/* ─── Pasos ─── */}
-        <section className={styles.steps}>
-          <Reveal>
-            <h2 className={styles.h2}>Reservar, en tres pasos.</h2>
-          </Reveal>
-          <div className={styles.stepsGrid}>
-            {[
-              ['01', 'Tu link', 'Lo pegás en Instagram o WhatsApp.'],
-              ['02', 'Elige día y hora', 'Ve los horarios libres en el momento.'],
-              ['03', 'Confirmado', 'Le llega el aviso antes del turno.'],
-            ].map(([n, t, d], i) => (
-              <Reveal key={n} className={styles.step} delay={i * 0.08}>
-                <span className={styles.stepNum}>{n}</span>
-                <h3 className={styles.stepTitle}>{t}</h3>
-                <p className={styles.stepText}>{d}</p>
-              </Reveal>
+          <div className={styles.modulosGrilla}>
+            {MODULOS.map((m) => (
+              <div key={m.grupo} className={styles.grupoModulo}>
+                <h3 className={styles.grupoTitulo}>{m.grupo}</h3>
+                <ul className={styles.grupoLista}>
+                  {m.items.map((i) => (
+                    <li key={i}>{i}</li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         </section>
 
-        {/* ─── Asistente IA ─── */}
-        <section className={styles.ai} id="ia">
-          <div className={styles.aiGrid}>
-            <Reveal>
-              <span className={styles.aiTag}>Asistente IA</span>
-              <h2 className={styles.h2}>Preguntale a tu negocio.</h2>
-              <p className={styles.aiLead}>
-                Lee tus turnos, tu caja y tu stock reales. Responde en segundos y, si propone un
-                cambio, lo aprobás vos antes de que se aplique.
-              </p>
-              <p className={styles.note}>
-                Incluido en los tres planes. 400, 1.000 o 2.500 consultas por mes.
-              </p>
-            </Reveal>
-
-            <Reveal delay={0.1}>
-              <DemoIA />
-            </Reveal>
-          </div>
+        {/* Onboarding */}
+        <section className={styles.onboarding} aria-labelledby="onboarding-titulo">
+          <h2 id="onboarding-titulo" className={styles.seccionTitulo}>
+            Cinco minutos hasta el primer turno.
+          </h2>
+          <ol className={styles.pasos}>
+            <li>
+              <span className={styles.pasoNumero}>1</span>
+              <div>
+                <h3>Eliges el rubro</h3>
+                <p>El panel se arma con los módulos que corresponden a tu negocio.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.pasoNumero}>2</span>
+              <div>
+                <h3>Cargas datos de ejemplo</h3>
+                <p>Quedan marcados como demo y se borran con un botón cuando quieras.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.pasoNumero}>3</span>
+              <div>
+                <h3>El agente propone lo primero</h3>
+                <p>Crear un turno, cobrar y anotar una deuda. Ahí eliges el modo de trabajo.</p>
+              </div>
+            </li>
+          </ol>
         </section>
 
-        {/* ─── Precios ─── */}
-        <section className={styles.pricing} id="precios">
-          <Reveal>
-            <h2 className={styles.h2}>Precios</h2>
-            <p className={styles.note}>7 días gratis, sin tarjeta. Después cancelás cuando quieras.</p>
-          </Reveal>
+        {/* Precios */}
+        <section id="precios" className={styles.precios} aria-labelledby="precios-titulo">
+          <h2 id="precios-titulo" className={styles.seccionTitulo}>
+            Precio fijo. Consultas incluidas. Sin comisión por turno.
+          </h2>
 
-          <div className={styles.plans}>
-            {PLANES.map((p, i) => (
-              <Reveal key={p.key} className={styles.plan} delay={i * 0.08}>
-                <div className={styles.planTop}>
-                  <h3 className={styles.planName}>{p.nombre}</h3>
-                  {p.destacado && <span className={styles.badge}>Más elegido</span>}
-                </div>
-                <p className={styles.planPrice}>
-                  {p.precio}
-                  <span className={styles.planPer}> /mes</span>
+          <div className={styles.planes}>
+            {PLANES.map((plan) => (
+              <article key={plan.key} className={`${styles.plan} ${plan.destacado ? styles.planDestacado : ''}`}>
+                <h3 className={styles.planNombre}>{plan.nombre}</h3>
+                <p className={styles.planPrecio}>
+                  {precioDe(plan)}
+                  <span className={styles.planPeriodo}> /mes</span>
                 </p>
-                <ul className={styles.planList}>
-                  {p.features.slice(0, 3).map((f) => (
+                <ul className={styles.planLista}>
+                  {plan.features.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
-                <Link href="/registro" className={styles.planCta}>
-                  Empezar →
+                <Link href="/registro" className={styles.botonSolido}>
+                  Empezar
                 </Link>
-              </Reveal>
+              </article>
+            ))}
+          </div>
+
+          <p className={styles.planNota}>
+            {DIAS_TRIAL} días gratis, sin tarjeta. El cobro anual todavía no está disponible.
+          </p>
+        </section>
+
+        {/* Privacidad y límites */}
+        <section className={styles.limites} aria-labelledby="limites-titulo">
+          <h2 id="limites-titulo" className={styles.seccionTitulo}>
+            Lo que el agente no hace.
+          </h2>
+          <div className={styles.limitesGrilla}>
+            <p>No envía mensajes por WhatsApp. Prepara el texto y lo abres tú.</p>
+            <p>No emite factura electrónica.</p>
+            <p>No ve los datos de otro negocio.</p>
+            <p>No da consejos legales ni impositivos.</p>
+            <p>No ejecuta acciones destructivas sin confirmación.</p>
+            <p>No reemplaza los botones: los acompaña.</p>
+          </div>
+        </section>
+
+        {/* Preguntas */}
+        <section className={styles.preguntas} aria-labelledby="preguntas-titulo">
+          <h2 id="preguntas-titulo" className={styles.seccionTitulo}>
+            Preguntas frecuentes.
+          </h2>
+          <div className={styles.faqs}>
+            {FAQS.map((f) => (
+              <details key={f.p} className={styles.faq}>
+                <summary>{f.p}</summary>
+                <p>{f.r}</p>
+              </details>
             ))}
           </div>
         </section>
 
-        {/* ─── Preguntas ─── */}
-        <section className={styles.faq} id="preguntas">
-          <Reveal>
-            <h2 className={styles.h2}>Preguntas</h2>
-          </Reveal>
-          <div className={styles.faqList}>
-            {FAQS.map((f, i) => (
-              <Reveal key={f.p} delay={i * 0.05}>
-                <details className={styles.faqItem}>
-                  <summary className={styles.faqQ}>{f.p}</summary>
-                  <p className={styles.faqA}>{f.r}</p>
-                </details>
-              </Reveal>
-            ))}
+        {/* Cierre */}
+        <section className={styles.cierre}>
+          <h2 className={styles.cierreTitulo}>
+            Si sabes explicar tu negocio,
+            <br />
+            sabes usar B&amp;T Manager.
+          </h2>
+          <div className={styles.accionesHero}>
+            <Link href="/registro" className={styles.botonSolido}>
+              Empezar gratis
+            </Link>
+            <Link href="/login" className={styles.enlaceSuave}>
+              Ya tengo cuenta
+            </Link>
           </div>
-        </section>
-
-        {/* ─── Cierre ─── */}
-        <section className={styles.final}>
-          <Reveal>
-            <h2 className={styles.finalTitle}>¿Arrancamos?</h2>
-            <div className={styles.ctaRow}>
-              <Link href="/registro" className={styles.btn}>
-                Probá 7 días gratis
-              </Link>
-              <Link href="/login?demo=1" className={styles.btnLink}>
-                Ver la demo <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </Reveal>
         </section>
       </main>
 
       <footer className={styles.footer}>
-        <span className={styles.footerBrand}>B&amp;T Manager</span>
-        <nav className={styles.footerLinks} aria-label="Legal">
-          <Link href="/legal/terminos">Términos</Link>
-          <Link href="/legal/privacidad">Privacidad</Link>
-          <Link href="/legal/cookies">Cookies</Link>
-          <Link href="/legal/seguridad">Seguridad</Link>
-        </nav>
-        <a href="mailto:soporte@ltmanager.com" className={styles.footerMail}>
-          soporte@ltmanager.com
-        </a>
+        <p className={styles.footerMarca}>B&amp;T Manager</p>
+        <div className={styles.footerColumnas}>
+          <div>
+            <h3>Producto</h3>
+            <a href="#agente">El agente</a>
+            <a href="#precios">Precios</a>
+            <Link href="/reservar">Reservar un turno</Link>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <Link href="/legal/terminos">Términos</Link>
+            <Link href="/legal/privacidad">Privacidad</Link>
+            <Link href="/legal/cookies">Cookies</Link>
+            <Link href="/legal/seguridad">Seguridad</Link>
+          </div>
+          <div>
+            <h3>Contacto</h3>
+            <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a>
+          </div>
+        </div>
+        <p className={styles.footerPie}>B&amp;T Software · Argentina</p>
       </footer>
     </div>
   );
