@@ -3,14 +3,15 @@ import { getUsuario } from '@/lib/auth';
 import { PLANES, puedeEntrarAlPanel, DIAS_TRIAL } from '@/lib/planes';
 import { TIPOS } from '@/lib/permisos';
 import ToggleTema from '@/components/landing/ToggleTema';
+import { MASCOTAS, GlifoRubro } from '@/components/landing/Mascotas';
 import styles from './landing.module.css';
 
 export const metadata = {
-  title: 'B&T Manager · Tu negocio ordenado, sin aprender un sistema',
+  title: 'B&T Manager · El agente de IA que ordena tu negocio',
   description:
-    'Turnos, cobros, deudas y stock en una pantalla. Si no sabés cómo hacer algo, se lo pedís por escrito y te lleva. Tres días gratis, sin tarjeta.',
+    'Turnos, cobros, deudas, stock y reservas online en una pantalla. Un agente de IA que entiende lo que le pedís. Tres días gratis, sin tarjeta.',
   openGraph: {
-    title: 'B&T Manager · Tu negocio ordenado, sin aprender un sistema',
+    title: 'B&T Manager · El agente de IA que ordena tu negocio',
     description: 'Turnos, cobros, deudas y stock en una pantalla. Tres días gratis, sin tarjeta.',
     type: 'website',
     url: process.env.APP_URL || 'http://localhost:3000',
@@ -22,101 +23,72 @@ export const metadata = {
 const SIN_PARpadeo = `(()=>{try{var t=localStorage.getItem('bt-landing-tema');document.documentElement.dataset.landing=t==='oscuro'?'oscuro':'claro';}catch(e){document.documentElement.dataset.landing='claro';}})()`;
 
 const NAV = [
-  { label: 'Qué resuelve', href: '#resuelve' },
-  { label: 'El agente', href: '#agente' },
+  { label: 'Qué incluye', href: '#incluye' },
+  { label: 'Tito', href: '#tito' },
   { label: 'Precios', href: '#precios' },
   { label: 'Preguntas', href: '#preguntas' },
 ];
 
 const PROBLEMAS = [
   'Se te cruzan dos turnos a la misma hora.',
-  'El fiado está en un cuaderno y no sabés cuánto te deben.',
-  'Comprás stock sin saber qué te falta.',
+  'El fiado está en un cuaderno.',
+  'Comprás stock sin saber qué falta.',
   'Al cerrar, la caja no coincide.',
 ];
 
-const ACCIONES = [
-  {
-    titulo: 'Turnos',
-    texto: 'Un cliente reserva desde el link y aparece en tu agenda.',
-    ejemplo: 'Nadie más puede tomar ese horario.',
-  },
-  {
-    titulo: 'Cobros',
-    texto: 'Cobrás en efectivo, transferencia o tarjeta.',
-    ejemplo: 'Queda en la caja del día, sin sumar a mano.',
-  },
-  {
-    titulo: 'Deudas',
-    texto: 'Anotás lo que quedó fiado.',
-    ejemplo: 'Ves el saldo de cada cliente y cuánto falta.',
-  },
-  {
-    titulo: 'Stock',
-    texto: 'Cargás lo que tenés en el local.',
-    ejemplo: 'Te avisa qué está por debajo del mínimo.',
-  },
-  {
-    titulo: 'Caja',
-    texto: 'Al final del día ves lo que entró y lo que salió.',
-    ejemplo: 'Sabés si la plata del cajón coincide.',
-  },
-];
-
-const EJEMPLOS_AGENTE = [
-  'Cobrá el turno de Ana.',
-  'Anotá que Pedro debe 3.000.',
-  '¿Cuánto entró hoy?',
-  'Cargá los turnos del viernes.',
+const INCLUYE = [
+  'Reservas online con link',
+  'Recordatorios por WhatsApp',
+  'Agenda por profesional',
+  'Lista de espera',
+  'Cobros con pago mixto',
+  'Caja con cierre',
+  'Deudas y fiado',
+  'Stock con vencimientos',
+  'Compras y proveedores',
+  'Presupuestos',
+  'Comisiones y liquidaciones',
+  'Reportes y números',
+  'Clientes con historial',
+  'Puntos y sellos',
+  'Membresías y cuotas',
+  'Clases con cupos',
+  'Usuarios con permisos',
+  'Varios locales',
+  'Exportar tus datos',
+  'Modo claro y oscuro',
 ];
 
 const PASOS = [
-  {
-    titulo: 'Elegís el rubro',
-    texto: 'El panel se arma con las secciones que usa tu negocio. No ves lo que no te sirve.',
-  },
-  {
-    titulo: 'Cargás datos de ejemplo',
-    texto: 'Quedan marcados como demo y los borrás con un botón cuando quieras.',
-  },
-  {
-    titulo: 'Hacés lo primero',
-    texto: 'Crear un turno, cobrar y anotar una deuda. En cinco minutos ya sabés usarlo.',
-  },
+  'Elegís el rubro y el panel se arma.',
+  'Cargás datos de ejemplo, que después borrás.',
+  'Creás un turno, cobrás y anotás una deuda.',
 ];
 
 const FAQS = [
   {
     p: '¿Necesito saber de computación?',
-    r: 'No. Si sabés usar WhatsApp, sabés usar esto. Y si te trabás, se lo pedís al agente en tus palabras: te muestra el botón y te explica qué hace.',
+    r: 'No. Si sabés usar WhatsApp, sabés usar esto. Y si te trabás, se lo pedís al agente en tus palabras: te muestra el botón y te explica.',
+  },
+  {
+    p: '¿El agente hace lo que quiere?',
+    r: 'No. Por defecto propone y espera tu aprobación. Si elegís acceso total, ejecuta sin preguntar, salvo borrar, anular o cancelar, que siempre piden confirmación.',
   },
   {
     p: '¿Funciona en el celular?',
-    r: 'Sí. Funciona en el navegador del teléfono y de la computadora. No se instala nada.',
-  },
-  {
-    p: '¿Mis clientes necesitan una cuenta?',
-    r: 'No. Reservan con nombre y teléfono desde tu link. La cuenta es opcional, para ver el historial.',
-  },
-  {
-    p: '¿Qué pasa si dos personas reservan el mismo horario?',
-    r: 'El horario se bloquea cuando se confirma la primera reserva. La segunda persona ve el hueco ocupado.',
+    r: 'Sí, en el navegador del teléfono y de la computadora. No se instala nada.',
   },
   {
     p: '¿Cobran comisión por turno?',
     r: 'No. Pagás el plan y nada más. La plata de tus clientes no pasa por nosotros.',
   },
   {
+    p: '¿Mandan mensajes por WhatsApp?',
+    r: 'No. Preparan el texto y lo abrís en tu WhatsApp. Nunca escriben por vos ni usan tu número.',
+  },
+  {
     p: '¿Puedo irme con mis datos?',
-    r: 'Sí. Desde Configuración descargás clientes, turnos y cobros en un archivo, cuando quieras.',
-  },
-  {
-    p: '¿La aplicación manda mensajes por WhatsApp?',
-    r: 'No. Prepara el mensaje y lo abrís en tu WhatsApp. Nunca escribe por vos ni usa tu número.',
-  },
-  {
-    p: '¿Y si no me sirve?',
-    r: 'Los tres días son gratis y sin tarjeta. Si no te convence, no pagás nada y no quedás atado.',
+    r: 'Sí. Desde Configuración descargás clientes, turnos y cobros completos cuando quieras.',
   },
 ];
 
@@ -174,13 +146,13 @@ export default async function LandingPage() {
         <section className={styles.hero}>
           <div className={styles.heroTexto}>
             <h1 className={styles.titulo}>
-              Tu negocio, ordenado.
+              El agente de IA que
               <br />
-              Sin aprender ningún sistema.
+              ordena tu negocio.
             </h1>
             <p className={styles.entrada}>
-              B&amp;T Manager junta los turnos, la caja, las deudas y el stock en una sola pantalla. Y cuando
-              no sabés cómo hacer algo, se lo pedís por escrito y te lleva.
+              Turnos, cobros, deudas, stock y reservas en una pantalla. Le pedís lo que necesitás y lo
+              resuelve contigo.
             </p>
             <div className={styles.accionesHero}>
               <Link href="/registro" className={styles.boton}>
@@ -190,9 +162,7 @@ export default async function LandingPage() {
                 Ver precios
               </a>
             </div>
-            <p className={styles.nota}>
-              Sin tarjeta. Sin comisión por turno. Podés irte cuando quieras.
-            </p>
+            <p className={styles.nota}>Sin tarjeta. Sin comisión por turno.</p>
           </div>
 
           <figure className={styles.panelFigura}>
@@ -236,132 +206,77 @@ export default async function LandingPage() {
                 </li>
               </ul>
             </div>
-            <figcaption className={styles.panelPie}>
-              Un día de muestra. Los números de tu negocio son los tuyos.
-            </figcaption>
+            <figcaption className={styles.panelPie}>Ejemplo de un día.</figcaption>
           </figure>
         </section>
 
         <section className={styles.problema} aria-labelledby="problema">
           <h2 id="problema" className={styles.h2}>
-            ¿Te suena esto?
+            ¿Te suena?
           </h2>
           <ul className={styles.problemaLista}>
             {PROBLEMAS.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <p className={styles.problemaCierre}>
-            No necesitás un sistema más grande. Necesitás que alguien te ayude a usarlo.
-          </p>
         </section>
 
-        <section id="resuelve" className={styles.resuelve} aria-labelledby="resuelve-titulo">
-          <h2 id="resuelve-titulo" className={styles.h2}>
-            Cinco cosas que se resuelven solas.
+        <section id="incluye" className={styles.incluye} aria-labelledby="incluye-titulo">
+          <h2 id="incluye-titulo" className={styles.h2}>
+            Todo lo que incluye.
           </h2>
-          <p className={styles.bajada}>
-            Se pueden hacer con un botón o pidiéndoselas al agente. Ningún camino es obligatorio.
-          </p>
-
-          <dl className={styles.listaAcciones}>
-            {ACCIONES.map((a) => (
-              <div key={a.titulo} className={styles.accion}>
-                <dt>{a.titulo}</dt>
-                <dd>
-                  {a.texto} <span className={styles.ejemplo}>{a.ejemplo}</span>
-                </dd>
-              </div>
+          <ul className={styles.incluyeLista}>
+            {INCLUYE.map((f) => (
+              <li key={f}>{f}</li>
             ))}
-          </dl>
+          </ul>
         </section>
 
-        <section id="agente" className={styles.agente} aria-labelledby="agente-titulo">
-          <div className={styles.agenteTexto}>
-            <h2 id="agente-titulo" className={styles.h2}>
-              Le hablás como le hablarías a alguien del mostrador.
+        <section id="tito" className={styles.tito} aria-labelledby="tito-titulo">
+          <div className={styles.titoTexto}>
+            <h2 id="tito-titulo" className={styles.h2}>
+              Tito, el que te ayuda.
             </h2>
             <p className={styles.bajada}>
-              Escribís lo que necesitás y el agente lo resuelve. Si es una pregunta, te explica. Si es una
-              acción, te muestra qué va a cambiar y espera tu respuesta.
+              Es la cara del agente. Cambia de forma según tu rubro, te saluda cuando abrís el panel y
+              señala el botón que sigue.
             </p>
-
-            <ul className={styles.ejemplos} aria-label="Ejemplos de pedidos">
-              {EJEMPLOS_AGENTE.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-
-            <p className={styles.reglas}>
-              Las acciones delicadas, como borrar, anular o cancelar, siempre piden confirmación. También
-              respeta los permisos de cada persona del equipo.
+            <p className={styles.bajada}>
+              Por defecto propone y espera tu aprobación. Si preferís velocidad, activás el acceso total.
+              Borrar, anular o cancelar siempre piden confirmación.
             </p>
           </div>
 
-          <div className={styles.modos}>
-            <article className={styles.modo}>
-              <h3>Con aprobación</h3>
-              <p className={styles.modoEtiqueta}>Recomendado para empezar</p>
-              <p>
-                El agente propone la acción y vos decidís. Ves el antes y el después antes de aceptar.
-              </p>
-            </article>
-            <article className={styles.modo}>
-              <h3>Acceso total</h3>
-              <p className={styles.modoEtiqueta}>Para cuando ya hay confianza</p>
-              <p>
-                Le decís qué hacer y lo hace sin preguntar. Las acciones destructivas siguen pidiendo
-                confirmación.
-              </p>
-            </article>
-          </div>
+          <ul className={styles.titoGrid}>
+            {MASCOTAS.map((m) => (
+              <li key={m.rubro} className={styles.titoItem}>
+                <span className={styles.titoIcono}>
+                  <GlifoRubro icono={m.icono} />
+                </span>
+                <span className={styles.titoRubro}>{m.rubro}</span>
+                <span className={styles.titoForma}>{m.forma}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className={styles.empezar} aria-labelledby="empezar-titulo">
           <h2 id="empezar-titulo" className={styles.h2}>
-            En cinco minutos ya lo estás usando.
+            Cinco minutos.
           </h2>
           <ol className={styles.pasos}>
             {PASOS.map((p, i) => (
-              <li key={p.titulo}>
+              <li key={p}>
                 <span className={styles.pasoNumero}>{i + 1}</span>
-                <div>
-                  <h3>{p.titulo}</h3>
-                  <p>{p.texto}</p>
-                </div>
+                <p>{p}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className={styles.confianza} aria-labelledby="confianza-titulo">
-          <h2 id="confianza-titulo" className={styles.h2}>
-            Quiénes están atrás.
-          </h2>
-          <div className={styles.confianzaGrilla}>
-            <p>
-              <strong>B&amp;T Software</strong> es un equipo chico de Argentina. No somos una agencia ni un
-              fondo.
-            </p>
-            <p>
-              Si algo no funciona, escribís a{' '}
-              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y te contesta una persona,
-              no un robot.
-            </p>
-            <p>
-              Cada negocio ve solo sus datos. Podés exportarlos completos desde Configuración cuando
-              quieras.
-            </p>
-            <p>
-              No mandamos mensajes por WhatsApp en tu nombre ni usamos tu número. Preparamos el texto y lo
-              mandás vos.
-            </p>
-          </div>
-        </section>
-
         <section id="precios" className={styles.precios} aria-labelledby="precios-titulo">
           <h2 id="precios-titulo" className={styles.h2}>
-            Un precio claro. Sin sorpresas.
+            Precio claro, sin sorpresas.
           </h2>
 
           <div className={styles.planes}>
@@ -389,14 +304,31 @@ export default async function LandingPage() {
           </div>
 
           <p className={styles.planNota}>
-            {DIAS_TRIAL} días gratis, sin tarjeta. Sin comisión por turno. El cobro anual todavía no está
-            disponible.
+            {DIAS_TRIAL} días gratis, sin tarjeta. Sin comisión por turno.
           </p>
+        </section>
+
+        <section className={styles.confianza} aria-labelledby="confianza-titulo">
+          <h2 id="confianza-titulo" className={styles.h2}>
+            Quiénes están atrás.
+          </h2>
+          <div className={styles.confianzaGrilla}>
+            <p>
+              <strong>B&amp;T Software</strong>, un equipo chico de Argentina. No somos una agencia.
+            </p>
+            <p>
+              Si algo falla, escribís a{' '}
+              <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y contesta una persona.
+            </p>
+            <p>
+              Cada negocio ve solo sus datos, y podés exportarlos completos cuando quieras.
+            </p>
+          </div>
         </section>
 
         <section id="preguntas" className={styles.preguntas} aria-labelledby="preguntas-titulo">
           <h2 id="preguntas-titulo" className={styles.h2}>
-            Las preguntas que siempre nos hacen.
+            Preguntas frecuentes.
           </h2>
           <div className={styles.faqs}>
             {FAQS.map((f) => (
@@ -430,7 +362,7 @@ export default async function LandingPage() {
         <div className={styles.footerColumnas}>
           <div>
             <h3>Producto</h3>
-            <a href="#resuelve">Qué resuelve</a>
+            <a href="#incluye">Qué incluye</a>
             <a href="#precios">Precios</a>
             <Link href="/reservar">Reservar un turno</Link>
           </div>
