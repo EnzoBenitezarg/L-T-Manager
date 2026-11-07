@@ -15,8 +15,48 @@ export async function PATCH(request, { params }) {
     if (!ESTADOS.includes(estado)) {
       return NextResponse.json({ error: 'Estado inválido' }, { status: 400 });
     }
-    const result = await prisma.presupuesto.updateMany({
+
+    const presupuesto = await prisma.presupuesto.findFirst({
       where: { id: Number(id), negocioId: negocio.id },
+      include: { items: true },
+    });
+    if (!presupuesto) return NextResponse.json({ error: 'Presupuesto no encontrado' }, { status: 404 });
+
+    // Cobrar un presupuesto es plata que entra: se registra la venta una sola
+    // vez, para que la caja y el historial no queden con un ingreso fantasma.
+    if (estado === 'COBRADO' && presupuesto.estado !== 'COBRADO') {
+      const total = presupuesto.items.reduce(
+        (acc, it) => acc + Number(it.cantidad) * Number(it.precioUnitario),
+        0
+      );
+      const metodo = String(body.metodo || 'EFECTIVO').toUpperCase();
+
+      await prisma.$transaction(async (tx) => {
+        await tx.presupuesto.update({ where: { id: presupuesto.id }, data: { estado } });
+        if (total > 0) {
+          await tx.venta.create({
+            data: {
+              negocioId: negocio.id,
+              metodo,
+              items: {
+                create: [
+                  {
+                    nombre: `Presupuesto #${presupuesto.numero}`,
+                    cantidad: 1,
+                    precio: total,
+                  },
+                ],
+              },
+            },
+          });
+        }
+      });
+
+      return NextResponse.json({ ok: true, cobrado: total });
+    }
+
+    const result = await prisma.presupuesto.updateMany({
+      where: { id: presupuesto.id, negocioId: negocio.id },
       data: { estado },
     });
     if (result.count === 0) return NextResponse.json({ error: 'Presupuesto no encontrado' }, { status: 404 });

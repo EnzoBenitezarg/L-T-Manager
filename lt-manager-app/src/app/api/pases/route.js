@@ -63,16 +63,40 @@ export async function POST(request) {
       if (!serv) return NextResponse.json({ error: 'El servicio elegido no existe' }, { status: 400 });
     }
 
-    const pase = await prisma.pase.create({
-      data: {
-        negocioId: negocio.id,
-        clienteId: cliente.id,
-        nombre: String(nombre || '').trim() || 'Pase de sesiones',
-        servicioId: servicioId ? Number(servicioId) : null,
-        precioTotal: Number(precioTotal),
-        cantidadTotal: Number(cantidadTotal),
-        vigenciaDias: vigenciaDias ? Number(vigenciaDias) : null,
-      },
+    const monto = Number(precioTotal);
+
+    // El pase es plata que entra: se registra como venta para que aparezca en
+    // la caja y en el historial, sin tocar el stock.
+    const pase = await prisma.$transaction(async (tx) => {
+      const creado = await tx.pase.create({
+        data: {
+          negocioId: negocio.id,
+          clienteId: cliente.id,
+          nombre: String(nombre || '').trim() || 'Pase de sesiones',
+          servicioId: servicioId ? Number(servicioId) : null,
+          precioTotal: monto,
+          cantidadTotal: Number(cantidadTotal),
+          vigenciaDias: vigenciaDias ? Number(vigenciaDias) : null,
+        },
+      });
+
+      await tx.venta.create({
+        data: {
+          negocioId: negocio.id,
+          metodo: String(body.metodo || 'EFECTIVO').toUpperCase(),
+          items: {
+            create: [
+              {
+                nombre: `Pase: ${creado.nombre}`,
+                cantidad: 1,
+                precio: monto,
+              },
+            ],
+          },
+        },
+      });
+
+      return creado;
     });
     return NextResponse.json(serializar(pase), { status: 201 });
   } catch (error) {

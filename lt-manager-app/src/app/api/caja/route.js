@@ -29,10 +29,10 @@ export async function GET(request) {
     const historial = todas.slice(0, 30);
 
     // ── Resumen del día: ingresos por método (turnos + ventas de productos), propinas y gastos ──
-    const [pagos, ventas, gastos] = await Promise.all([
+    const [pagos, ventas, gastos, abonos] = await Promise.all([
       prisma.pago.findMany({
         where: { negocioId: negocio.id },
-        select: { fecha: true, monto: true, propina: true, metodo: true },
+        select: { fecha: true, monto: true, propina: true, metodo: true, descuento: true },
       }),
       prisma.venta.findMany({
         where: { negocioId: negocio.id },
@@ -42,6 +42,10 @@ export async function GET(request) {
         where: { negocioId: negocio.id },
         select: { fecha: true, monto: true },
       }),
+      prisma.deudaAbono.findMany({
+        where: { negocioId: negocio.id },
+        select: { fecha: true, monto: true, metodo: true },
+      }),
     ]);
 
     const ingresosPorMetodo = { EFECTIVO: 0, TRANSFERENCIA: 0, TARJETA: 0 };
@@ -49,14 +53,27 @@ export async function GET(request) {
     for (const p of pagos) {
       if (toLocalDateString(p.fecha) !== fechaParam) continue;
       const metodo = p.metodo || 'EFECTIVO';
-      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + Number(p.monto);
+      // Convención: `monto` es el precio de lista y `descuento` la rebaja.
+      // La caja cuenta lo que realmente entró.
+      const neto = Math.max(0, Number(p.monto) - Number(p.descuento || 0));
+      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + neto;
       propinas += Number(p.propina) || 0;
     }
     for (const v of ventas) {
       if (toLocalDateString(v.fecha) !== fechaParam) continue;
       const metodo = v.metodo || 'EFECTIVO';
-      const total = v.items.reduce((acc, it) => acc + Number(it.cantidad) * Number(it.precio), 0);
+      const total = v.items.reduce((acc, it) => {
+        const bruto = Number(it.cantidad) * Number(it.precio);
+        const desc = Number(it.descuento) || 0;
+        return acc + bruto * (1 - desc / 100);
+      }, 0);
       ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + total;
+    }
+    // Los abonos de fiado son plata que entró: cuentan igual que un cobro.
+    for (const a of abonos) {
+      if (toLocalDateString(a.fecha) !== fechaParam) continue;
+      const metodo = a.metodo || 'EFECTIVO';
+      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + Number(a.monto);
     }
 
     let gastosHoy = 0;

@@ -43,7 +43,7 @@ export default async function ComprobantePage({ params }) {
         ) / 100;
     }
   }
-  const total = monto + propina + subtotalProductos;
+  const total = Math.max(0, monto - descuento) + propina + subtotalProductos;
   const ivaServicio = Number(pago.turno?.servicio?.iva || 0);
   const ivaAprox =
     ivaServicio > 0 && Number(pago.turno?.servicio?.precio) > 0
