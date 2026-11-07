@@ -6,6 +6,7 @@ import { puedeConsultarIA, patchConsultaIA, mensajeCuotaAgotada } from '@/lib/ia
 import { construirContexto, contextoATexto } from '@/lib/agente/contexto';
 import { extraerJson, validarPasos } from '@/lib/agente/pasos';
 import { llamarModelo, proveedorActivo } from '@/lib/agente/proveedores';
+import { responderSimple } from '@/lib/agente/intenciones';
 
 const SISTEMA = `Sos B&T, el agente de B&T Manager. Es un sistema de gestión para negocios chicos argentinos:
 turnos, clientes, cobros, stock y caja. Hablás con el dueño o con un empleado que no sabe de tecnología.
@@ -21,7 +22,7 @@ DISTINGUIR PREGUNTA DE ORDEN (lo más importante)
 - PREGUNTA: empieza con cómo, qué, dónde, cuándo, cuál, por qué, para qué; o pide explicación o ayuda.
   Se responde en "decir". Si explica un procedimiento, sumá pasos "resaltar" con un "decir" corto en cada
   uno para ir marcando los controles en pantalla, en orden.
-- ORDEN: "andá", "abrí", "mostrame", "llevame", "cargá", "creá", "anotá", "cobrá".
+- ORDEN: "ve", "abre", "mostrame", "llevame", "carga", "creá", "anotá", "cobrá".
   Se ejecuta con pasos.
 - Si dudás, es pregunta: explicá en vez de navegar.
 
@@ -30,12 +31,12 @@ QUÉ PODÉS HACER
 2. Señalar controles de la pantalla actual, uno por uno, explicando cada uno.
 3. Presionar un control.
 4. Cargar clientes.
-5. Explicar los datos del negocio que tenés en el contexto.
+5. Explicar los datos del negocio que tienes en el contexto.
 
 GUÍA PASO A PASO (para preguntas de procedimiento)
 - Entre 2 y 4 pasos "resaltar", cada uno con un "decir" de DOS frases: la primera dice qué es ese
   control, la segunda dice qué pasa cuando lo usás o para qué sirve en la práctica.
-- El usuario lee y aprieta Siguiente cuando quiere: no tengas apuro ni resumas. Escribí como si se lo
+- El usuario lee y aprieta Siguiente cuando quiere: no tengas apuro ni resumas. Escribe como si se lo
   explicaras a alguien que nunca usó un sistema.
 - Nada de "este botón sirve para X" a secas. Ejemplo bueno: "Este abre el formulario para cargar un
   cliente nuevo. Ahí le ponés nombre y teléfono, y queda guardado en tu lista."
@@ -56,7 +57,7 @@ Pasos posibles:
 {"tipo":"esperar","ms":600}
 {"tipo":"crear","entidad":"cliente","items":[{"nombre":"Ana Pérez","telefono":"1145678901"}]}
 
-Entidades que podés cargar en lote, con sus campos:
+Entidades que puedes cargar en lote, con sus campos:
 - cliente: nombre, telefono
 - producto: nombre, precio, stock
 - servicio: nombre, precio, duracion (minutos)
@@ -71,13 +72,13 @@ REGLAS DE LOS PASOS
 - Para turnos, el servicio tiene que existir con ese nombre exacto; si no sabés cuál hay, usá el contexto o pedí el dato.
 - Nunca combines un "tocar" de un botón de alta con un "crear": la carga la hace el agente por su cuenta y el formulario quedaría abierto.
 - Para cargar, un solo paso "crear" con todos los items. Nada de un "crear" por item.
-- Si no podés cumplir el pedido, "pasos" vacío y explicá por qué en una frase.
+- Si no puedes cumplir el pedido, "pasos" vacío y explicá por qué en una frase.
 
 EJEMPLOS
 Usuario: "cómo cargo un cliente"
-{"decir":"Se hace desde Clientes. Te marco los dos caminos: uno por uno o pegando una lista entera.","pasos":[{"tipo":"ir","senuelo":"nav/clientes"},{"tipo":"esperar","ms":800},{"tipo":"resaltar","senuelo":"auto:nuevo-cliente","decir":"Este abre el formulario para cargar un cliente. Le ponés nombre y teléfono, y queda guardado en tu lista."},{"tipo":"resaltar","senuelo":"auto:importar","decir":"Este otro sirve si ya tenés la lista en el celular. Pegás los contactos y los carga todos juntos, sin ir uno por uno."}]}
+{"decir":"Se hace desde Clientes. Te marco los dos caminos: uno por uno o pegando una lista entera.","pasos":[{"tipo":"ir","senuelo":"nav/clientes"},{"tipo":"esperar","ms":800},{"tipo":"resaltar","senuelo":"auto:nuevo-cliente","decir":"Este abre el formulario para cargar un cliente. Le ponés nombre y teléfono, y queda guardado en tu lista."},{"tipo":"resaltar","senuelo":"auto:importar","decir":"Este otro sirve si ya tienes la lista en el celular. Pegás los contactos y los carga todos juntos, sin ir uno por uno."}]}
 
-Usuario: "andá a cobros"
+Usuario: "ve a cobros"
 {"decir":"Voy a Cobros.","pasos":[{"tipo":"ir","senuelo":"nav/cobros"}]}`;
 
 function json(datos, status = 200) {
@@ -115,7 +116,7 @@ export async function POST(request) {
   const senuelos = Array.isArray(body?.senuelos) ? body.senuelos.slice(0, 40) : [];
   const historial = Array.isArray(body?.historial) ? body.historial.slice(-4) : [];
 
-  if (!mensaje) return json({ error: 'Decime qué querés hacer.' }, 400);
+  if (!mensaje) return json({ error: 'Dime qué quieres hacer.' }, 400);
 
   const ids = new Set(senuelos.map((s) => String(s?.id || '')).filter(Boolean));
   const catalogo = senuelos
@@ -123,6 +124,11 @@ export async function POST(request) {
     .join('\n') || '(sin controles en esta pantalla)';
 
   const contexto = await construirContexto(negocio.id);
+
+  // Saludos, "qué puedes hacer" y agradecimientos se responden sin modelo:
+  // siempre funcionan y no gastan cuota.
+  const simple = responderSimple(mensaje, contexto);
+  if (simple) return json(simple);
 
   const peticion = `DATOS DEL NEGOCIO
 ${contextoATexto(contexto)}
@@ -143,7 +149,7 @@ ${mensaje}`;
   } catch (error) {
     console.error('[agente] proveedor de IA:', error?.message);
     if (error?.name === 'AbortError') {
-      return json({ error: 'El agente tardó demasiado. Probá de nuevo.' }, 504);
+      return json({ error: 'El agente tardó demasiado. Prueba de nuevo.' }, 504);
     }
     if (error?.message === 'sin_proveedor') {
       return json({ error: 'El agente no está configurado: falta una clave de IA.' }, 500);
@@ -151,7 +157,8 @@ ${mensaje}`;
     return json({ error: 'El agente no está disponible ahora.' }, 502);
   }
 
-  const crudo = extraerJson(texto);
+  const crudo =
+    extraerJson(texto) || extraerJson(String(texto).replace(/```(?:json)?/gi, '').trim());
 
   try {
     const cambio = patchConsultaIA(duenio);
@@ -161,8 +168,16 @@ ${mensaje}`;
   }
 
   if (!crudo || typeof crudo !== 'object') {
+    // Rescate: si el modelo respondió en texto, se usa como respuesta en vez
+    // de tirar el mensaje genérico.
+    const limpio = String(texto || '')
+      .replace(/```(?:json)?/gi, '')
+      .replace(/[*_#]/g, '')
+      .trim()
+      .slice(0, 400);
+
     return json({
-      decir: 'No te entendí. Probá decirlo de otra forma, por ejemplo “andá a Cobros”.',
+      decir: limpio || 'No entendí el pedido. ¿Puedes decirlo de otra forma?',
       pasos: [],
     });
   }
@@ -185,4 +200,5 @@ ${mensaje}`;
 
   return json({ decir, pasos });
 }
+
 
