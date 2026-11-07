@@ -27,7 +27,7 @@ obligatorios. Equipo destino: Windows 11, 4 GB de RAM.
 - Nada de plugins que dupliquen lo nativo: Bases reemplaza a Dataview, Canvas reemplaza a Excalidraw.
 - Los enlaces internos usan `[[Nombre exacto]]`. A los archivos del repo se llega con link normal
   `[agents.md](../agents.md)`, no con wikilink (están fuera del vault).
-- Español rioplatense, sin emojis en los títulos.
+- Español neutro, sin emojis en los títulos.
 
 ## Foco de revisión
 
@@ -309,3 +309,4 @@ $v = "C:\Users\User\Documents\lt-manager\docs\vault"
 El vault está listo cuando se puede abrir `B&T Manager.md`, entrar a cualquier área en un click, ver el
 mapa completo en el canvas, y responder "¿qué es esto, cómo está hecho, qué falta y cuánto sale?" sin
 abrir el repo. Si para entender algo hay que leer `agents.md` entero, la nota no está terminada.
+

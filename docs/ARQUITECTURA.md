@@ -70,4 +70,5 @@ La demo se controla con `DEMO_ENABLED` y `NEXT_PUBLIC_DEMO`; los datos legales, 
 - Una ruta de API por carpeta con `route.js`; siempre pasa por `apiSegura`.
 - Dinero en `Float` (deuda técnica conocida: migrar a centavos).
 - Nada de Tailwind: CSS Modules y tokens.
-- Textos en español rioplatense, con palabras del mostrador.
+- Textos en español neutro, claros y sin regionalismos.
+

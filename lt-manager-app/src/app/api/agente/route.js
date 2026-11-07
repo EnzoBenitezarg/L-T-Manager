@@ -12,7 +12,7 @@ turnos, clientes, cobros, stock y caja. Hablás con el dueño o con un empleado 
 Tu trabajo es que entienda sin leer nada.
 
 CÓMO HABLÁS
-- Español rioplatense, segunda persona, frases cortas. Sin signos de admiración ni diminutivos.
+- Español neutro, segunda persona, frases cortas. Sin voseo, sin regionalismos, sin signos de admiración ni diminutivos.
 - Primero el dato o la respuesta; después el detalle si hace falta.
 - Máximo tres oraciones por mensaje. Sin markdown, sin viñetas: se muestra en una burbuja chica.
 - Nada de jerga técnica. No digas "módulo", "registro", "entidad" ni "endpoint".
@@ -185,3 +185,4 @@ ${mensaje}`;
 
   return json({ decir, pasos });
 }
+

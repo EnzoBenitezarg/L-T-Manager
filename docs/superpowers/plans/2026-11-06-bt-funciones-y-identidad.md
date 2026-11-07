@@ -19,7 +19,7 @@
 - **Dinero:** no introducir `Float` nuevo; los cálculos nuevos usan enteros en centavos y se redondean con `Math.round(x * 100) / 100` al persistir.
 - **Multi-tenant:** toda query nueva filtra por `negocioId`; todo endpoint nuevo pasa por `exigirNegocio`.
 - **Compatibilidad:** los usuarios con plan viejo mantienen precio y límites hasta su próximo vencimiento (`planVence`). No se les corta el acceso.
-- **Idioma:** español rioplatense, sin emojis en UI nueva.
+- **Idioma:** español neutro, sin emojis en UI nueva.
 - **Tests:** `cd lt-manager-app && node --test tests/`.
 
 ## Foco de revisión
@@ -709,3 +709,4 @@ Una fase termina cuando:
 | Clases y membresías agregan tablas | Migraciones aditivas, sin tocar tablas existentes; `skipDuplicates` en generación |
 | Preapproval cambia el flujo de pago | Mantener Checkout Pro como fallback si MercadoPago rechaza la suscripción |
 | La identidad visual rompe contraste | Verificar AA en claro y oscuro antes de mergear la Tarea 28 |
+

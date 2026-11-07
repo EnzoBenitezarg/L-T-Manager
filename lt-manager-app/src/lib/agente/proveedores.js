@@ -19,36 +19,67 @@ function historialParaGemini(historial) {
   }));
 }
 
-async function llamarGemini({ sistema, historial, peticion, signal }) {
-  const modelo = process.env.GEMINI_MODELO || 'gemini-2.5-flash';
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': process.env.GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: sistema }] },
-        contents: [...historialParaGemini(historial), { role: 'user', parts: [{ text: peticion }] }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 900,
-          responseMimeType: 'application/json',
-        },
-      }),
-      signal,
-    }
-  );
+async function llamarGemini({ sistema, historial, peticion }) {
+  // Los modelos gratuitos cambian y se saturan: se prueban en cadena.
+  const modelos = [
+    process.env.GEMINI_MODELO || 'gemini-3-flash-preview',
+    'gemini-flash-latest',
+    'gemini-3.8-flash',
+  ].filter((m, i, lista) => m && lista.indexOf(m) === i);
 
-  if (!res.ok) {
-    const detalle = await res.text().catch(() => '');
-    throw new Error(`gemini ${res.status}: ${detalle.slice(0, 200)}`);
+  let ultimoError = null;
+
+  for (const modelo of modelos) {
+    for (let intento = 0; intento < 2; intento += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': process.env.GEMINI_API_KEY,
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sistema }] },
+              contents: [
+                ...historialParaGemini(historial),
+                { role: 'user', parts: [{ text: peticion }] },
+              ],
+              generationConfig: {
+                temperature: 0.2,
+                maxOutputTokens: 900,
+                responseMimeType: 'application/json',
+              },
+            }),
+            signal: controller.signal,
+          }
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          const texto = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+          if (texto) return texto;
+        }
+
+        ultimoError = `${modelo} ${res.status}`;
+        // 404 es modelo retirado: no insistir. 429/503 se reintentan una vez.
+        if (res.status === 404) break;
+        if (res.status !== 429 && res.status !== 503) break;
+      } catch (error) {
+        ultimoError = `${modelo} ${error?.name === 'AbortError' ? 'timeout' : error?.message}`;
+      } finally {
+        clearTimeout(timer);
+      }
+
+      await new Promise((r) => setTimeout(r, 600));
+    }
   }
 
-  const data = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  throw new Error(`gemini sin respuesta: ${ultimoError}`);
 }
 
 async function llamarOpenAICompatible({ url, key, modelo, sistema, historial, peticion, signal }) {
