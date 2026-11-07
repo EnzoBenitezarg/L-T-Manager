@@ -221,6 +221,70 @@ clientes” devuelve los tres items y “cuántos clientes tengo” responde con
 
 Hoy el bichito entiende pedidos de navegación con el router local; no llama al modelo todavía.
 
+## Fase 6 — Tito, el bichito con Rive
+
+### El nombre
+
+Se llama **Tito**. Corto, se dice igual en todo el país, suena a persona y no compite con la marca.
+Se presenta una vez por sesión: *"Hola, soy Tito. Te ayudo con el negocio."* — y saluda con la mano.
+
+Descartados: Beto (genérico), Rulo (solo barbería), Nino (infantil), Lumo (suena a producto yanqui).
+
+### Qué es Rive CLI (investigado)
+
+Rive es un formato de animación interactiva con máquina de estados. El **CLI** permite trabajar sin
+abrir el editor: `rive create` arma un proyecto, el preview se recompila mientras editás, `rive ls`,
+`rive push`, `rive pull` y `rive open` sincronizan con la cuenta, y además puede **renderizar frames
+sin ventana**, simular inputs y publicar una página.
+
+La escena se escribe en **RML** (texto) y se compila a `.riv`. Eso significa que el personaje queda
+versionado en git, se revisa como código y un agente puede construirlo. Es exactamente lo que
+necesitábamos para "animaciones para todo" sin depender de un editor gráfico.
+
+### Integración
+
+- Runtime **`@rive-app/react-canvas`** (Canvas 2D), no el de WebGL: en el Celeron prioriza compatibilidad.
+- Un solo `<Rive>` dentro de la capa del agente, con `stateMachines="Tito"` y `autoplay`.
+- Inputs de la máquina de estados: `saludando`, `pensando`, `senalando`, `tocando`, `feliz`,
+  `alerta`, `dormido`, más un trigger `saludar`.
+- Data binding para el nombre del negocio y el contador de pendientes.
+- Carga diferida con `dynamic(..., { ssr: false })`, WASM precargado y archivo cacheado.
+
+### Inventario de animaciones
+
+| Momento | Animación |
+|---|---|
+| Primer ingreso de la sesión | Saludo con la mano + burbuja con el nombre |
+| Reposo | Respiración y parpadeo |
+| Camina hacia un control | Loop de caminata con rebote |
+| Explica un paso | Señala y se inclina |
+| Presiona | Gesto de toque con rebote |
+| Espera al modelo | Puntos flotando |
+| Cobro o cierre | Festejo breve |
+| Deuda o stock bajo | Cejas y color de alerta |
+| 90 s sin uso | Se sienta y duerme |
+| Error o sin conexión | Se encoge de hombros |
+
+### Rendimiento y fallback
+
+- Presupuesto: `.riv` menor a 300 KB; una sola instancia; pausa cuando la pestaña está oculta;
+  sin WebGL avanzado.
+- Medición obligatoria en el equipo real: primer frame menor a 400 ms y CPU en reposo menor a 2 %.
+- Si Rive falla, no hay red o el usuario pidió movimiento reducido, queda el SVG actual de
+  `Bichito.jsx`. La bandera `AGENTE_RIVE` decide, y el agente funciona igual sin animación.
+
+### Tareas
+
+1. `rive create tito` y escena base con el esqueleto que ya existe (cuerpo, ojos, boca, manos, pies).
+2. Máquina de estados con los siete estados y el saludo.
+3. Compilar `public/rive/tito.riv` y versionarlo.
+4. Instalar el runtime y crear `MascotaRive.jsx` con la misma interfaz que `Bichito`.
+5. Bandera, fallback y medición en el equipo real.
+6. Voz: Tito se presenta usando las voces naturales de Edge.
+
+**Listo cuando:** Tito saluda al abrir la web, responde a los siete estados, no rompe sin red y
+respeta los presupuestos de peso y CPU.
+
 ## Fuera de alcance
 
 Variantes por rubro (mancuerna, tijera, zanahoria), voz, resumen diario y el rediseño del home. Eso va en
