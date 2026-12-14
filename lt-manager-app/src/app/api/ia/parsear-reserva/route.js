@@ -4,13 +4,10 @@ import { exigirModulo } from '@/lib/apiSegura';
 import { limiteDeNegocio } from '@/lib/rateLimit';
 import { obtenerSlotsLibres } from '@/lib/agenda';
 import { normalizarTelefono } from '@/lib/telefonos';
+import { pedirJson, proveedorActivo } from '@/lib/agente/proveedores';
 import { toDateString } from '@/lib/fecha';
 
 export const dynamic = 'force-dynamic';
-
-const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
-const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
-const CLOUDFLARE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 const MAX_FUTURO_DIAS = 60;
 
@@ -18,23 +15,7 @@ function jsonError(mensaje, status = 400) {
   return NextResponse.json({ error: mensaje }, { status });
 }
 
-function extraerJson(respuesta) {
-  const limpio = (respuesta || '')
-    .replace(/```json/gi, '')
-    .replace(/```/g, '')
-    .trim();
-  const inicio = limpio.indexOf('{');
-  const fin = limpio.lastIndexOf('}');
-  if (inicio === -1 || fin <= inicio) return null;
-  try {
-    return JSON.parse(limpio.slice(inicio, fin + 1));
-  } catch {
-    return null;
-  }
-}
-
 function textoDias() {
-  const hoy = new Date();
   const dias = ['hoy', 'mañana', 'pasado mañana'];
   return dias
     .map((d, i) => {
@@ -56,8 +37,8 @@ export async function POST(request) {
   const tope = await limiteDeNegocio(negocio.id, 'ia:parsear-reserva', 60);
   if (tope) return jsonError('Llegaste al tope de interpretaciones por hora. Se reinicia en una hora.', 429);
 
-  if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
-    return jsonError('El asistente no está configurado. Faltan las credenciales de Cloudflare en el .env.', 500);
+  if (!proveedorActivo()) {
+    return jsonError('El asistente no está configurado. Falta una clave de IA.', 500);
   }
 
   let body;
@@ -69,7 +50,7 @@ export async function POST(request) {
   const mensaje = String(body?.mensaje || '').trim();
   if (!mensaje) return jsonError('Pegá el mensaje del cliente para interpretarlo.', 400);
 
-  const [servicios, profesionales, horarios, clientes] = await Promise.all([
+  const [servicios, profesionales, clientes] = await Promise.all([
     prisma.servicio.findMany({
       where: { negocioId: negocio.id },
       select: { id: true, nombre: true, precio: true, duracion: true },
@@ -78,7 +59,6 @@ export async function POST(request) {
       where: { negocioId: negocio.id, activo: true },
       select: { id: true, usuario: { select: { nombre: true } } },
     }),
-    prisma.horario.findMany({ where: { negocioId: negocio.id } }),
     prisma.cliente.findMany({
       where: { negocioId: negocio.id },
       select: { id: true, nombre: true, telefono: true },
@@ -119,44 +99,20 @@ Instrucciones:
   "notas": string | null
 }`;
 
-  let respuesta = '';
+  let parseado;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${CLOUDFLARE_MODEL}`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: sistema },
-            { role: 'user', content: mensaje },
-          ],
-          max_tokens: 400,
-          temperature: 0.2,
-          stream: false,
-        }),
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timeout);
-    if (!res.ok) return jsonError('La IA no pudo interpretar el mensaje ahora. Probá de nuevo en un momento.', 502);
-    const data = await res.json();
-    respuesta = data?.result?.response || data?.result?.text || '';
-  } catch {
+    parseado = await pedirJson({ sistema, peticion: mensaje });
+  } catch (error) {
+    console.error('[ia/parsear-reserva]', error);
     return jsonError('No se pudo conectar con el servicio de IA.', 503);
   }
-
-  const parseado = extraerJson(respuesta);
   if (!parseado) return jsonError('La IA no devolvió un dato interpretable. Reformulá el mensaje.', 422);
 
   if (parseado.intencion && parseado.intencion !== 'turno') {
     return NextResponse.json({ ok: true, intencion: parseado.intencion === 'otra' ? 'otra' : 'turno', parseado: null });
   }
+
+  const advertencias = [];
 
   // Coincidir servicio y profesional con los datos reales
   let servicio = null;
@@ -168,11 +124,9 @@ Instrucciones:
       servicios.find((s) => nombre.toLowerCase().includes(s.nombre.toLowerCase())) ||
       servicios.find((s) => nombre.split(/\s+/).some((w) => w.length > 3 && s.nombre.toLowerCase().includes(w.toLowerCase())));
     if (!servicio) {
-      return NextResponse.json({
-        ok: true,
-        parseado: { ...parseado, servicio: null },
-        advertencia: `No encontré el servicio "${parseado.servicio}". Los disponibles son: ${servicios.map((s) => s.nombre).join(', ')}.`,
-      });
+      advertencias.push(
+        `No encontré el servicio "${parseado.servicio}". Los disponibles son: ${servicios.map((s) => s.nombre).join(', ')}.`
+      );
     }
   }
 
@@ -194,7 +148,6 @@ Instrucciones:
   }
 
   // Validar fecha como pasada o demasiado lejana
-  let advertencias = [];
   let slots = [];
   if (servicio && parseado.fecha) {
     const fecha = new Date(`${parseado.fecha}T00:00:00`);

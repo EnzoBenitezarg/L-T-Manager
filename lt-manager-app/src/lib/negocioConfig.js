@@ -5,9 +5,8 @@ const DEFAULTS = {
   tierOro: 2000,
   fidelizacionActiva: true,
   recordatorioHorasAntes: 24,
-  branding: { color: '#7c5cff', zona: '', sobreTexto: '' },
+  branding: { color: '#0f5b47', zona: '', sobreTexto: '' },
   gastosRecurrentes: [],
-  recurrentesAplicado: '',
   automatizaciones: {
     recordatorios: { activo: false, cuando: 1 }, // cuando = cantidad de días antes
     parteDiario: { activo: false, hora: '19:00' },
@@ -68,10 +67,6 @@ export function parseConfig(configStr) {
     gastosRecurrentes: Array.isArray(original.gastosRecurrentes)
       ? original.gastosRecurrentes
       : DEFAULTS.gastosRecurrentes,
-    recurrentesAplicado:
-      typeof original.recurrentesAplicado === 'string'
-        ? original.recurrentesAplicado
-        : DEFAULTS.recurrentesAplicado,
     automatizaciones,
     notificaciones,
     fiados,

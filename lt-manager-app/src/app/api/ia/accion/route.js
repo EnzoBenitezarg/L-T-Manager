@@ -3,7 +3,8 @@ import prisma from '@/lib/prisma';
 import { leerSesion } from '@/lib/auth';
 import { limiteDeNegocio } from '@/lib/rateLimit';
 import { exigirNegocio, exigirAdmin, exigirModulo } from '@/lib/apiSegura';
-import { HERRAMIENTAS, prepararAccion, metodoDe } from '@/lib/iaHerramientas';
+import { invalidarContexto } from '@/lib/agente/contexto';
+import { HERRAMIENTAS, prepararAccion, metodoDe, esNuevo } from '@/lib/iaHerramientas';
 
 // Se delegan a los handlers reales en vez de escribir directo con Prisma: así la
 // autorización, el aislamiento por negocio y las reglas del módulo (disponibilidad,
@@ -18,6 +19,13 @@ import { POST as postTurnos } from '@/app/api/turnos/route';
 import { PATCH as patchTurnos } from '@/app/api/turnos/[id]/route';
 import { POST as postGastos } from '@/app/api/gastos/route';
 import { PUT as putGastos } from '@/app/api/gastos/[id]/route';
+import { POST as postCobros } from '@/app/api/cobros/route';
+import { POST as postVentas } from '@/app/api/ventas/route';
+import { POST as postDeudas, PATCH as patchDeudas } from '@/app/api/deudas/route';
+import { POST as postCaja } from '@/app/api/caja/route';
+import { POST as postBloqueos } from '@/app/api/bloqueos/route';
+import { POST as postEspera } from '@/app/api/espera/route';
+import { POST as postCompras } from '@/app/api/compras/route';
 
 const HANDLERS = {
   crear_cliente: postClientes,
@@ -30,6 +38,14 @@ const HANDLERS = {
   editar_turno: patchTurnos,
   crear_gasto: postGastos,
   editar_gasto: putGastos,
+  cobrar: postCobros,
+  vender: postVentas,
+  anotar_fiado: postDeudas,
+  cobrar_fiado: patchDeudas,
+  guardar_caja: postCaja,
+  bloquear_horario: postBloqueos,
+  anotar_espera: postEspera,
+  cargar_compra: postCompras,
 };
 
 const ACCION_AUDITORIA = 'IA_ACCION_APLICADA';
@@ -75,7 +91,7 @@ export async function POST(request) {
   if (ctxGuard instanceof Response) return ctxGuard;
   const negocio = ctxGuard.negocio;
 
-  const tope = await limiteDeNegocio(negocio.id, 'ia:accion', 40);
+  const tope = await limiteDeNegocio(negocio.id, 'ia:accion', 120);
   if (tope) {
     return error('Llegaste al tope de acciones del asistente. Se reinicia en una hora.', 429);
   }
@@ -87,7 +103,7 @@ export async function POST(request) {
     return error('La solicitud no es válida.', 400);
   }
 
-  const { tool, args, huella } = body || {};
+  const { id, tool, args, huella, clienteNuevoId } = body || {};
   if (typeof tool !== 'string' || !HERRAMIENTAS[tool]) {
     return error('Esa acción no existe.', 400);
   }
@@ -95,10 +111,16 @@ export async function POST(request) {
     return error('La acción no trae datos.', 400);
   }
 
+  // El id distingue un doble clic de un pedido nuevo igual: el mismo gasto puede
+  // cargarse todos los días, pero la misma propuesta se aplica una sola vez.
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+    return error('La propuesta venció. Vuelve a pedirla.', 409);
+  }
+
   // La huella es obligatoria: ata la aprobación del usuario a la propuesta
   // exacta que vio. Sin ella se perdería el control de concurrencia.
   if (typeof huella !== 'string' || !huella) {
-    return error('La propuesta venció. Volvé a pedir la acción para verla de nuevo.', 409);
+    return error('La propuesta venció. Vuelve a pedirla para verla de nuevo.', 409);
   }
 
   const def = HERRAMIENTAS[tool];
@@ -115,18 +137,34 @@ export async function POST(request) {
   // se propuso y que se aprobó, la huella no coincide y se frena.
   const prep = await prepararAccion({ negocioId: negocio.id, tool, args });
   if (!prep.ok) return error(prep.error, 400);
-  const { preparacion } = prep;
+  let { preparacion } = prep;
 
   if (huella !== preparacion.huella) {
     return error(
-      'Este registro cambió desde que te lo mostré. Volvé a pedirlo para ver los datos actualizados.',
+      'Este registro cambió desde que te lo mostré. Vuelve a pedirlo para ver los datos actualizados.',
       409
     );
   }
 
+  // Acción atada a un cliente que se creó en la misma tarjeta: la huella se
+  // comprobó con el nombre (lo que vio el usuario) y ahora se aplica con el id
+  // real, siempre que ese cliente sea de este negocio y se llame igual.
+  if (esNuevo(args.cliente)) {
+    const nuevo = Number(clienteNuevoId);
+    const cliente = Number.isInteger(nuevo)
+      ? await prisma.cliente.findFirst({ where: { id: nuevo, negocioId: negocio.id }, select: { id: true, nombre: true } })
+      : null;
+    if (!cliente || cliente.nombre.trim().toLowerCase() !== args.cliente.nuevo.trim().toLowerCase()) {
+      return error(`Primero hay que crear a ${args.cliente.nuevo}.`, 409);
+    }
+    const real = await prepararAccion({ negocioId: negocio.id, tool, args: { ...args, cliente: String(cliente.id) } });
+    if (!real.ok) return error(real.error, 400);
+    preparacion = { ...real.preparacion, huella: preparacion.huella };
+  }
+
   // Idempotencia: si la misma acción ya se aplicó, no se ejecuta dos veces.
   const previa = await prisma.auditoria.findFirst({
-    where: { negocioId: negocio.id, accion: ACCION_AUDITORIA, detalle: { contains: preparacion.huella } },
+    where: { negocioId: negocio.id, accion: ACCION_AUDITORIA, detalle: { contains: id } },
     select: { id: true, detalle: true },
   });
   if (previa) {
@@ -150,7 +188,7 @@ export async function POST(request) {
     delegado = await delegar(tool, preparacion);
   } catch (errorInterno) {
     console.error('[ia/accion] fallo al delegar:', tool, errorInterno);
-    return error('No se pudo aplicar la acción. Probá de nuevo.', 500);
+    return error('No se pudo aplicar la acción. Prueba de nuevo.', 500);
   }
 
   if (!delegado.ok) {
@@ -159,6 +197,10 @@ export async function POST(request) {
     return error(detalle || 'El módulo rechazó la acción.', delegado.status >= 500 ? 500 : 400);
   }
 
+  invalidarContexto(negocio.id);
+
+  const idCreado = def.edicion || def.plata ? null : entidadCreada(delegado.datos)?.id;
+  const creado = idCreado ? { entidad: def.objetivo, id: idCreado } : null;
   const usuarioId = await leerSesion();
   try {
     await prisma.auditoria.create({
@@ -167,6 +209,7 @@ export async function POST(request) {
         usuarioId,
         accion: ACCION_AUDITORIA,
         detalle: JSON.stringify({
+          id,
           huella: preparacion.huella,
           tool,
           nivel: preparacion.nivel,
@@ -174,6 +217,7 @@ export async function POST(request) {
           entidadId: preparacion.entidadId,
           cambios: preparacion.cambios,
           cuerpo: preparacion.cuerpo,
+          creado,
           resultado: delegado.datos?.gasto || delegado.datos?.turno || delegado.datos?.servicio || delegado.datos?.producto || entidadCreada(delegado.datos),
         }),
       },
@@ -187,6 +231,7 @@ export async function POST(request) {
     ok: true,
     mensaje: `${preparacion.verbo} con éxito.`,
     preparacion,
+    creado,
     resultado: delegado.datos || null,
   });
 }

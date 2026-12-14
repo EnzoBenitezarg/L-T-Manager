@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
@@ -13,18 +14,12 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MenuAcciones from '@/components/ui/MenuAcciones';
 import ComboBox from '@/components/ui/ComboBox';
 import { toast } from '@/lib/toast';
-import { parseConfig } from '@/lib/negocioConfig';
-import {
-  calcularDescuentoPorPuntos,
-  calcularPuntosGanados,
-  calcularPuntosMaximosCanjeables,
-} from '@/lib/puntos';
+import { abrirCobro, useCobroHecho } from '@/lib/cobroRapido';
 import styles from './cobros.module.css';
 import { formatearMonto as money, METODO_NOMBRE as METODO_LABEL } from '@/lib/formato';
 import { diaLegible, horaCorta as hora } from '@/lib/fecha';
 
 const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
-const METODOS_COBRO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MIXTO'];
 const METODOS_ABONO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MERCADO_PAGO'];
 const METODO_ICONO = { EFECTIVO: 'cash', TARJETA: 'card', TRANSFERENCIA: 'bank', MERCADO_PAGO: 'bank' };
 
@@ -47,358 +42,6 @@ function FilasEsqueleto({ filas = 4 }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function CobroForm({ turnosPendientes, config, onSave, loading }) {
-  const [form, setForm] = useState({
-    turnoId: '',
-    monto: '',
-    metodo: 'EFECTIVO',
-    propina: '',
-    descuento: '',
-    puntosCanje: '',
-  });
-  const [selectedTurno, setSelectedTurno] = useState(null);
-  const [desglose, setDesglose] = useState([]);
-  const [usarPase, setUsarPase] = useState(false);
-  const [paseElegido, setPaseElegido] = useState('');
-  const [pasesCliente, setPasesCliente] = useState([]);
-
-  const handleTurnoChange = (turnoId) => {
-    const turno = turnosPendientes.find((x) => x.id === Number(turnoId));
-    setSelectedTurno(turno);
-    setForm((prev) => ({
-      ...prev,
-      turnoId,
-      monto: turno ? String(saldoTurno(turno)) : '',
-      puntosCanje: '',
-      metodo: 'EFECTIVO',
-    }));
-    setDesglose([]);
-    setUsarPase(false);
-    setPaseElegido('');
-    if (turno?.cliente?.id) {
-      fetch(`/api/pases?clienteId=${turno.cliente.id}`)
-        .then((r) => r.json())
-        .then((arr) => {
-          const list = Array.isArray(arr)
-            ? arr.filter((p) => p.vigente && (!p.servicioId || p.servicioId === turno.servicio?.id))
-            : [];
-          setPasesCliente(list);
-        })
-        .catch(() => setPasesCliente([]));
-    } else {
-      setPasesCliente([]);
-    }
-  };
-
-  const updateDesglose = (i, campo, valor) => {
-    setDesglose((prev) => prev.map((p, j) => (j === i ? { ...p, [campo]: valor } : p)));
-  };
-
-  const handleMetodoChange = (metodo) => {
-    setForm({ ...form, metodo });
-    if (metodo !== 'MIXTO') return;
-    setDesglose((prev) => {
-      if (prev.length > 0) return prev;
-      const monto = montoNum || 0;
-      const mitad = monto > 0 ? String(Math.round((monto / 2) * 100) / 100) : '';
-      return [
-        { metodo: 'EFECTIVO', monto: mitad },
-        { metodo: 'TARJETA', monto: mitad },
-      ];
-    });
-  };
-
-  const fidelizacionActiva = Boolean(config?.fidelizacionActiva) && Boolean(selectedTurno?.cliente);
-  const clientePuntos = Number(selectedTurno?.cliente?.puntos) || 0;
-  const montoNum = Number(form.monto) || 0;
-  const maxCanje = fidelizacionActiva
-    ? calcularPuntosMaximosCanjeables(montoNum, clientePuntos, config)
-    : 0;
-  const canjeNum = Math.min(Math.max(0, Math.floor(Number(form.puntosCanje) || 0)), maxCanje);
-  const descuentoCanje = canjeNum > 0 ? calcularDescuentoPorPuntos(canjeNum, config) : 0;
-  const puntosGanados = fidelizacionActiva
-    ? calcularPuntosGanados(Math.max(0, montoNum - descuentoCanje), config)
-    : 0;
-
-  const sumaDesglose = desglose.reduce((s, p) => s + (Number(p.monto) || 0), 0);
-  const restaDesglose = Math.round((montoNum - sumaDesglose) * 100) / 100;
-  const desgloseOk =
-    form.metodo !== 'MIXTO' ||
-    (desglose.filter((p) => Number(p.monto) > 0).length >= 2 && restaDesglose === 0);
-
-  if (turnosPendientes.length === 0) {
-    return (
-      <div className={styles.form}>
-        <EmptyState
-          icono="check"
-          titulo="No hay turnos sin cobrar"
-          detalle="Todos los turnos pendientes ya tienen su cobro registrado."
-        />
-        <div className={styles.formActions}>
-          <Button variant="secondary" type="button" onClick={() => onSave(null)}>
-            Cerrar
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (usarPase) {
-          onSave({ turnoId: form.turnoId, paseId: Number(paseElegido) });
-          return;
-        }
-        onSave({
-          ...form,
-          puntosCanje: canjeNum,
-          desglose:
-            form.metodo === 'MIXTO'
-              ? desglose.filter(
-                  (p) => p.metodo && p.monto !== '' && Number(p.monto) > 0
-                )
-              : undefined,
-        });
-      }}
-      className={styles.form}
-    >
-      <div className={styles.formGroup}>
-        <label className={styles.label}>Turno pendiente *</label>
-        <ComboBox
-          options={turnosPendientes.map((t) => ({
-            id: t.id,
-            nombre: t.cliente?.nombre,
-            detalle: `${t.servicio?.nombre} · ${diaLegible(t.fecha)} ${hora(t.fecha)}`,
-          }))}
-          valueKey="id"
-          labelKey="nombre"
-          secondary="detalle"
-          placeholder="Elegir turno sin cobrar..."
-          searchPlaceholder="Buscar por cliente o servicio..."
-          onSelect={(v) => handleTurnoChange(v)}
-        />
-      </div>
-
-      {selectedTurno && (
-        <>
-          <div className={styles.saldoCaja}>
-            <span className={styles.saldoCajaLabel}>Saldo del turno</span>
-            <span className={styles.saldoCajaValor}>{money(saldoTurno(selectedTurno))}</span>
-            {selectedTurno.senia > 0 && (
-              <span className={styles.saldoCajaNota}>
-                Precio {money(selectedTurno.servicio?.precio)} · seña {money(selectedTurno.senia)}
-              </span>
-            )}
-          </div>
-
-          {pasesCliente.length > 0 && (
-            <div className={styles.pasesBox}>
-              <button
-                type="button"
-                className={`${styles.pasesToggle} ${usarPase ? styles.pasesToggleOn : ''}`}
-                onClick={() => { setUsarPase((v) => !v); setPaseElegido(''); }}
-              >
-                <Icono nombre="gift" size={16} /> {usarPase ? 'Quitar pase' : 'Cobrar con pase de sesiones'}
-              </button>
-              {usarPase && (
-                <div className={styles.pasesList}>
-                  <span className={styles.mixtoHint}>Elegí el pase a descontar ({pasesCliente.length} disponible{pasesCliente.length !== 1 ? 's' : ''})</span>
-                  {pasesCliente.map((p) => (
-                    <label key={p.id} className={paseElegido === String(p.id) ? styles.paseItemOn : styles.paseItem}>
-                      <input
-                        type="radio"
-                        name="pase"
-                        checked={paseElegido === String(p.id)}
-                        onChange={() => setPaseElegido(String(p.id))}
-                      />
-                      <span className={styles.paseItemNombre}>{p.nombre}</span>
-                      <span className={styles.paseItemSaldo}>{p.saldo} sesión{p.saldo !== 1 ? 'es' : ''}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {!usarPase && (
-            <>
-          <div className={styles.row}>
-            <Input
-              label="Monto a cobrar ($) *"
-              name="monto"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={form.monto}
-              onChange={(e) => setForm({ ...form, monto: e.target.value })}
-              required
-            />
-            <Input
-              label="Descuento ($)"
-              name="descuento"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={form.descuento || ''}
-              onChange={(e) => setForm({ ...form, descuento: e.target.value })}
-              placeholder="Precio amigo"
-            />
-          </div>
-
-          {fidelizacionActiva && (
-            <div className={styles.puntosBox}>
-              <div className={styles.puntosBoxHead}>
-                <span className={styles.puntosBoxTitulo}>
-                  Puntos de {selectedTurno.cliente?.nombre}
-                </span>
-                <span className={styles.puntosBoxSaldo}>{clientePuntos} pts</span>
-              </div>
-              <div className={styles.puntosBoxRow}>
-                <Input
-                  label="Canjear puntos"
-                  name="puntosCanje"
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  max={maxCanje}
-                  value={form.puntosCanje || ''}
-                  onChange={(e) => setForm({ ...form, puntosCanje: e.target.value })}
-                  placeholder="0"
-                />
-                <button
-                  type="button"
-                  className={styles.puntosMaxBtn}
-                  onClick={() => setForm({ ...form, puntosCanje: String(maxCanje) })}
-                  disabled={maxCanje <= 0}
-                >
-                  Usar máximo
-                </button>
-              </div>
-              <div className={styles.puntosBoxFoot}>
-                {descuentoCanje > 0
-                  ? `Descuento por canje: ${money(descuentoCanje)}`
-                  : maxCanje > 0
-                    ? `Hasta ${maxCanje} pts canjeables (${money(calcularDescuentoPorPuntos(maxCanje, config))})`
-                    : 'Sin puntos canjeables para este monto'}
-                {puntosGanados > 0 && <> · Va a sumar {puntosGanados} pts</>}
-              </div>
-            </div>
-          )}
-
-          <Input
-            label="Propina ($)"
-            name="propina"
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            value={form.propina || ''}
-            onChange={(e) => setForm({ ...form, propina: e.target.value })}
-          />
-
-          <div className={styles.formGroup}>
-            <label className={styles.label} htmlFor="metodo">Método de pago *</label>
-            <select
-              id="metodo"
-              name="metodo"
-              value={form.metodo}
-              onChange={(e) => handleMetodoChange(e.target.value)}
-              required
-              className={styles.select}
-            >
-              {METODOS_COBRO.map((m) => (
-                <option key={m} value={m}>{METODO_LABEL[m]}</option>
-              ))}
-            </select>
-          </div>
-
-          {form.metodo === 'MIXTO' && (
-            <div className={styles.mixtoBox}>
-              <div className={styles.mixtoHead}>
-                <span className={styles.mixtoTitulo}>Dividir pago</span>
-                <span className={styles.mixtoHint}>suma = total</span>
-              </div>
-              <div className={styles.mixtoRows}>
-                {desglose.map((p, i) => (
-                  <div key={i} className={styles.mixtoRow}>
-                    <select
-                      value={p.metodo}
-                      onChange={(e) => updateDesglose(i, 'metodo', e.target.value)}
-                      className={styles.mixtoMetodo}
-                      aria-label={`Método del tramo ${i + 1}`}
-                    >
-                      {METODOS.map((m) => (
-                        <option key={m} value={m}>{METODO_LABEL[m]}</option>
-                      ))}
-                    </select>
-                    <Input
-                      label={`Monto tramo ${i + 1} ($) *`}
-                      name={`montoDesglose${i}`}
-                      type="number"
-                      inputMode="decimal"
-                      min="0.01"
-                      step="0.01"
-                      value={p.monto}
-                      onChange={(e) => updateDesglose(i, 'monto', e.target.value)}
-                      className={styles.mixtoMonto}
-                    />
-                    <button
-                      type="button"
-                      className={styles.mixtoQuitar}
-                      onClick={() =>
-                        setDesglose((prev) => (prev.length > 2 ? prev.filter((_, j) => j !== i) : prev))
-                      }
-                      aria-label={`Quitar tramo ${i + 1}`}
-                      disabled={desglose.length <= 2}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                className={styles.mixtoAdd}
-                onClick={() => setDesglose((prev) => [...prev, { metodo: 'EFECTIVO', monto: '' }])}
-              >
-                + Agregar método
-              </button>
-              <div
-                className={`${styles.mixtoSuma} ${
-                  desgloseOk ? styles.mixtoSumaOk : styles.mixtoSumaError
-                }`}
-              >
-                {desglose.filter((p) => Number(p.monto) > 0).length < 2
-                  ? 'Elegí al menos 2 métodos con monto'
-                  : restaDesglose === 0
-                    ? `Suma correcta: ${money(sumaDesglose)}`
-                    : restaDesglose > 0
-                      ? `Falta ${money(restaDesglose)} para llegar al total`
-                      : `Sobra ${money(-restaDesglose)} respecto al total`}
-              </div>
-            </div>
-          )}
-            </>
-          )}
-        </>
-      )}
-
-      <div className={styles.formActions}>
-        <Button variant="secondary" type="button" onClick={() => onSave(null)}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={loading || !form.turnoId || (usarPase ? !paseElegido : !desgloseOk)}>
-          {loading ? 'Registrando...' : usarPase && paseElegido ? 'Descontar sesión' : 'Registrar cobro'}
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -647,14 +290,12 @@ export default function CobrosPage() {
   const [deudas, setDeudas] = useState([]);
   const [totalPendiente, setTotalPendiente] = useState(0);
   const [clientes, setClientes] = useState([]);
-  const [config, setConfig] = useState(null);
   const [tab, setTab] = useState('porCobrar');
   const [tabInicial, setTabInicial] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [cobrandoId, setCobrandoId] = useState(null);
   const [expressMetodo, setExpressMetodo] = useState('EFECTIVO');
-  const [showModal, setShowModal] = useState(false);
   const [showAbonar, setShowAbonar] = useState(false);
   const [abonarDeuda, setAbonarDeuda] = useState(null);
   const [showNuevaDeuda, setShowNuevaDeuda] = useState(false);
@@ -688,15 +329,12 @@ export default function CobrosPage() {
     setClientes(Array.isArray(data) ? data : []);
   }, []);
 
-  const fetchConfig = useCallback(async () => {
-    const res = await fetch('/api/negocios/activo');
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) setConfig(parseConfig(data.negocio?.config));
-  }, []);
-
   const recargar = useCallback(async () => {
     await Promise.all([fetchPagos(), fetchTurnos(), fetchDeudas()]);
   }, [fetchPagos, fetchTurnos, fetchDeudas]);
+
+  // Cobrado desde el panel de cobro: la lista se pone al día sola.
+  useCobroHecho(() => recargar());
 
   useEffect(() => {
     (async () => {
@@ -704,8 +342,7 @@ export default function CobrosPage() {
       setLoading(false);
     })();
     fetchClientes();
-    fetchConfig();
-  }, [recargar, fetchClientes, fetchConfig]);
+  }, [recargar, fetchClientes]);
 
   const pendientes = useMemo(
     () => [...turnosPendientes].sort((a, b) => new Date(a.fecha) - new Date(b.fecha)),
@@ -752,35 +389,6 @@ export default function CobrosPage() {
     const completa = data?.sellos?.find((s) => s.completada);
     if (completa) {
       toast.success(`Tarjeta completa: ${completa.nombre} → ${completa.recompensa}`, { duration: 6000 });
-    }
-  };
-
-  const handleSave = async (form) => {
-    if (!form) {
-      setShowModal(false);
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch('/api/cobros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'No se pudo registrar el cobro');
-      await recargar();
-      setShowModal(false);
-      toast.success(
-        form.paseId
-          ? `Sesión descontada del pase de ${data.turno?.cliente?.nombre || 'cliente'}`
-          : `Cobro registrado: ${money(form.monto)}`
-      );
-      avisoTarjeta(data);
-    } catch (error) {
-      toast.error(error.message);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -948,6 +556,7 @@ export default function CobrosPage() {
   };
 
   const accionesTurno = (t) => [
+    { id: 'detalle', label: 'Descuento, propina, productos u otro método', icono: 'edit', onClick: () => abrirCobro({ turno: t }) },
     { id: 'link', label: 'Abrir link de pago', icono: 'link', onClick: () => generarLinkPago(t, 'abrir') },
     {
       id: 'wa',
@@ -969,16 +578,16 @@ export default function CobrosPage() {
     <div className={styles.page}>
       <PageHeader
         title="Cobros"
-        subtitle="Registrá lo que cobrás y seguí lo que quedó pendiente."
         action={
           <div className={styles.headerActions}>
-            <Button variant="secondary" onClick={() => setShowPase(true)}>
-              <Icono nombre="gift" size={16} /> Vender pase
-            </Button>
-            <Button variant="secondary" onClick={() => setShowNuevaDeuda(true)}>
-              Nueva deuda
-            </Button>
-            <Button onClick={() => setShowModal(true)}>Registrar cobro</Button>
+            <MenuAcciones
+              label="Más opciones de cobros"
+              items={[
+                { id: 'deuda', label: 'Anotar una deuda', icono: 'plus', onClick: () => setShowNuevaDeuda(true) },
+                { id: 'pase', label: 'Vender pase de sesiones', icono: 'gift', onClick: () => setShowPase(true) },
+              ]}
+            />
+            <Button onClick={() => abrirCobro()}><Icono nombre="plus" size={18} /> Cobrar</Button>
           </div>
         }
       />
@@ -1043,7 +652,7 @@ export default function CobrosPage() {
             onClick={() => setTab(s.id)}
           >
             {s.label}
-            <span className={styles.segmentoCount}>{s.count}</span>
+            <span className={styles.segmentoCount}><Cifra cargando={loading} ancho="1ch">{s.count}</Cifra></span>
           </button>
         ))}
       </div>
@@ -1106,8 +715,7 @@ export default function CobrosPage() {
                       <Button size="sm" onClick={() => cobrarExpress(t)} disabled={cobrandoId === t.id}>
                         {cobrandoId === t.id ? 'Cobrando...' : (
                           <>
-                            Cobrar
-                            <span className={styles.btnMetodo}> {METODO_LABEL[expressMetodo]}</span>
+                            Cobrar en {METODO_LABEL[expressMetodo].toLowerCase()}
                           </>
                         )}
                       </Button>
@@ -1247,16 +855,6 @@ export default function CobrosPage() {
         </div>
       )}
 
-      {showModal && (
-        <Modal title="Registrar cobro" onClose={() => setShowModal(false)}>
-          <CobroForm
-            turnosPendientes={pendientes}
-            config={config}
-            onSave={handleSave}
-            loading={saving}
-          />
-        </Modal>
-      )}
 
       {showAbonar && abonarDeuda && (
         <Modal title="Registrar abono" onClose={() => setShowAbonar(false)}>

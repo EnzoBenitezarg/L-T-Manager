@@ -52,5 +52,4 @@ export function toggleTheme() {
 
 // Alias en español para compatibilidad
 export const getTema = () => (getTheme() === 'dark' ? 'oscuro' : 'claro');
-export const aplicarTema = (modo) => applyTheme(modo === 'oscuro' ? 'dark' : 'light');
 export const alternarTema = () => (toggleTheme() === 'dark' ? 'oscuro' : 'claro');

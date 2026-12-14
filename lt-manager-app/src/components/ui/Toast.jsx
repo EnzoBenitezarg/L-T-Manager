@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sistema de Toasts — LT Manager
+ * Sistema de Toasts — B&T Manager
  *
  * DOS formas de uso:
  *

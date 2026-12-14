@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { VENTA_VALIDA } from '@/lib/ingresos';
 import { exigirAdmin } from '@/lib/apiSegura';
 
 // GET /api/exportar/contable?mes=YYYY-MM
@@ -24,7 +25,7 @@ export async function GET(request) {
       include: { turno: { include: { servicio: { select: { nombre: true, iva: true } } } } },
     }),
     prisma.venta.findMany({
-      where: { negocioId: negocio.id, fecha: { gte: desde, lt: hasta } },
+      where: { ...VENTA_VALIDA, negocioId: negocio.id, fecha: { gte: desde, lt: hasta } },
       include: { items: { include: { producto: { select: { iva: true } } } } },
     }),
     prisma.deudaAbono.findMany({

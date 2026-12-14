@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { VENTA_VALIDA } from '@/lib/ingresos';
 import { exigirAdmin } from '@/lib/apiSegura';
 import { toDateString } from '@/lib/fecha';
 import {
@@ -47,7 +48,7 @@ export async function GET(request) {
           orderBy: { fecha: 'desc' },
         }),
         prisma.venta.findMany({
-          where: { negocioId: negocio.id },
+          where: { ...VENTA_VALIDA, negocioId: negocio.id },
           include: { items: true },
           orderBy: { fecha: 'desc' },
         }),
@@ -79,6 +80,12 @@ export async function GET(request) {
         prisma.cliente.count({ where: { negocioId: negocio.id } }),
       ]);
 
+    // Todo lo que se muestra es del rango elegido; solo la comparación por mes mira más atrás.
+    const dias = new Set(diasList);
+    const enRango = (x) => dias.has(toDateString(x.fecha));
+    const pagosRango = pagos.filter(enRango);
+    const ventasRango = ventas.filter(enRango);
+
     const series30 = serieVentas30(pagos, ventas, diasList);
 
     const nuevosPorDia = Object.fromEntries(diasList.map((d) => [d, 0]));
@@ -88,7 +95,7 @@ export async function GET(request) {
     }
 
     const turnosPorDiaSemana = [0, 0, 0, 0, 0, 0, 0];
-    for (const t of turnos) turnosPorDiaSemana[t.fecha.getDay()] += 1;
+    for (const t of turnos.filter(enRango)) turnosPorDiaSemana[t.fecha.getDay()] += 1;
 
     // ─── Resumen en palabras (contrato en ResumenEnPalabras.jsx) ───
     // La comparativa semana actual vs anterior se calcula siempre sobre los últimos 14 días
@@ -133,17 +140,18 @@ export async function GET(request) {
     return NextResponse.json({
       series30: series30.map((d) => ({ label: d.fecha, value: d.total })),
       stats: statsSerie(series30),
-      metodos: ingresosPorMetodo(pagos, ventas),
-      topServicios: topServicios(pagos),
-      topProductos: topProductos(ventas),
-      comisiones: comisionesPorProfesional(pagos, miembros),
+      metodos: ingresosPorMetodo(pagosRango, ventasRango),
+      topServicios: topServicios(pagosRango),
+      topProductos: topProductos(ventasRango),
+      comisiones: comisionesPorProfesional(pagosRango, miembros),
       clientesNuevos: diasList.map((d) => ({ label: d, value: nuevosPorDia[d] })),
       turnosSemana: DIAS_SEMANA.map((nombre, i) => ({ label: nombre, value: turnosPorDiaSemana[i] })),
       meses: serieMensual(pagos, ventas, 6),
       rango: { desde: diasList[0], hasta: diasList[diasList.length - 1], dias: diasList.length },
       resumen,
     });
-  } catch {
+  } catch (error) {
+    console.error('[panorama]', error);
     return NextResponse.json({ error: 'Error al obtener el panorama' }, { status: 500 });
   }
 }

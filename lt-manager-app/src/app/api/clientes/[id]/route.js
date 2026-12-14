@@ -23,7 +23,7 @@ export async function GET(request, { params }) {
           include: {
             servicio: true,
             pago: true,
-            respuestas: { include: { pregunta: true }, orderBy: { preguntaId: 'asc' } },
+            reservasRespuestas: { include: { pregunta: true }, orderBy: { preguntaId: 'asc' } },
           },
         },
         deudas: { orderBy: { creadoEn: 'desc' }, include: { abonos: true } },
@@ -148,6 +148,7 @@ export async function GET(request, { params }) {
       actividad: actividad.slice(0, 50),
     });
   } catch (error) {
+    console.error('[clientes/[id]]', error);
     return NextResponse.json({ error: 'Error al obtener cliente' }, { status: 500 });
   }
 }
@@ -233,6 +234,7 @@ export async function PUT(request, { params }) {
     ]);
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[clientes/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar cliente' }, { status: 500 });
   }
 }
@@ -247,6 +249,7 @@ export async function DELETE(request, { params }) {
     await prisma.cliente.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[clientes/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar cliente' }, { status: 500 });
   }
 }

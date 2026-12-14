@@ -1,5 +1,6 @@
 'use client';
 
+import { planPorKey } from '@/lib/planes';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import Input from '@/components/ui/Input';
 import { toast } from '@/components/ui/Toast';
 import styles from './page.module.css';
 
-const ETIQUETA_PLAN = { STARTER: 'Básico', PYME: 'Pro', EMPRESA: 'Multi' };
+const nombrePlan = (key) => planPorKey(key)?.nombre || (key === 'TRIAL' ? 'Prueba gratis' : key);
 
 function fechaCorta(valor) {
   if (!valor) return null;
@@ -149,7 +150,7 @@ export default function PerfilPage() {
           ) : (
             <>
               <div className={styles.planLinea}>
-                <span className={styles.planNombre}>{ETIQUETA_PLAN[cuenta?.plan] || cuenta?.plan}</span>
+                <span className={styles.planNombre}>{nombrePlan(cuenta?.plan)}</span>
                 {vencido ? (
                   <span className={`${styles.pill} ${styles.pillVencido}`}>Vencido</span>
                 ) : deBaja ? (
@@ -230,7 +231,7 @@ export default function PerfilPage() {
       {modalPlan && (
         <Modal title="Cancelar plan" onClose={() => setModalPlan(false)}>
           <p className={styles.modalTexto}>
-            ¿Confirmás que querés cancelar tu plan <strong>{ETIQUETA_PLAN[cuenta?.plan]}</strong>?
+            ¿Confirmás que querés cancelar tu plan <strong>{nombrePlan(cuenta?.plan)}</strong>?
             {vence
               ? ` Conservás el acceso hasta el ${vence} y después no se renueva.`
               : ' El panel se bloquea al confirmar; tus datos se conservan.'}

@@ -1,234 +1,71 @@
-/* Marco de cuenta con los tokens de la landing: claro por defecto, oscuro por
-   atributo en <html data-landing="oscuro">. Sin sombras ni degradados. */
+/* Marco de cuenta. Claro por defecto, oscuro con <html data-landing="oscuro">.
+   Los tokens de acá los usan también ToggleTema y cuenta.module.css. */
 
-.split {
-  --bg: #fbfaf6;
+.marco {
+  --bg: #f6f9f7;
   --panel: #ffffff;
-  --tone: #f1efe9;
-  --line: #e4e1d7;
-  --line-fuerte: #cfcabb;
-  --ink: #17160f;
-  --muted: #5c5a52;
-  --tenue: #7d7a70;
-  --accent: #3a1f86;
-  --accent-hover: #2f186d;
-  --accent-suave: #efeafb;
-  --accent-dim: #e7e0fa;
+  --tone: #eaf1ed;
+  --line: #d6e1db;
+  --line-fuerte: #a9bcb2;
+  --ink: #14241f;
+  --muted: #46574e;
+  --accent: #0f5b47;
+  --accent-hover: #0a4536;
+  --accent-suave: #e5f1eb;
   --on-accent: #ffffff;
-  --rojo-fondo: #fbeaea;
-  --rojo-texto: #8a1f1f;
-  --verde: #1f7a4d;
+  --rojo-fondo: #fde4e9;
+  --rojo-texto: #8d102d;
+  --sombra: 0 1px 2px rgba(15, 45, 36, 0.05), 0 12px 32px -16px rgba(15, 45, 36, 0.22);
+  --titulos: var(--font-titulo), var(--font-texto), system-ui, sans-serif;
+  --curva: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Puente con las clases compartidas de auth.module.css */
-  --c-bg: var(--bg);
-  --c-surface: var(--panel);
-  --c-surface-2: var(--tone);
-  --c-border: var(--line);
-  --c-border-strong: var(--line-fuerte);
-  --c-text: var(--ink);
-  --c-text-2: var(--muted);
-  --c-text-3: var(--tenue);
+  /* Puente con ToggleTema */
   --c-accent: var(--accent);
-  --c-accent-hover: var(--accent-hover);
-  --c-accent-ink: var(--accent);
-  --c-accent-soft: var(--accent-suave);
-  --c-accent-dim: var(--accent-dim);
   --c-on-accent: var(--on-accent);
-  --c-red-dim: var(--rojo-fondo);
-  --c-red-ink: var(--rojo-texto);
-  --c-green: var(--verde);
-  --font-display: var(--font-baloo, 'Trebuchet MS', ui-rounded, sans-serif);
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
 
-  min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-jakarta, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--font-texto), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  accent-color: var(--accent);
 }
 
-:global(html[data-landing='oscuro']) .split {
-  --bg: #08080b;
-  --panel: #0d0d12;
-  --tone: #111116;
-  --line: #23232c;
-  --line-fuerte: #34343f;
-  --ink: #f3f1ec;
-  --muted: #a5a29a;
-  --tenue: #8a877f;
-  --accent: #c4b0ff;
-  --accent-hover: #b39cff;
-  --accent-suave: #1b1630;
-  --accent-dim: #221a3d;
-  --on-accent: #0b0b10;
-  --rojo-fondo: #2a1414;
-  --rojo-texto: #ffb4b4;
-  --verde: #6fe0a0;
+:global(html[data-landing='oscuro']) .marco {
+  --bg: #0c1613;
+  --panel: #13201b;
+  --tone: #1a2a24;
+  --line: #2a3d35;
+  --line-fuerte: #4c665b;
+  --ink: #edf4f0;
+  --muted: #b4c5bc;
+  --accent: #7fd6b3;
+  --accent-hover: #9fe4c8;
+  --accent-suave: #18302a;
+  --on-accent: #06281d;
+  --rojo-fondo: #3a1420;
+  --rojo-texto: #ffb9c6;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
 }
 
-/* ── Columna de marca (sólo desktop) ────────────────── */
+.marco ::selection { background: var(--accent-suave); color: var(--ink); }
+.marco :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 
-.marca {
-  display: none;
-}
+.barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px clamp(16px, 4vw, 40px); }
+.marca { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); font-family: var(--titulos); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+.cara { flex: none; }
 
-.marcaTop {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
+.columna { width: 100%; max-width: 448px; margin: 0 auto; padding: clamp(16px, 5vh, 56px) 20px 48px; }
+.columnaAncha { max-width: 560px; }
 
-.marcaTitulo {
-  margin: 16px 0 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.7rem, 2.6vw, 2.4rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  max-width: 16ch;
-}
-
-.marcaTexto {
-  margin: 18px 0 0;
-  font-size: 0.98rem;
-  line-height: 1.62;
-  color: var(--muted);
-  max-width: 40ch;
-}
-
-.kicker {
-  margin: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.marcaLista {
-  list-style: none;
-  margin: 26px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.marcaLista li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.marcaLista svg {
-  color: var(--verde);
-  flex-shrink: 0;
-}
-
-.marcaPie {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--tenue);
-}
-
-/* ── Panel del formulario ───────────────────────────── */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  padding: 20px 20px 32px;
-}
-
-.barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.marcaMobile {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--ink);
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.panelInner {
-  width: 100%;
-  max-width: 430px;
-  margin: 0 auto;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.volver {
-  margin: 28px 0 0;
-  text-align: center;
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-
-.volver a:hover {
-  color: var(--accent);
-}
-
-/* ── Desktop ────────────────────────────────────────── */
-
-@media (min-width: 980px) {
-  .split {
-    grid-template-columns: 46% 54%;
-  }
-
-  .marca {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 40px;
-    padding: clamp(40px, 5vw, 64px);
-    background: var(--tone);
-    min-height: 100vh;
-    position: sticky;
-    top: 0;
-  }
-
-  .marcaCuerpo {
-    max-width: 420px;
-  }
-
-  .panel {
-    padding: 24px clamp(32px, 5vw, 64px) 40px;
-    min-height: 100vh;
-  }
-
-  .barra {
-    justify-content: flex-end;
-    margin-bottom: 0;
-  }
-
-  .marcaMobile {
-    display: none;
-  }
-
-  .panelInner {
-    max-width: 440px;
-  }
-}
+.pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; padding: 20px 20px 32px; font-size: 15px; }
+.pie a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
+.pie a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .split * {
-    transition: none !important;
-    animation: none !important;
-  }
+  .marco *, .marco *::before, .marco *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

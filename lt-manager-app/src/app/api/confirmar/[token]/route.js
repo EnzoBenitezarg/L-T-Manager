@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { parseConfig } from '@/lib/negocioConfig';
 import { generarOfertaCancelacion } from '@/lib/jobs';
-import { obtenerSlotsLibres } from '@/lib/agenda';
+import { obtenerSlotsLibres, bloquearDia } from '@/lib/agenda';
 import { validarTurno } from '@/lib/turnos';
 
 // GET /api/confirmar/[token] — información pública de un turno para confirmar/cancelar
@@ -38,6 +38,7 @@ export async function GET(request, { params }) {
       },
     });
   } catch (error) {
+    console.error('[confirmar/[token]]', error);
     return NextResponse.json({ error: 'Error al obtener el turno' }, { status: 500 });
   }
 }
@@ -121,6 +122,9 @@ export async function POST(request, { params }) {
           negocioId: turno.negocioId,
           servicioId: turno.servicioId,
           fecha: String(fecha),
+          // Mismo profesional, y sin contar el propio turno como ocupado.
+          profesionalId: turno.profesionalId,
+          ignorarTurnoId: turno.id,
         });
         return NextResponse.json({ ok: true, slots });
       }
@@ -141,6 +145,17 @@ export async function POST(request, { params }) {
         // Lock por hueco + revalidación dentro de la transacción: dos personas
         // reagendando al mismo horario no pueden pisarse.
         const duracion = Number(turno.duracionOverride) || Number(turno.servicio?.duracion) || 30;
+        // El detalle no se devuelve: nombra al cliente del otro turno y el link es público.
+        const errores = await validarTurno({
+          negocioId: turno.negocioId,
+          inicio,
+          duracion,
+          profesionalId: turno.profesionalId,
+          ignorarTurnoId: turno.id,
+        });
+        if (errores.length > 0) {
+          return NextResponse.json({ error: 'Ese horario no está disponible. Elegí otro.' }, { status: 409 });
+        }
         const inicioDelDia = new Date(inicio);
         inicioDelDia.setHours(0, 0, 0, 0);
         const finDelDia = new Date(inicio);
@@ -148,7 +163,7 @@ export async function POST(request, { params }) {
 
         try {
           await prisma.$transaction(async (tx) => {
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(${turno.negocioId}::int, ${Math.floor(inicio.getTime() / 1000)}::int)`;
+            await bloquearDia(tx, turno.negocioId, inicio);
 
             const otros = await tx.turno.findMany({
               where: {
@@ -199,6 +214,7 @@ export async function POST(request, { params }) {
 
     return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
   } catch (error) {
+    console.error('[confirmar/[token]]', error);
     return NextResponse.json({ error: 'Error al procesar el turno' }, { status: 500 });
   }
 }

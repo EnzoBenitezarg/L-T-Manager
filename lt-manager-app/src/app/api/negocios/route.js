@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario, setNegocioActivo, negociosDelUsuario } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
+import { rubroParaAlta } from '@/lib/rubros';
 import { LIMITE_PLAN } from '@/lib/planes';
 import { TIPOS } from '@/lib/permisos';
 
@@ -45,7 +46,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Falta el nombre del negocio' }, { status: 400 });
     }
 
-    const r = rubro || 'BARBERIA';
+    const r = rubroParaAlta(rubro);
     const negocio = await prisma.negocio.create({
       data: {
         nombre: nombre.trim(),
@@ -61,6 +62,7 @@ export async function POST(request) {
     await setNegocioActivo(negocio.id);
     return NextResponse.json(negocio, { status: 201 });
   } catch (error) {
+    console.error('[negocios]', error);
     return NextResponse.json({ error: 'Error al crear el negocio' }, { status: 500 });
   }
 }

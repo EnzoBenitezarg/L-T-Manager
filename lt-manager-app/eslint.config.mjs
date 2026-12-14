@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
       // components. Esta regla es un hint de optimización del React Compiler,
       // no un indicador de bugs. Desactivada para evitar ruido en data fetching.
       "react-hooks/set-state-in-effect": "off",
+      // Una variable inexistente compila igual y recién explota en producción.
+      "no-undef": "error",
     },
   },
 ]);

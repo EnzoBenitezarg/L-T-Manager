@@ -1,9 +1,9 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
-  max-width: 1040px;
-  margin: 0 auto;
+  gap: var(--sp-6);
+  max-width: 1120px;
+  margin: 0;
   width: 100%;
 }
 
@@ -18,34 +18,37 @@
 .kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
+  gap: 0;
+  overflow: hidden;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
 }
 
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
+  gap: 0;
+  padding: var(--sp-5);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 
 .kpiLabel {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text-2);
 }
 
 .kpiValor {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: 1.875rem;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
+  line-height: 1.2;
 }
 
 .kpiValorOk {
@@ -57,8 +60,8 @@
 }
 
 .kpiSub {
-  font-size: 0.78rem;
-  color: var(--c-text-3);
+  font-size: 0.875rem;
+  color: var(--c-text-2);
 }
 
 /* ---------- Segmentos ---------- */
@@ -66,11 +69,11 @@
 .segmentos {
   display: inline-flex;
   align-self: flex-start;
-  gap: 2px;
+  gap: var(--sp-1);
   padding: 4px;
   background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-full);
+  border: 0;
+  border-radius: var(--r-lg);
 }
 
 .segmento {
@@ -79,14 +82,15 @@
   gap: var(--sp-2);
   height: 40px;
   padding: 0 var(--sp-4);
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--c-text-2);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  white-space: nowrap;
 }
 
 .segmento:hover {
@@ -99,8 +103,8 @@
 }
 
 .segmentoActivo {
-  background: var(--c-surface);
-  color: var(--c-text);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
   box-shadow: var(--sh-xs);
 }
 
@@ -110,15 +114,15 @@
   border-radius: var(--r-full);
   background: var(--c-surface-3);
   color: var(--c-text-2);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
 .segmentoActivo .segmentoCount {
-  background: var(--c-accent-soft-2);
-  color: var(--c-accent-ink);
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
 }
 
 /* ---------- Barra de método (cobro rápido) ---------- */
@@ -133,9 +137,9 @@
 }
 
 .metodoLabel {
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--c-text-2);
+  color: var(--c-text);
 }
 
 .metodoBotones {
@@ -143,21 +147,21 @@
   gap: var(--sp-1);
   padding: 4px;
   background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-full);
+  border: 0;
+  border-radius: var(--r-lg);
 }
 
 .metodoBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 40px;
   padding: 0 var(--sp-3);
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--c-text-2);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
@@ -173,8 +177,8 @@
 }
 
 .metodoBtnActivo {
-  background: var(--c-surface);
-  color: var(--c-text);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
   box-shadow: var(--sh-xs);
 }
 
@@ -187,14 +191,15 @@
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .listaResumen {
   padding: var(--sp-3) var(--sp-4);
-  font-size: 0.8rem;
-  color: var(--c-text-3);
+  font-size: 0.875rem;
+  color: var(--c-text-2);
   font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--c-border-2);
 }
 
 .fila {
@@ -203,13 +208,13 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--c-border-2);
   transition: background var(--t-fast) var(--ease);
 }
 
 .fila::before {
-  content: '';
+  content: none;
   position: absolute;
   left: 0;
   top: 0;
@@ -253,9 +258,9 @@
 }
 
 .filaNombre {
-  font-family: var(--font-display);
+  font-family: var(--font);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: var(--c-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -263,14 +268,14 @@
 }
 
 .filaSub {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   overflow-wrap: anywhere;
 }
 
 .filaMeta {
-  font-size: 0.78rem;
-  color: var(--c-text-3);
+  font-size: 0.875rem;
+  color: var(--c-text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -285,14 +290,14 @@
 .montoValor {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
 }
 
 .filaMontoNota {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -313,7 +318,7 @@
   border-radius: var(--r-md);
   background: var(--c-surface);
   color: var(--c-text-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
@@ -352,7 +357,7 @@
 }
 
 .label {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -371,7 +376,7 @@
   background: var(--c-surface);
   color: var(--c-text);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .select:focus-visible {
@@ -391,7 +396,7 @@
 }
 
 .saldoCajaLabel {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -399,90 +404,15 @@
 .saldoCajaValor {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.3rem;
-  letter-spacing: -0.01em;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
 }
 
 .saldoCajaNota {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
-}
-
-.puntosBox {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border-2);
-  border-radius: var(--r-md);
-}
-
-.puntosBoxHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.puntosBoxTitulo {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--c-text-2);
-}
-
-.puntosBoxSaldo {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text);
-}
-
-.puntosBoxRow {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--sp-3);
-}
-
-.puntosBoxRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.puntosMaxBtn {
-  height: 42px;
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  color: var(--c-text);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--t-fast) var(--ease);
-}
-
-.puntosMaxBtn:hover:not(:disabled) {
-  background: var(--c-surface-hover);
-}
-
-.puntosMaxBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.puntosMaxBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.puntosBoxFoot {
-  font-size: 0.78rem;
-  color: var(--c-text-2);
 }
 
 .formActions {
@@ -506,7 +436,7 @@
   background: var(--c-surface-2);
   color: var(--c-text-2);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
@@ -524,29 +454,48 @@
 
 /* ---------- Mobile ---------- */
 
+.kpi + .kpi {
+  border-left: 1px solid var(--c-border-2);
+}
+
+.segmentoActivo:hover {
+  color: var(--c-on-accent);
+}
+
+.metodoBtnActivo:hover {
+  color: var(--c-on-accent);
+}
+
+.fila:hover {
+  background: var(--c-surface-hover);
+}
+
 @media (max-width: 640px) {
   .kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .kpi {
-    display: grid;
+    display: flex;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 2px var(--sp-3);
+    padding: var(--sp-3);
   }
 
   .kpiLabel {
     grid-column: 1;
+    font-size: 0.875rem;
   }
 
   .kpiValor {
     grid-column: 2;
-    font-size: 1.15rem;
+    font-size: clamp(1.125rem, 5.4vw, 1.5rem);
   }
 
   .kpiSub {
     grid-column: 1 / -1;
+    display: none;
   }
 
   .segmentos {
@@ -558,7 +507,9 @@
   .segmento {
     justify-content: center;
     height: 44px;
-    padding: 0 var(--sp-2);
+    padding: 0 var(--sp-1);
+    gap: 6px;
+    font-size: 0.875rem;
   }
 
   .metodoBar {
@@ -574,11 +525,14 @@
   .metodoBtn {
     justify-content: center;
     height: 44px;
+    padding: 0;
+    gap: 6px;
+    font-size: 0.875rem;
   }
 
   .fila {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+    padding: var(--sp-4);
   }
 
   .filaAcciones {
@@ -606,10 +560,6 @@
     height: 44px;
   }
 
-  .puntosMaxBtn {
-    height: 44px;
-  }
-
   .formActions {
     flex-direction: column-reverse;
   }
@@ -621,6 +571,11 @@
   .rapido .chipAccion {
     flex: 1;
     height: 44px;
+  }
+
+  .segmentoCount {
+    min-width: 0;
+    padding: 0 5px;
   }
 }
 

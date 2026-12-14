@@ -1,7 +1,12 @@
 'use client';
 
+import Icono from '@/components/ui/Icono';
+import { guardar } from '@/lib/guardar';
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
@@ -187,8 +192,8 @@ export default function ComprasPage() {
   };
 
   const handleDeleteProveedor = async (id) => {
-    if (!confirm('¿Eliminar proveedor?')) return;
-    await fetch(`/api/proveedores/${id}`, { method: 'DELETE' });
+    if (!(await confirmar('¿Eliminar este proveedor?'))) return;
+    if (!(await guardar(`/api/proveedores/${id}`, 'DELETE'))) return;
     showMensaje('Proveedor eliminado');
     await fetchData();
   };
@@ -216,9 +221,9 @@ export default function ComprasPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Compras y Stock"
-        subtitle={`${totalCompras.toLocaleString('es-AR')} en compras · ${proveedores.length} proveedores · ${movimientos.length} movimientos`}
-        action={<Button onClick={() => setShowCompraModal(true)}>+ Registrar compra</Button>}
+        title="Compras"
+        subtitle={<Cifra cargando={loading} ancho="16ch">{`${compras.length} compra${compras.length === 1 ? '' : 's'} anotada${compras.length === 1 ? '' : 's'}`}</Cifra>}
+        action={<Button onClick={() => setShowCompraModal(true)}><Icono nombre="plus" size={18} /> Anotar compra</Button>}
       />
 
       {mensaje && <div className={styles.toast}>{mensaje}</div>}
@@ -226,7 +231,7 @@ export default function ComprasPage() {
       <div className={styles.tabs}>
         <button className={`${styles.tab} ${tab === 'compras' ? styles.tabActive : ''}`} onClick={() => setTab('compras')}>Compras</button>
         <button className={`${styles.tab} ${tab === 'proveedores' ? styles.tabActive : ''}`} onClick={() => setTab('proveedores')}>Proveedores</button>
-        <button className={`${styles.tab} ${tab === 'kardex' ? styles.tabActive : ''}`} onClick={() => setTab('kardex')}>Kardex</button>
+        <button className={`${styles.tab} ${tab === 'kardex' ? styles.tabActive : ''}`} onClick={() => setTab('kardex')}>Movimientos de stock</button>
       </div>
 
       {loading ? (
@@ -234,7 +239,7 @@ export default function ComprasPage() {
       ) : tab === 'compras' ? (
         <>
           <div className={styles.totalBar}>
-            <span>Total en compras ({compras.length})</span>
+            <span>Total comprado</span>
             <strong>${totalCompras.toLocaleString('es-AR')}</strong>
           </div>
           {totalPagar > 0 && (
@@ -299,7 +304,7 @@ export default function ComprasPage() {
       ) : tab === 'proveedores' ? (
         <>
           <div style={{ marginBottom: '1rem' }}>
-            <Button onClick={() => { setEditingProveedor(null); setShowProveedorModal(true); }}>+ Nuevo proveedor</Button>
+            <Button onClick={() => { setEditingProveedor(null); setShowProveedorModal(true); }}><Icono nombre="plus" size={18} /> Nuevo proveedor</Button>
           </div>
           {proveedores.length === 0 ? (
             <div className={styles.empty}>No hay proveedores registrados.</div>
@@ -313,11 +318,16 @@ export default function ComprasPage() {
                       {p.telefono && `${p.telefono} · `}
                       {p.email || ''}
                     </div>
-                    <div className={styles.proveedorCount}>{p._count?.compras || 0} compras</div>
+                    <div className={styles.proveedorCount}>{p._count?.compras || 0} {p._count?.compras === 1 ? 'compra' : 'compras'}</div>
                   </div>
                   <div className={styles.proveedorActions}>
-                    <Button variant="ghost" size="sm" onClick={() => openEditProveedor(p)}>Editar</Button>
-                    <Button variant="ghostRed" size="sm" onClick={() => handleDeleteProveedor(p.id)}>Eliminar</Button>
+                    <MenuAcciones
+                      label={`Opciones de ${p.nombre}`}
+                      items={[
+                        { id: 'editar', label: 'Editar', icono: 'edit', onClick: () => openEditProveedor(p) },
+                        { id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => handleDeleteProveedor(p.id) },
+                      ]}
+                    />
                   </div>
                 </Card>
               ))}
@@ -345,7 +355,7 @@ export default function ComprasPage() {
               {movimientos.map((m) => (
                 <Card key={m.id} className={styles.movimientoCard}>
                   <div className={`${styles.tipoBadge} ${m.tipo === 'VENTA' ? styles.tipoVenta : m.tipo === 'COMPRA' ? styles.tipoCompra : styles.tipoAjuste}`}>
-                    {m.tipo === 'VENTA' ? '↓' : m.tipo === 'COMPRA' ? '↑' : '¤'}
+                    <Icono nombre={m.tipo === 'VENTA' ? 'minus' : m.tipo === 'COMPRA' ? 'plus' : 'edit'} size={18} />
                   </div>
                   <div className={styles.movInfo}>
                     <div className={styles.movProducto}>{m.producto?.nombre || '—'}</div>
@@ -366,7 +376,7 @@ export default function ComprasPage() {
       )}
 
       {showCompraModal && (
-        <Modal title="Registrar compra" size="lg" onClose={() => setShowCompraModal(false)}>
+        <Modal title="Anotar compra" size="lg" onClose={() => setShowCompraModal(false)}>
           <form onSubmit={handleCompra} className={styles.form}>
             <div className={styles.label}>Proveedor (opcional)</div>
             <ComboBox
@@ -386,7 +396,7 @@ export default function ComprasPage() {
                   checked={formCompra.credito}
                   onChange={(e) => setFormCompra((prev) => ({ ...prev, credito: e.target.checked }))}
                 />
-                Compra a crédito
+                La pago después
               </label>
             </div>
             {formCompra.credito && (

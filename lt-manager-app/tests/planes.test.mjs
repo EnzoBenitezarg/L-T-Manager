@@ -11,12 +11,16 @@ import {
   limiteUsuarios,
   limiteConsultasIA,
   planPermiteReservas,
+  planPaginaCompleta,
+  maxFotosPagina,
+  trabajaParaOtro,
+  debeElegirPlan,
 } from '../src/lib/planes.js';
 
 const base = { plan: 'STARTER', planConfirmado: false, planTrial: false, planVence: null };
 
-test('DIAS_TRIAL es 3', () => {
-  assert.equal(DIAS_TRIAL, 3);
+test('DIAS_TRIAL es 14', () => {
+  assert.equal(DIAS_TRIAL, 14);
 });
 
 test('puedeIniciarTrial: cuenta nueva sin plan ni vencimiento puede empezar', () => {
@@ -59,7 +63,7 @@ test('diasRestantesTrial: sin trial vigente devuelve null', () => {
   assert.equal(diasRestantesTrial({ ...base, planVence: null }), null);
 });
 
-test('datosAltaTrial: patch con TRIAL confirmado por 14 días', () => {
+test('datosAltaTrial: patch con TRIAL confirmado por DIAS_TRIAL días', () => {
   const antes = Date.now();
   const datos = datosAltaTrial();
   assert.equal(datos.plan, 'TRIAL');
@@ -74,12 +78,12 @@ test('datosAltaTrial: patch con TRIAL confirmado por 14 días', () => {
 // ---------------------------------------------------------------- grilla (T5)
 
 test('la grilla de planes coincide con el deck', () => {
-  assert.deepEqual(PLANES.map((p) => p.precioNumero), [14900, 27900, 49900]);
+  assert.deepEqual(PLANES.map((p) => p.precioNumero), [24000, 49000, 79000]);
   assert.deepEqual(PLANES.map((p) => p.nombre), ['Básico', 'Pyme', 'Empresa']);
   assert.deepEqual(PLANES.map((p) => p.negocios), [1, 3, 10]);
   assert.deepEqual(PLANES.map((p) => p.usuarios), [2, 5, null]);
-  assert.deepEqual(PLANES.map((p) => p.consultasIA), [500, 1500, 4000]);
-  assert.deepEqual(PLANES.map((p) => p.reservasOnline), [false, true, true]);
+  assert.deepEqual(PLANES.map((p) => p.consultasIA), [500, 2000, 8000]);
+  assert.deepEqual(PLANES.map((p) => p.reservasOnline), [true, true, true]);
 });
 
 test('limiteUsuarios: null significa sin límite', () => {
@@ -91,14 +95,39 @@ test('limiteUsuarios: null significa sin límite', () => {
 
 test('limiteConsultasIA', () => {
   assert.equal(limiteConsultasIA('STARTER'), 500);
-  assert.equal(limiteConsultasIA('PYME'), 1500);
-  assert.equal(limiteConsultasIA('EMPRESA'), 4000);
+  assert.equal(limiteConsultasIA('PYME'), 2000);
+  assert.equal(limiteConsultasIA('EMPRESA'), 8000);
 });
 
-test('planPermiteReservas: solo desde Pro (el trial ve todo)', () => {
-  assert.equal(planPermiteReservas('STARTER'), false);
+test('planPermiteReservas: todos los planes (Básico con página simple)', () => {
+  assert.equal(planPermiteReservas('STARTER'), true);
   assert.equal(planPermiteReservas('PYME'), true);
   assert.equal(planPermiteReservas('EMPRESA'), true);
   assert.equal(planPermiteReservas('TRIAL'), true);
   assert.equal(planPermiteReservas(undefined), false);
+});
+
+test('quien solo trabaja en un negocio ajeno no tiene que elegir plan', () => {
+  const empleado = { tipo: 'NEGOCIO', planConfirmado: false, negocios: [], miembros: [{ activo: true }] };
+  assert.equal(trabajaParaOtro(empleado), true);
+  assert.equal(debeElegirPlan(empleado), false);
+});
+
+test('un dueño sin plan sí tiene que elegirlo, aunque además trabaje en otro lado', () => {
+  const duenio = { tipo: 'NEGOCIO', planConfirmado: false, negocios: [{ id: 1 }], miembros: [{ activo: true }] };
+  assert.equal(debeElegirPlan(duenio), true);
+});
+
+test('un empleado desactivado deja de contar como empleado', () => {
+  const ex = { tipo: 'NEGOCIO', planConfirmado: false, negocios: [], miembros: [{ activo: false }] };
+  assert.equal(trabajaParaOtro(ex), false);
+});
+
+test('página simple en Básico, completa desde Pyme y en la prueba', () => {
+  assert.equal(planPaginaCompleta('STARTER'), false);
+  assert.equal(planPaginaCompleta('PYME'), true);
+  assert.equal(planPaginaCompleta('EMPRESA'), true);
+  assert.equal(planPaginaCompleta('TRIAL'), true);
+  assert.equal(maxFotosPagina('STARTER', 12), 3);
+  assert.equal(maxFotosPagina('PYME', 12), 12);
 });

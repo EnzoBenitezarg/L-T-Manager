@@ -10,6 +10,7 @@ export async function GET() {
     const servicios = await prisma.servicio.findMany({ where: { negocioId: negocio.id }, orderBy: { nombre: 'asc' } });
     return NextResponse.json(servicios);
   } catch (error) {
+    console.error('[servicios]', error);
     return NextResponse.json({ error: 'Error al obtener servicios' }, { status: 500 });
   }
 }
@@ -38,6 +39,7 @@ export async function POST(request) {
     });
     return NextResponse.json(servicio, { status: 201 });
   } catch (error) {
+    console.error('[servicios]', error);
     return NextResponse.json({ error: 'Error al crear servicio' }, { status: 500 });
   }
 }

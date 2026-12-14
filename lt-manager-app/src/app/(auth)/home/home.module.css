@@ -24,19 +24,19 @@
   width: 40px;
   height: 40px;
   border-radius: var(--r-md);
-  background: var(--c-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  font-weight: 800;
-  font-family: var(--font-brand), var(--font);
-  color: var(--c-on-accent);
+}
+
+.logoMark svg {
+  width: 100%;
+  height: 100%;
 }
 
 .title {
   font-family: var(--font-display), var(--font);
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--c-text);
@@ -44,7 +44,7 @@
 }
 
 .welcome {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -55,7 +55,7 @@
   padding: var(--sp-2) var(--sp-4);
   color: var(--c-text-2);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .logout:hover { color: var(--c-text); }
 
@@ -76,7 +76,7 @@
   border-radius: var(--r-lg);
   cursor: pointer;
   text-align: center;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
   font-family: inherit;
 }
 .card:hover {
@@ -106,7 +106,7 @@
 }
 
 .cardRubro {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   display: flex;
   align-items: center;
@@ -116,14 +116,14 @@
 .rolBadge {
   background: var(--c-accent-dim);
   color: var(--c-accent-hover);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
 }
 
 .entrar {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-accent);
   font-weight: 600;
   margin-top: var(--sp-2);
@@ -141,7 +141,7 @@
 }
 
 .formTitle {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--c-text);
   margin: 0;
 }
@@ -150,7 +150,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--c-text);
 }
@@ -161,7 +161,7 @@
   border-radius: var(--r-md);
   background: var(--c-bg);
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 .input:focus {
   outline: none;
@@ -184,7 +184,7 @@
   border-radius: var(--r-md);
   background: var(--c-bg);
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .rubroBtnActive {
@@ -200,7 +200,7 @@
   border-radius: var(--r-md);
   background: var(--c-accent);
   color: var(--c-on-accent);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -212,7 +212,7 @@
   border-radius: var(--r-md);
   background: var(--c-red-dim);
   color: var(--c-red-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 /* ─── Estado vacío ─── */
@@ -234,14 +234,14 @@
 
 .emptyTitle {
   font-family: var(--font-display), var(--font);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--c-text);
   margin: 0;
 }
 
 .emptyText {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--c-text-2);
   max-width: 46ch;
@@ -262,7 +262,7 @@
 }
 
 .grupoLink {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent-ink);
   text-decoration: none;

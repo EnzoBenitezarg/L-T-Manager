@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
+import { rubroParaAlta } from '@/lib/rubros';
 import { TIPOS } from '@/lib/permisos';
 import { puedeEntrarAlPanel, puedeIniciarTrial, datosAltaTrial } from '@/lib/planes';
 import { VERSION_TERMINOS } from '@/lib/legalTextos';
@@ -30,7 +31,7 @@ export async function POST(request) {
     }
     const tipo = TIPOS[body.tipo] ? body.tipo : TIPOS.NEGOCIO;
     const negocioNombre = typeof body.negocioNombre === 'string' ? body.negocioNombre.trim() : '';
-    const rubro = typeof body.rubro === 'string' && body.rubro ? body.rubro : 'BARBERIA';
+    const rubro = rubroParaAlta(body.rubro);
 
     const data = {
       tipo,

@@ -1,4 +1,4 @@
-import { SEGMENTOS } from '@/lib/landingRubros';
+import { SEGMENTOS_VISIBLES } from '@/lib/landingRubros';
 
 export default function sitemap() {
   const base = process.env.APP_URL || 'http://localhost:3000';
@@ -35,7 +35,7 @@ export default function sitemap() {
       changeFrequency: 'monthly',
       priority: 0.4,
     },
-    ...SEGMENTOS.map((s) => ({
+    ...SEGMENTOS_VISIBLES.map((s) => ({
       url: `${base}/para/${s.slug}`,
       lastModified: new Date(),
       changeFrequency: 'monthly',

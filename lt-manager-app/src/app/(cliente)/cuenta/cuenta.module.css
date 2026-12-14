@@ -3,11 +3,13 @@
 }
 
 .back {
-  display: inline-block;
+  display: inline-flex;
   margin-bottom: var(--sp-4);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text-2);
+  align-items: center;
+  min-height: 44px;
 }
 .back:hover {
   color: var(--c-accent);
@@ -15,15 +17,16 @@
 
 .welcome h1 {
   font-family: var(--font-brand), var(--font);
-  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-size: 2rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--c-text);
   margin: 0 0 var(--sp-1);
+  line-height: 1.05;
 }
 
 .welcome p {
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
   margin: 0;
 }
@@ -42,17 +45,20 @@
 
 .sectionTitle h2 {
   font-family: var(--font-brand), var(--font);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--c-text);
   margin: 0;
 }
 
 .verTodas {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .verTodas:hover {
   text-decoration: underline;
@@ -74,8 +80,8 @@
 }
 
 .card:hover {
-  box-shadow: var(--sh-md);
-  border-color: var(--c-border-2);
+  box-shadow: none;
+  border-color: var(--c-border);
 }
 
 .cardMain {
@@ -99,7 +105,7 @@
 }
 
 .cardDia {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--c-text-2);
   text-align: center;
@@ -109,7 +115,7 @@
 .cardHora {
   font-family: var(--font-brand), var(--font);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 
@@ -119,7 +125,7 @@
 
 .cardTitulo {
   font-family: var(--font-brand), var(--font);
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   margin: 0 0 2px;
@@ -129,7 +135,7 @@
 }
 
 .cardNegocio {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin: 0;
   white-space: nowrap;
@@ -153,22 +159,23 @@
 }
 
 .estadoBadge {
-  padding: 2px 10px;
-  border-radius: var(--r-full);
-  font-size: 0.72rem;
-  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .cancelBtn {
-  padding: var(--sp-1) var(--sp-3);
-  border: 1px solid var(--c-red);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--c-red);
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--c-red-dim);
+  color: var(--c-red-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--t-fast), color var(--t-fast);
+  min-height: 44px;
 }
 
 .cancelBtn:hover {
@@ -176,15 +183,18 @@
 }
 
 .reagendar {
-  padding: var(--sp-1) var(--sp-3);
-  border: 1px solid var(--c-accent);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--c-accent);
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--c-accent-dim);
+  color: var(--c-accent-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
   transition: background var(--t-fast), color var(--t-fast);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .reagendar:hover {
@@ -200,7 +210,7 @@
 .miniError {
   display: block;
   margin-top: 4px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--c-red);
   text-align: right;
 }
@@ -213,25 +223,26 @@
   gap: var(--sp-3);
   text-align: center;
   padding: var(--sp-12) var(--sp-6);
-  background: var(--c-surface);
-  border: 1px dashed var(--c-border-2);
+  background: var(--c-surface-2);
+  border: 0;
   border-radius: var(--r-lg);
 }
 
 .emptyEmoji {
-  font-size: 2.6rem;
+  display: inline-flex;
+  color: var(--c-accent);
 }
 
 .empty h2 {
   font-family: var(--font-brand), var(--font);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--c-text);
   margin: 0;
 }
 
 .empty p {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--c-text-2);
   max-width: 46ch;
@@ -247,7 +258,7 @@
   padding: var(--sp-6);
   text-align: center;
   color: var(--c-text-2);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   background: var(--c-surface);
   border: 1px dashed var(--c-border-2);
   border-radius: var(--r-lg);
@@ -262,7 +273,7 @@
   background: var(--c-accent);
   color: var(--c-on-accent);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   white-space: nowrap;
   transition: background var(--t-fast);
 }
@@ -280,7 +291,7 @@
   background: var(--c-surface);
   color: var(--c-text);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   white-space: nowrap;
   transition: border-color var(--t-fast), color var(--t-fast);
 }
@@ -319,11 +330,11 @@
   background: var(--c-surface);
   border: 1px solid var(--c-border-2);
   border-radius: var(--r-md);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .pagoConcepto { flex: 1; min-width: 0; color: var(--c-text); }
 
-.pagoFecha { color: var(--c-text-3); font-size: 0.78rem; }
+.pagoFecha { color: var(--c-text-3); font-size: 0.8125rem; }
 
 .pagoMonto { font-variant-numeric: tabular-nums; color: var(--c-text); }

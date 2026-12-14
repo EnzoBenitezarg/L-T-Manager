@@ -15,6 +15,7 @@ export async function GET() {
     });
     return NextResponse.json(espera);
   } catch (error) {
+    console.error('[espera]', error);
     return NextResponse.json({ error: 'Error al obtener lista de espera' }, { status: 500 });
   }
 }
@@ -57,6 +58,7 @@ export async function POST(request) {
     });
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
+    console.error('[espera]', error);
     return NextResponse.json({ error: 'Error al agregar a espera' }, { status: 500 });
   }
 }

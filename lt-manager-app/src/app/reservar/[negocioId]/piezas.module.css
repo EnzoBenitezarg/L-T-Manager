@@ -1,0 +1,148 @@
+/* Piezas nuevas de la página pública: barra superior, aviso, insignia con
+   iniciales, sellos, preguntas frecuentes. Todo con tokens del panel y el
+   acento del tono (tonos.module.css), así cambian solas en claro y oscuro.
+   Algunas reglas repiten la clase (.x.x) para ganarle a negocio.module.css
+   sin depender del orden en que se cargan los archivos. */
+
+.barraSuperior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.tema.tema {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-full);
+}
+
+/* Aviso del dueño ("Cerramos del 2 al 10"): arriba de todo, imposible de no ver. */
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin: var(--sp-2) 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-accent-soft-2);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--c-accent) 8%, var(--c-surface));
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--c-accent-ink);
+  text-wrap: pretty;
+}
+.aviso svg { flex: none; margin-top: 1px; }
+
+/* Sin logo: las iniciales sobre el acento, como un sello de la casa. */
+.monograma.monograma {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.accionDestacada.accionDestacada {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+.accionDestacada.accionDestacada:hover { border-color: var(--c-accent-hover); background: var(--c-accent-hover); }
+.accionDestacada.accionDestacada :global(svg) { color: inherit; }
+
+/* Sellos: respuestas de un vistazo ("¿aceptan tarjeta?"). */
+.sellos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sp-2) var(--sp-5);
+  margin-top: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+.sello {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 40px;
+  font-size: var(--t-sm);
+  font-weight: 550;
+  color: var(--c-text);
+}
+.selloPicto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+}
+
+/* Preguntas frecuentes */
+.faq { margin-top: var(--sp-10); }
+.faqTitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  font-size: var(--t-xl);
+  font-weight: 700;
+}
+.faqTitulo svg { color: var(--c-accent-ink); }
+.faqLista {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+.faqItem + .faqItem { border-top: 1px solid var(--c-border-2); }
+.faqItem summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 52px;
+  padding: var(--sp-3) var(--sp-5);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  text-wrap: pretty;
+}
+.faqItem summary::-webkit-details-marker { display: none; }
+.faqItem summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--c-text-3);
+  border-bottom: 2px solid var(--c-text-3);
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--t-fast), translate var(--t-fast);
+}
+.faqItem[open] summary::after { rotate: -135deg; translate: 0 2px; }
+.faqItem summary:hover { background: var(--c-surface-hover); }
+.faqItem p {
+  max-width: 64ch;
+  padding: 0 var(--sp-5) var(--sp-4);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: var(--c-text-2);
+  white-space: pre-line;
+}
+
+.cifras { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .sellos { grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); }
+  .sello { font-size: var(--t-xs); gap: var(--sp-2); }
+  .selloPicto { width: 32px; height: 32px; }
+  .faqItem summary { padding: var(--sp-3) var(--sp-4); }
+  .faqItem p { padding: 0 var(--sp-4) var(--sp-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faqItem summary::after { transition: none; }
+}

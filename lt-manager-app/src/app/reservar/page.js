@@ -36,7 +36,7 @@ export default async function ReservarHubPage({ searchParams: searchParamsPromis
   return (
     <div className={styles.hub}>
       <header className={styles.hubHeader}>
-        <Link href="/" className={styles.backHome}>← B&T Manager</Link>
+        <Link href="/" className={styles.backHome}>B&T Manager</Link>
         <h1>Reservá tu turno online</h1>
         <p>
           Elegí el negocio y reservá en menos de un minuto. Sin cuenta: solo te pedimos tu nombre y

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmar } from '@/lib/confirmar';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './cuenta/cuenta.module.css';
@@ -10,7 +11,7 @@ export default function CancelarReserva({ turnoId }) {
   const [error, setError] = useState('');
 
   async function cancelar() {
-    if (!window.confirm('¿Seguro que querés cancelar esta reserva?')) return;
+    if (!(await confirmar('¿Cancelar esta reserva?', { boton: 'Sí, cancelar', detalle: 'El horario queda libre para otra persona.' }))) return;
     setError('');
     setLoading(true);
     try {

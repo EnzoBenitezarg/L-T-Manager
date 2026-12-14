@@ -8,10 +8,10 @@
 }
 
 .opcion {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
   background: transparent;
@@ -23,6 +23,6 @@
 }
 
 .opcion[aria-pressed='true'] {
-  background: var(--cta-bg);
-  color: var(--cta-ink);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }

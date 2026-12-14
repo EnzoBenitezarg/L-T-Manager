@@ -49,3 +49,9 @@ next-env.d.ts
 # database (SQLite legacy; ahora Postgres en Neon)
 prisma/negocio.db
 prisma/negocio.db.bak*
+
+# registros de scripts/depurar.mjs
+/.debug/
+
+# fotos de las páginas públicas (se generan al subirlas)
+/storage/

@@ -41,7 +41,6 @@ const SECCIONES = [
 export default function SeguridadPage() {
   return (
     <article className={styles.articulo}>
-      <p className={styles.eyebrow}>Legal</p>
       <h1 className={styles.h1}>Seguridad, retención y brechas</h1>
       <p className={styles.meta}>Última actualización: {LEGAL_ACTUALIZADO}</p>
 

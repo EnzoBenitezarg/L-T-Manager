@@ -1,11 +1,5 @@
 .page {
-  max-width: 900px;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  max-width: 1120px;
 }
 
 .list {
@@ -33,18 +27,17 @@
 }
 
 .numero {
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 800;
   color: var(--c-text);
+  font-family: var(--font-display);
 }
 
 .badge {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
-  border-radius: var(--r-full);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  border-radius: var(--r-sm);
 }
 
 .nuevo    { background: var(--c-accent-dim); color: var(--c-accent-ink); }
@@ -54,27 +47,28 @@
 .cobrado  { background: var(--c-green-solid);      color: var(--c-on-accent); }
 
 .total {
-  font-size: 1.05rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  color: var(--c-accent);
+  color: var(--c-text);
+  font-family: var(--font-display);
 }
 
 .cliente {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
   margin-top: 0.35rem;
 }
 
 .fecha {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 0.15rem;
 }
 
 .items {
   margin-top: 0.6rem;
-  border-top: 1px dashed var(--c-border-2);
+  border-top: 1px solid var(--c-border-2);
   padding-top: 0.5rem;
   display: grid;
   gap: 0.25rem;
@@ -84,7 +78,7 @@
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 0.75rem;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 
 .itemDesc {
@@ -103,23 +97,26 @@
 
 .notas {
   margin-top: 0.5rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
-  font-style: italic;
+  font-style: normal;
 }
 
 .actions {
   display: flex;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
+  align-items: center;
+  gap: var(--sp-2);
   flex-wrap: wrap;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border-2);
 }
 
 .empty {
   text-align: center;
   color: var(--c-text-2);
   padding: 2.5rem 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .form {
@@ -137,14 +134,14 @@
 }
 
 .iaTitle {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-accent);
   margin-bottom: 0.3rem;
 }
 
 .iaHint {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   line-height: 1.4;
   margin-bottom: 0.55rem;
@@ -160,7 +157,7 @@
   background: var(--c-surface);
   color: var(--c-text);
   font-family: var(--font);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   margin-bottom: 0.55rem;
 }
 .iaTextarea:focus {
@@ -170,7 +167,7 @@
 }
 
 .iaError {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-red);
   margin-bottom: 0.5rem;
@@ -193,7 +190,7 @@
 
 .label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   margin: 0.75rem 0 0.25rem;
   color: var(--c-text);
@@ -208,7 +205,7 @@
   padding: 0.45rem 0.6rem;
   background: var(--c-accent-dim);
   border-radius: var(--r-md);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text);
 }
 
@@ -217,7 +214,7 @@
   border: none;
   cursor: pointer;
   color: var(--c-text-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .itemRow {
@@ -235,7 +232,7 @@
   height: 42px;
   cursor: pointer;
   color: var(--c-red);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .quitarItem:disabled {
@@ -245,13 +242,13 @@
 
 .totalVivo {
   margin-top: 0.75rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
 }
 
 .totalVivo strong {
   color: var(--c-accent);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
 }
 
 @media (max-width: 600px) {
@@ -269,4 +266,20 @@
     padding: 0 1rem;
     justify-self: end;
   }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .actions > * {
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .card {
+    padding: var(--sp-4);
+  }
 }
+
+.mas { margin-left: auto; }

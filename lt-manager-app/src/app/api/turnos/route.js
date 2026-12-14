@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { validarTurno, tieneRecesoActivo } from '@/lib/turnos';
+import { bloquearDia } from '@/lib/agenda';
 
 function generarToken() {
   return crypto.randomBytes(8).toString('hex');
@@ -40,6 +41,7 @@ export async function GET(request) {
     });
     return NextResponse.json(turnos);
   } catch (error) {
+    console.error('[turnos]', error);
     return NextResponse.json({ error: 'Error al obtener turnos' }, { status: 500 });
   }
 }
@@ -140,65 +142,71 @@ export async function POST(request) {
       return NextResponse.json({ error: 'El profesional está de licencia ese día' }, { status: 400 });
     }
 
-    // Validación backend: horario de atención, bloqueos y choque con otros turnos
-    const errores = await validarTurno({
-      negocioId: negocio.id,
-      inicio: new Date(fecha),
-      duracion,
-      profesionalId: profesional?.id,
-    });
-    if (errores.length > 0) {
-      return NextResponse.json({ error: errores.join(' ') }, { status: 409 });
-    }
+    // Se valida y se guarda con el día bloqueado: dos altas a la vez no se pisan.
+    return await prisma.$transaction(async (tx) => {
+      await bloquearDia(tx, negocio.id, new Date(fecha));
 
-    // F18: servicio con cupos por horario (capacidad > 1). Se rechaza si el slot ya está lleno
-    // con turnos activos del mismo servicio cuyos rangos se superponen.
-    if (servicio.capacidad > 1) {
-      const ini = new Date(fecha);
-      const fin = new Date(ini.getTime() + duracion * 60000);
-      const t0 = new Date(ini);
-      t0.setHours(0, 0, 0, 0);
-      const t1 = new Date(ini);
-      t1.setHours(23, 59, 59, 999);
-      const turnosDelDia = await prisma.turno.findMany({
-        where: {
-          negocioId: negocio.id,
-          servicioId: servicio.id,
-          estado: { notIn: ['CANCELADO', 'NO_SHOW'] },
-          fecha: { gte: t0, lte: t1 },
-        },
-        select: { fecha: true, duracionOverride: true },
-      });
-      let cuposOcupados = 0;
-      for (const t of turnosDelDia) {
-        const tFin = new Date(
-          new Date(t.fecha).getTime() + (t.duracionOverride || servicio.duracion || 0) * 60000
-        );
-        if (ini < tFin && fin > new Date(t.fecha)) cuposOcupados++;
-        if (cuposOcupados >= servicio.capacidad) break;
-      }
-      if (cuposOcupados >= servicio.capacidad) {
-        return NextResponse.json({ error: 'Cupo completo para ese horario' }, { status: 400 });
-      }
-    }
-
-    const turno = await prisma.turno.create({
-      data: {
-        clienteId: cliente.id,
-        servicioId: servicio.id,
-        fecha: new Date(fecha),
-        estado: 'PENDIENTE',
-        duracionOverride: duracionOverride ? Number(duracionOverride) : null,
-        profesionalId: profesional?.id ?? null,
-        tokenConfirmacion: generarToken(),
-        senia: Math.max(0, Number(senia) || 0),
-        seniaMetodo: Number(senia) > 0 ? String(seniaMetodo || 'EFECTIVO') : null,
+      // Validación backend: horario de atención, bloqueos y choque con otros turnos
+      const errores = await validarTurno({
         negocioId: negocio.id,
-      },
-      include: { cliente: true, servicio: true },
-    });
-    return NextResponse.json(turno, { status: 201 });
+        inicio: new Date(fecha),
+        duracion,
+        profesionalId: profesional?.id,
+      });
+      if (errores.length > 0) {
+        return NextResponse.json({ error: errores.join(' ') }, { status: 409 });
+      }
+
+      // F18: servicio con cupos por horario (capacidad > 1). Se rechaza si el slot ya está lleno
+      // con turnos activos del mismo servicio cuyos rangos se superponen.
+      if (servicio.capacidad > 1) {
+        const ini = new Date(fecha);
+        const fin = new Date(ini.getTime() + duracion * 60000);
+        const t0 = new Date(ini);
+        t0.setHours(0, 0, 0, 0);
+        const t1 = new Date(ini);
+        t1.setHours(23, 59, 59, 999);
+        const turnosDelDia = await tx.turno.findMany({
+          where: {
+            negocioId: negocio.id,
+            servicioId: servicio.id,
+            estado: { notIn: ['CANCELADO', 'NO_SHOW'] },
+            fecha: { gte: t0, lte: t1 },
+          },
+          select: { fecha: true, duracionOverride: true },
+        });
+        let cuposOcupados = 0;
+        for (const t of turnosDelDia) {
+          const tFin = new Date(
+            new Date(t.fecha).getTime() + (t.duracionOverride || servicio.duracion || 0) * 60000
+          );
+          if (ini < tFin && fin > new Date(t.fecha)) cuposOcupados++;
+          if (cuposOcupados >= servicio.capacidad) break;
+        }
+        if (cuposOcupados >= servicio.capacidad) {
+          return NextResponse.json({ error: 'Cupo completo para ese horario' }, { status: 400 });
+        }
+      }
+
+      const turno = await tx.turno.create({
+        data: {
+          clienteId: cliente.id,
+          servicioId: servicio.id,
+          fecha: new Date(fecha),
+          estado: 'PENDIENTE',
+          duracionOverride: duracionOverride ? Number(duracionOverride) : null,
+          profesionalId: profesional?.id ?? null,
+          tokenConfirmacion: generarToken(),
+          senia: Math.max(0, Number(senia) || 0),
+          seniaMetodo: Number(senia) > 0 ? String(seniaMetodo || 'EFECTIVO') : null,
+          negocioId: negocio.id,
+        },
+        include: { cliente: true, servicio: true },
+      });
+      return NextResponse.json(turno, { status: 201 });
+    }, { timeout: 15000 });
   } catch (error) {
+    console.error('[turnos]', error);
     return NextResponse.json({ error: 'Error al crear turno' }, { status: 500 });
   }
 }

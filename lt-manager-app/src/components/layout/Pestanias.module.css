@@ -1,0 +1,9 @@
+/* Pantallas de una misma sección. */
+.pestanias { display: flex; gap: var(--sp-6); margin-bottom: var(--sp-6); overflow-x: auto; border-bottom: 1px solid var(--c-border); scrollbar-width: none; }
+.pestanias::-webkit-scrollbar { display: none; }
+
+.pestania { display: inline-flex; flex: none; align-items: center; min-height: 46px; border-bottom: 3px solid transparent; font-size: 1rem; font-weight: 600; white-space: nowrap; color: var(--c-text-2); transition: color var(--t-fast); }
+.pestania[aria-current] { border-color: var(--c-accent); color: var(--c-accent-ink); }
+.pestania:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .pestania:hover { color: var(--c-text); } }
+@media print { .pestanias { display: none; } }

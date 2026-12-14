@@ -12,8 +12,8 @@
   height: 44px;
   padding: 10px;
   border-radius: var(--r-md);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
+  background: transparent;
+  border: 0;
 }
 
 .line {
@@ -82,6 +82,7 @@
   border-radius: var(--r-md);
   color: var(--c-text);
   font-weight: 600;
+  min-height: 48px;
 }
 
 .link:hover {

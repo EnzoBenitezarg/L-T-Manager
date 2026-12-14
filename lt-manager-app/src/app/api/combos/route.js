@@ -15,6 +15,7 @@ export async function GET() {
     });
     return NextResponse.json(combos);
   } catch (error) {
+    console.error('[combos]', error);
     return NextResponse.json({ error: 'Error al obtener combos' }, { status: 500 });
   }
 }
@@ -54,6 +55,7 @@ export async function POST(request) {
     });
     return NextResponse.json(combo, { status: 201 });
   } catch (error) {
+    console.error('[combos]', error);
     return NextResponse.json({ error: 'Error al crear combo' }, { status: 500 });
   }
 }

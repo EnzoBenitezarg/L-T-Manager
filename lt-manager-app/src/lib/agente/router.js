@@ -4,6 +4,15 @@
 const PREGUNTA =
   /^\s*(c[oó]mo|qu[eé]|d[oó]nde|cu[aá]ndo|cu[aá]l|por qu[eé]|para qu[eé]|explic|ayuda|sab[eé]s|ten[eé]s|hay|mostrame c[oó]mo)/i;
 
+// Pedidos de hacer algo, no de ir a un lado: "cargá 5 clientes" no es "andá a clientes".
+// "agenda" a secas queda afuera porque también es el nombre de una pantalla.
+const ACCION =
+  /^\s*(carg(a|ar|ame)|cre(a|ar|ame)|anot(a|ar|ame)|agreg(a|ar|ame)|agend(ar|ame)|registr(a|ar|ame)|borr(a|ar|ame)|elimin(a|ar|ame)|sum(a|ar|ame)|pon(e|er|me)|reserv(a|ar|ame)) /;
+
+// Algo que pasó con plata: "cobra el turno de Juan" no es "andá a turnos".
+const PLATA =
+  /\b(cobr(a|ale|ame|ar a|ar el|e|ele)|vend(e|i|io|ele|imos)|pag(o|ue|aron)|deb(e|en|ia)|fi(ale|alo|e)|abono|(abr|cerr)\w* (la )?caja|se (llevo|corto|hizo))\b/;
+
 // Sinónimos del mostrador: la gente no dice "Panorama" ni "Configuración".
 const SINONIMOS = {
   '/dashboard': ['panel', 'inicio', 'hoy', 'tablero'],
@@ -57,7 +66,7 @@ export function esPregunta(texto) {
 
 // Devuelve el destino que mejor matchea, o null si es pregunta o no hay match.
 export function elegirDestino(texto, destinos = []) {
-  if (esPregunta(texto)) return null;
+  if (esPregunta(texto) || ACCION.test(normalizar(texto)) || PLATA.test(normalizar(texto))) return null;
 
   const t = ` ${normalizar(texto)} `;
   let elegido = null;

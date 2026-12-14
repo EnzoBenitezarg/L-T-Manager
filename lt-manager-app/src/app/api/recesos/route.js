@@ -49,6 +49,7 @@ export async function GET() {
     }
     return NextResponse.json(resultado);
   } catch (error) {
+    console.error('[recesos]', error);
     return NextResponse.json({ error: 'Error al obtener los días libres' }, { status: 500 });
   }
 }
@@ -107,6 +108,7 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    console.error('[recesos]', error);
     return NextResponse.json({ error: 'Error al crear los días libres' }, { status: 500 });
   }
 }

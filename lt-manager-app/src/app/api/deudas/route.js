@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
 import { parseConfig } from '@/lib/negocioConfig';
+import { abonar, repartirAbono } from '@/lib/abonos';
 import { moraDeDeuda, topeDisponibleDe, formatearTope } from '@/lib/fiados';
 
 // GET /api/deudas — listar deudas del negocio activo
@@ -27,6 +28,7 @@ export async function GET() {
     const totalMora = Math.round(abiertas.reduce((s, d) => s + d.moraImporte, 0) * 100) / 100;
     return NextResponse.json({ deudas: conMora, totalPendiente, totalMora });
   } catch (error) {
+    console.error('[deudas]', error);
     return NextResponse.json({ error: 'Error al obtener deudas' }, { status: 500 });
   }
 }
@@ -75,6 +77,48 @@ export async function POST(request) {
     });
     return NextResponse.json(deuda, { status: 201 });
   } catch (error) {
+    console.error('[deudas]', error);
     return NextResponse.json({ error: 'Error al crear deuda' }, { status: 500 });
+  }
+}
+
+// PATCH /api/deudas — un cliente paga lo que debe, sin elegir cuál deuda: se
+// descuenta primero la más vieja. body: { clienteId, monto, metodo }
+export async function PATCH(request) {
+  const ctx = await exigirModulo('cobros');
+  if (ctx instanceof Response) return ctx;
+  const negocio = ctx.negocio;
+  try {
+    const { clienteId, monto, metodo } = await request.json();
+    const montoNum = Number(monto);
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      return NextResponse.json({ error: 'El monto debe ser mayor a 0' }, { status: 400 });
+    }
+
+    const pendiente = await prisma.$transaction(
+      async (tx) => {
+        const deudas = await tx.deuda.findMany({
+          where: { negocioId: negocio.id, clienteId: Number(clienteId), estado: 'ABIERTA' },
+          orderBy: { creadoEn: 'asc' },
+        });
+        const total = Math.round(deudas.reduce((s, d) => s + Number(d.saldo || 0), 0) * 100) / 100;
+        if (montoNum > total) throw new Error('PAGA_DE_MAS');
+        for (const parte of repartirAbono(deudas, montoNum)) {
+          await abonar(tx, { ...parte, metodo });
+        }
+        return Math.round((total - montoNum) * 100) / 100;
+      },
+      { timeout: 15000 }
+    );
+    return NextResponse.json({ ok: true, pendiente });
+  } catch (error) {
+    if (error?.message === 'PAGA_DE_MAS') {
+      return NextResponse.json({ error: 'El pago es mayor que lo que debe' }, { status: 400 });
+    }
+    if (error?.message === 'DEUDA_CAMBIO') {
+      return NextResponse.json({ error: 'La deuda cambió recién. Vuelve a intentar.' }, { status: 409 });
+    }
+    console.error('[deudas]', error);
+    return NextResponse.json({ error: 'Error al registrar el pago' }, { status: 500 });
   }
 }

@@ -175,6 +175,7 @@ export async function POST(request) {
 
     return NextResponse.json({ ok: true, origenId, destinoId, modelos });
   } catch (error) {
+    console.error('[clientes/fusionar]', error);
     return NextResponse.json({ error: 'No se pudieron fusionar los clientes' }, { status: 500 });
   }
 }

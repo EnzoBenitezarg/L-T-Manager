@@ -25,7 +25,7 @@
 }
 
 .valor {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: var(--c-text-2);
   margin: 0;
@@ -47,7 +47,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--sp-4);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .fila dt {
@@ -70,16 +70,14 @@
 
 .planNombre {
   font-family: var(--font-display), var(--font);
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--c-text);
 }
 
 .pill {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   padding: 2px var(--sp-2);
   border-radius: var(--r-full);
 }
@@ -100,7 +98,7 @@
 }
 
 .aviso {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-yellow-ink);
   background: var(--c-yellow-dim);
@@ -110,7 +108,7 @@
 }
 
 .avisoVencido {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-red-ink);
   background: var(--c-red-dim);
@@ -128,7 +126,7 @@
 }
 
 .enlace {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent);
 }
@@ -139,7 +137,7 @@
 }
 
 .nota {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: var(--c-text-3);
   margin: 0;
@@ -161,13 +159,13 @@
 }
 
 .enlaces a {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent);
 }
 
 .modalTexto {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--c-text-2);
   margin: 0 0 var(--sp-4);

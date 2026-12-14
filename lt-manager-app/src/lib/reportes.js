@@ -1,5 +1,6 @@
 import { toDateString } from './fecha';
 import { formatearMonto } from './formato';
+import { factorDescuento, netoPago, totalItem, totalPago, totalVenta } from './ingresos';
 
 const ETIQUETAS_METODO = {
   EFECTIVO: 'Efectivo',
@@ -28,21 +29,6 @@ export function ultimosNDias(n, desde = new Date()) {
     dias.push(toDateString(d));
   }
   return dias;
-}
-
-// F4: factor de descuento por ítem (descuento % 0..100) -> 0..1
-// Un ítem con desc 20% suma 0.8 de su valor.
-function factorDescuento(item) {
-  const d = Number(item && item.descuento) || 0;
-  const clamp = Math.min(100, Math.max(0, d));
-  return 1 - clamp / 100;
-}
-
-function totalVenta(v) {
-  return (v.items || []).reduce(
-    (acc, it) => acc + Number(it.cantidad) * Number(it.precio) * factorDescuento(it),
-    0
-  );
 }
 
 // Margen bruto de un listado de ventas: sum((precio - costo) * cantidad) y su % sobre el total vendido
@@ -96,10 +82,9 @@ export function serieMensual(pagos, ventas, meses = 6, desde = new Date()) {
     porMes[clave] = 0;
     claves.push(clave);
   }
-  const montoPago = (p) => Number(p.monto) + Number(p.propina || 0);
   for (const p of pagos || []) {
     const clave = claveMes(new Date(p.fecha));
-    if (clave in porMes) porMes[clave] += montoPago(p);
+    if (clave in porMes) porMes[clave] += totalPago(p);
   }
   for (const v of ventas || []) {
     const clave = claveMes(new Date(v.fecha));
@@ -113,7 +98,7 @@ export function serieVentas30(pagos, ventas, dias) {
   const porDia = Object.fromEntries(dias.map((d) => [d, 0]));
   for (const p of pagos || []) {
     const d = toDateString(p.fecha);
-    if (d in porDia) porDia[d] += Number(p.monto) + Number(p.propina || 0);
+    if (d in porDia) porDia[d] += totalPago(p);
   }
   for (const v of ventas || []) {
     const d = toDateString(v.fecha);
@@ -127,7 +112,7 @@ export function ingresosPorMetodo(pagos, ventas) {
   const mapa = new Map();
   for (const p of pagos || []) {
     const metodo = p.metodo || 'EFECTIVO';
-    mapa.set(metodo, (mapa.get(metodo) || 0) + (Number(p.monto) || 0) + (Number(p.propina) || 0));
+    mapa.set(metodo, (mapa.get(metodo) || 0) + totalPago(p));
   }
   for (const v of ventas || []) {
     const metodo = v.metodo || 'EFECTIVO';
@@ -147,7 +132,7 @@ export function topServicios(pagos) {
     if (!s) continue;
     const t = mapa.get(s.id) || { nombre: s.nombre, cantidad: 0, total: 0 };
     t.cantidad += 1;
-    t.total += Number(p.monto) || 0;
+    t.total += netoPago(p);
     mapa.set(s.id, t);
   }
   return [...mapa.values()].sort((a, b) => b.total - a.total);
@@ -161,7 +146,7 @@ export function topProductos(ventas) {
       const clave = it.productoId || it.nombre;
       const t = mapa.get(clave) || { nombre: it.nombre, cantidad: 0, total: 0 };
       t.cantidad += Number(it.cantidad) || 0;
-      t.total += (Number(it.cantidad) || 0) * (Number(it.precio) || 0) * factorDescuento(it);
+      t.total += totalItem(it);
       mapa.set(clave, t);
     }
   }
@@ -326,7 +311,7 @@ export function getCLV(turnos) {
       ultima: null,
     };
     if (t.estado === 'COMPLETADO') m.visitas += 1;
-    m.gasto += Number(t.pago?.monto || 0) + Number(t.pago?.propina || 0);
+    m.gasto += totalPago(t.pago);
     if (!m.ultima || new Date(t.fecha) > new Date(m.ultima)) m.ultima = t.fecha;
     mapa.set(t.clienteId, m);
   }
@@ -464,7 +449,7 @@ export function resumenEnPalabras(datos = {}) {
       : meses === 1
         ? 'más de un mes'
         : `más de ${meses} meses`;
-    const sujeto = cantidadRiesgo === 1 ? 'clienta o cliente no vuelve' : 'clientas y clientes no vuelven';
+    const sujeto = cantidadRiesgo === 1 ? 'cliente no vuelve' : 'clientes no vuelven';
     const texto = `${cantidadRiesgo} ${sujeto} hace ${periodo}.`;
     const item = {
       id: 'clientesEnRiesgo',
@@ -487,17 +472,17 @@ export function resumenEnPalabras(datos = {}) {
     const conDeudores = deudores !== null && deudores > 0;
     const texto = conDeudores
       ? `Te deben ${formatearMonto(deuda)} entre ${deudores} ${deudores === 1 ? 'cliente' : 'clientes'}.`
-      : `Te deben ${formatearMonto(deuda)} en cuenta corriente.`;
+      : `Te deben ${formatearMonto(deuda)}.`;
     const item = {
       id: 'deuda',
       icono: 'receipt',
-      titulo: 'Cuenta corriente',
+      titulo: 'Fiado',
       texto,
       destacado: [formatearMonto(deuda)],
     };
     const href = acciones.esVerDeudas || acciones.esVerClientes;
     if (href) {
-      item.accion = acciones.esVerDeudas ? 'Ver cuenta corriente' : 'Ver clientes';
+      item.accion = acciones.esVerDeudas ? 'Ver quién debe' : 'Ver clientes';
       item.href = href;
     }
     items.push(item);

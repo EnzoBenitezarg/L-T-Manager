@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
 import { parseConfig } from '@/lib/negocioConfig';
+import { abonar } from '@/lib/abonos';
 import { moraDeDeuda } from '@/lib/fiados';
 
 function conMora(deuda, fiados) {
@@ -41,31 +42,15 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'El monto debe ser mayor a 0' }, { status: 400 });
     }
 
-    const nuevoSaldo = Math.max(0, Number(deuda.saldo || 0) - montoNum);
-    const pagada = nuevoSaldo <= 0;
-
-    const [, actualizada] = await prisma.$transaction([
-      prisma.deudaAbono.create({
-        data: {
-          deudaId: deuda.id,
-          negocioId: negocio.id,
-          monto: montoNum,
-          metodo: metodo || 'EFECTIVO',
-        },
-      }),
-      prisma.deuda.update({
-        where: { id: deuda.id },
-        data: { saldo: pagada ? 0 : nuevoSaldo, estado: pagada ? 'PAGADA' : 'ABIERTA' },
-        include: {
-          cliente: true,
-          turno: { include: { servicio: true } },
-          abonos: { orderBy: { fecha: 'desc' } },
-        },
-      }),
-    ]);
+    await prisma.$transaction((tx) => abonar(tx, { deuda, monto: montoNum, metodo }), { timeout: 15000 });
+    const actualizada = await deudaConDetalle(negocio.id, deuda.id);
 
     return NextResponse.json(conMora(actualizada, fiados));
   } catch (error) {
+    if (error?.message === 'DEUDA_CAMBIO') {
+      return NextResponse.json({ error: 'La deuda cambió recién. Vuelve a intentar.' }, { status: 409 });
+    }
+    console.error('[deudas/[id]]', error);
     return NextResponse.json({ error: 'Error al registrar abono' }, { status: 500 });
   }
 }
@@ -96,6 +81,7 @@ export async function PATCH(request, { params }) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[deudas/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar deuda' }, { status: 500 });
   }
 }

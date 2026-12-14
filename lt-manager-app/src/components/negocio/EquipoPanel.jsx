@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -93,7 +94,7 @@ export default function EquipoPanel() {
       setMiembros((prev) => [...prev, data].sort((a, b) => (a.activo === b.activo ? 0 : a.activo ? -1 : 1)));
       setAdding(false);
       setForm({ nombre: '', email: '', password: '', rol: 'EMPLEADO', porcentajeComision: '0', color: COLORES[0] });
-      showMsg(`✅ ${data.nombre} se sumó al equipo`);
+      showMsg(`${data.nombre} se sumó al equipo`);
     } catch {
       setError('Error de conexión');
     }
@@ -115,7 +116,7 @@ export default function EquipoPanel() {
   };
 
   const handleDelete = async (id, nombre) => {
-    if (!confirm(`¿Quitar a ${nombre} del equipo? Sus turnos quedan pero ya no podrá entrar.`)) return;
+    if (!(await confirmar(`¿Quitar a ${nombre} del equipo?`, { boton: 'Quitar', detalle: 'Sus turnos quedan, pero ya no va a poder entrar.' }))) return;
     const res = await fetch(`/api/miembros/${id}`, { method: 'DELETE' });
     const d = await res.json();
     if (!res.ok) {
@@ -159,7 +160,7 @@ export default function EquipoPanel() {
       }
       await fetchRecesos();
       setRecesoForm({ fechaInicio: '', fechaFin: '', motivo: '' });
-      showMsg(data.turnosAfectados ? `Días libres cargados · Afecta ${data.turnosAfectados} turno${data.turnosAfectados === 1 ? '' : 's'}` : 'Días libres cargados');
+      showMsg(data.turnosAfectados ? `Días libres cargados. Afecta a ${data.turnosAfectados} turno${data.turnosAfectados === 1 ? '' : 's'}` : 'Días libres cargados');
     } catch {
       setError('Error de conexión');
     } finally {
@@ -168,7 +169,7 @@ export default function EquipoPanel() {
   };
 
   const handleDeleteReceso = async (r) => {
-    if (!confirm('¿Quitar estos días libres? Los turnos y la agenda no se modifican.')) return;
+    if (!(await confirmar('¿Quitar estos días libres?', { boton: 'Quitar', detalle: 'Los turnos ya dados no cambian.' }))) return;
     try {
       const res = await fetch(`/api/recesos/${r.id}`, { method: 'DELETE' });
       const d = await res.json().catch(() => ({}));

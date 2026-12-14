@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -154,7 +155,7 @@ export default function ClasesPage() {
     <div className={styles.page}>
       <PageHeader
         title="Clases"
-        subtitle={`${clases.length} clases · ${totalAnotados} anotados · ${fechaLarga(fecha)}`}
+        subtitle={<Cifra cargando={loading} ancho="24ch">{`${clases.length} clases · ${totalAnotados} anotados · ${fechaLarga(fecha)}`}</Cifra>}
         action={<Button size="sm" onClick={() => setModal(true)}>Nueva clase</Button>}
       />
 

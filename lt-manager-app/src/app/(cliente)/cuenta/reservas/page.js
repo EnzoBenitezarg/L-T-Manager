@@ -1,3 +1,4 @@
+import Icono from '@/components/ui/Icono';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
@@ -23,7 +24,7 @@ export default async function ReservasPage() {
 
   return (
     <div>
-      <Link href="/cuenta" className={styles.back}>← Volver</Link>
+      <Link href="/cuenta" className={styles.back}>Volver</Link>
       <div className={styles.welcome}>
         <h1>Historial de reservas</h1>
         <p>{turnos.length} reserva{turnos.length !== 1 ? 's' : ''} en total · podés cancelar las que están {`"Pendiente"`}.</p>
@@ -31,7 +32,7 @@ export default async function ReservasPage() {
 
       {turnos.length === 0 ? (
         <div className={styles.empty}>
-          <span className={styles.emptyEmoji}>📅</span>
+          <span className={styles.emptyEmoji}><Icono nombre="calendar" size={36} /></span>
           <h2>Todavía no tenés reservas</h2>
           <p>Cuando reserves en un negocio, acá vas a tener todo tu historial.</p>
           <Link href="/reservar" className={styles.cta}>Explorar negocios</Link>

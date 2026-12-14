@@ -136,6 +136,7 @@ export async function GET(request) {
     },
   });
   } catch (error) {
+    console.error('[exportar]', error);
     return NextResponse.json({ error: 'Error al exportar' }, { status: 500 });
   }
 }

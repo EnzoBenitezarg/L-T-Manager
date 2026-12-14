@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { redondear, totalPago, totalVenta } from '@/lib/ingresos';
 import { getUsuario, negociosDelUsuario } from '@/lib/auth';
 
 // Resumen consolidado de un negocio para el dashboard de grupo.
@@ -17,12 +18,12 @@ function resumenNegocio(negocio) {
     // Ingresos del mes: suma de Pagos (monto + propina)
     prisma.pago.aggregate({
       where: { negocioId: negocio.id, fecha: { gte: inicioMes, lt: finMes } },
-      _sum: { monto: true, propina: true },
+      _sum: { monto: true, propina: true, descuento: true },
     }),
     // Ventas del mes: suma de Venta sin anular (items precio*cantidad)
     prisma.venta.findMany({
       where: { negocioId: negocio.id, anulado: false, fecha: { gte: inicioMes, lt: finMes } },
-      select: { items: { select: { cantidad: true, precio: true } } },
+      select: { items: { select: { cantidad: true, precio: true, descuento: true } } },
     }),
     // Deudores: saldo de deudas ABIERTAS
     prisma.deuda.aggregate({
@@ -53,14 +54,9 @@ function resumenNegocio(negocio) {
     }),
   ]).then(([pagosSum, ventas, deudasSum, productos, feedbackNuevo, cajasSinCerrar, turnosHoy]) => {
     const ingresosMes =
-      Math.round(((pagosSum._sum.monto || 0) + (pagosSum._sum.propina || 0)) * 100) / 100;
+      redondear(totalPago(pagosSum._sum));
     const ventasMes =
-      Math.round(
-        ventas.reduce(
-          (suma, v) => suma + v.items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precio) || 0), 0),
-          0
-        ) * 100
-      ) / 100;
+      redondear(ventas.reduce((suma, v) => suma + totalVenta(v), 0));
     const deudoresTotal = Math.round((deudasSum._sum.saldo || 0) * 100) / 100;
     const stockBajo = productos.filter((p) => p.stockMinimo > 0 && p.stock <= p.stockMinimo).length;
     const vencimientos = productos.filter((p) => p.vencimiento && p.vencimiento < limiteVenc).length;
@@ -100,6 +96,7 @@ export async function GET() {
 
     return NextResponse.json({ negocios: negociosResumen });
   } catch (error) {
+    console.error('[grupo]', error);
     return NextResponse.json({ error: 'Error al obtener el resumen del grupo' }, { status: 500 });
   }
 }

@@ -13,7 +13,8 @@ export async function GET() {
       include: { _count: { select: { compras: true } } },
     });
     return NextResponse.json(proveedores);
-  } catch {
+  } catch (error) {
+    console.error('[proveedores]', error);
     return NextResponse.json({ error: 'Error al obtener proveedores' }, { status: 500 });
   }
 }
@@ -38,7 +39,8 @@ export async function POST(request) {
       },
     });
     return NextResponse.json(proveedor, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error('[proveedores]', error);
     return NextResponse.json({ error: 'Error al crear proveedor' }, { status: 500 });
   }
 }

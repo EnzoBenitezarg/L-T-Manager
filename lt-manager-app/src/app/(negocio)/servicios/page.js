@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
@@ -259,7 +260,7 @@ export default function ServiciosPage() {
     <div className={styles.page}>
       <PageHeader
         title="Servicios"
-        subtitle={`${servicios.length} servicio${servicios.length !== 1 ? 's' : ''} configurado${servicios.length !== 1 ? 's' : ''}`}
+        subtitle={<Cifra cargando={loading} ancho="22ch">{`${servicios.length} servicio${servicios.length !== 1 ? 's' : ''} configurado${servicios.length !== 1 ? 's' : ''}`}</Cifra>}
         action={
           <Button onClick={openNew}>
             <Icono nombre="plus" size={16} /> Nuevo servicio

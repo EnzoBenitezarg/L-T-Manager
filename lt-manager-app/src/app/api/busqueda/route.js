@@ -1,4 +1,6 @@
 import { exigirNegocio } from '@/lib/apiSegura';
+import { getMiembroActivo } from '@/lib/auth';
+import { puedeModulo } from '@/lib/permisos';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
@@ -19,15 +21,21 @@ export async function GET(req) {
     });
   }
 
+  // Cada quien encuentra solo lo de los módulos que puede abrir.
+  const miembro = await getMiembroActivo(negocio.id);
+  const ve = (modulo) => puedeModulo(miembro, modulo);
+  // Postgres distingue mayúsculas: sin esto "juan" no encuentra a "Juan".
+  const texto = { contains: q, mode: 'insensitive' };
+
   try {
     const [clientes, turnos, servicios, productos] = await Promise.all([
-      prisma.cliente.findMany({
+      ve('clientes') && prisma.cliente.findMany({
         where: {
           negocioId: negocio.id,
           OR: [
-            { nombre: { contains: q } },
+            { nombre: texto },
             { telefono: { contains: q } },
-            { email: { contains: q } },
+            { email: texto },
             { dni: { contains: q } },
           ],
         },
@@ -41,12 +49,12 @@ export async function GET(req) {
         take: 6,
       }),
 
-      prisma.turno.findMany({
+      ve('turnos') && prisma.turno.findMany({
         where: {
           negocioId: negocio.id,
           OR: [
-            { cliente: { nombre: { contains: q } } },
-            { servicio: { nombre: { contains: q } } },
+            { cliente: { nombre: texto } },
+            { servicio: { nombre: texto } },
           ],
         },
         select: {
@@ -60,10 +68,10 @@ export async function GET(req) {
         take: 6,
       }),
 
-      prisma.servicio.findMany({
+      ve('servicios') && prisma.servicio.findMany({
         where: {
           negocioId: negocio.id,
-          nombre: { contains: q },
+          nombre: texto,
         },
         select: {
           id: true,
@@ -74,15 +82,15 @@ export async function GET(req) {
         take: 6,
       }),
 
-      prisma.producto.findMany({
+      ve('productos') && prisma.producto.findMany({
         where: {
           negocioId: negocio.id,
-          nombre: { contains: q },
+          nombre: texto,
         },
         select: {
           id: true,
           nombre: true,
-          precioVenta: true,
+          precio: true,
           stock: true,
         },
         take: 6,
@@ -90,10 +98,10 @@ export async function GET(req) {
     ]);
 
     return NextResponse.json({
-      clientes,
-      turnos,
-      servicios,
-      productos,
+      clientes: clientes || [],
+      turnos: turnos || [],
+      servicios: servicios || [],
+      productos: productos || [],
     });
   } catch (error) {
     console.error('Error en búsqueda global:', error);

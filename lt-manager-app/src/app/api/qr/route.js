@@ -16,10 +16,11 @@ export async function GET(request) {
       width: 480,
       margin: 2,
       errorCorrectionLevel: 'M',
-      color: { dark: '#1d1b2e', light: '#ffffff' },
+      color: { dark: '#14241f', light: '#ffffff' },
     });
     return NextResponse.json({ dataUrl, url });
-  } catch {
+  } catch (error) {
+    console.error('[qr]', error);
     return NextResponse.json({ error: 'No se pudo generar el QR' }, { status: 500 });
   }
 }

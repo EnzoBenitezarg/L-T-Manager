@@ -18,6 +18,7 @@ export async function GET() {
     });
     return NextResponse.json(ventas);
   } catch (error) {
+    console.error('[ventas]', error);
     return NextResponse.json({ error: 'Error al obtener ventas' }, { status: 500 });
   }
 }
@@ -98,14 +99,17 @@ export async function POST(request) {
         if (!Number.isFinite(cantidad) || cantidad < 1) {
           throw new Error(`Cantidad inválida para ${producto.nombre}`);
         }
-        if (cantidad > producto.stock) {
+        // Descuento condicional: dos ventas simultáneas no pueden dejar stock negativo.
+        const descontado = await tx.producto.updateMany({
+          where: { id: producto.id, stock: { gte: cantidad } },
+          data: { stock: { decrement: cantidad } },
+        });
+        if (descontado.count === 0) {
           throw new Error(`Stock insuficiente para ${producto.nombre} (disponible: ${producto.stock})`);
         }
-
-        const nuevoStock = producto.stock - cantidad;
-        await tx.producto.update({
+        const { stock: nuevoStock } = await tx.producto.findUnique({
           where: { id: producto.id },
-          data: { stock: nuevoStock },
+          select: { stock: true },
         });
         movimientos.push({
           tipo: 'VENTA',

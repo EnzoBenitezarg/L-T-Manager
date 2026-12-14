@@ -34,6 +34,7 @@ export async function PUT(request, { params }) {
     if (servicio.count === 0) return NextResponse.json({ error: 'Servicio no encontrado' }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[servicios/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar servicio' }, { status: 500 });
   }
 }

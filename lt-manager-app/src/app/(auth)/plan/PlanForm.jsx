@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { DIAS_TRIAL } from '@/lib/planes';
 import styles from './plan.module.css';
 
 function PlanFormInner({ planes }) {
@@ -132,7 +133,7 @@ function PlanFormInner({ planes }) {
 
       {puedeTrial && !loading && !estadoPago && (
         <button type="button" className={styles.trialBtn} onClick={() => elegirPlan('TRIAL')}>
-          O probá gratis 7 días, sin tarjeta
+          O probá gratis {DIAS_TRIAL} días, sin tarjeta
         </button>
       )}
 
@@ -159,7 +160,7 @@ function PlanFormInner({ planes }) {
         <a href="mailto:soporte@ltmanager.com">soporte@ltmanager.com</a> y te devolvemos el importe.
       </p>
       <Link href="/" className={styles.backLink}>
-        ← Volver al inicio
+        Volver al inicio
       </Link>
     </div>
   );

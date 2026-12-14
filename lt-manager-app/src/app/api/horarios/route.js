@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { exigirAdmin } from '@/lib/apiSegura';
+import { exigirNegocio, exigirDuenio } from '@/lib/apiSegura';
 import { aMinutos } from '@/lib/fecha';
 
-// GET /api/horarios — horarios de atención del negocio activo
+// GET /api/horarios — horarios de atención del negocio activo (lo ve todo el equipo)
 export async function GET() {
-  const ctx = await exigirAdmin();
+  const ctx = await exigirNegocio();
   if (ctx instanceof Response) return ctx;
   const negocio = ctx.negocio;
   try {
@@ -14,15 +14,17 @@ export async function GET() {
       orderBy: { diaSemana: 'asc' },
     });
     return NextResponse.json(horarios);
-  } catch {
+  } catch (error) {
+    console.error('[horarios]', error);
     return NextResponse.json({ error: 'Error al obtener horarios' }, { status: 500 });
   }
 }
 
 // PUT /api/horarios — guarda los 7 días de la semana (upsert).
 // body: [{ diaSemana, abierto, apertura, cierre }]  |  [] para borrar todos (abierto 24 h)
+// Solo el dueño. La pantalla usa /api/reservas, que guarda horarios y reglas juntos.
 export async function PUT(request) {
-  const ctx = await exigirAdmin();
+  const ctx = await exigirDuenio();
   if (ctx instanceof Response) return ctx;
   const negocio = ctx.negocio;
   try {
@@ -81,7 +83,8 @@ export async function PUT(request) {
       orderBy: { diaSemana: 'asc' },
     });
     return NextResponse.json(horarios);
-  } catch {
+  } catch (error) {
+    console.error('[horarios]', error);
     return NextResponse.json({ error: 'Error al guardar horarios' }, { status: 500 });
   }
 }

@@ -16,9 +16,9 @@
   width: 100%;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   padding: var(--sp-8);
-  box-shadow: var(--sh-md);
+  box-shadow: none;
 }
 
 .card {
@@ -36,30 +36,29 @@
   height: 52px;
   margin: 0 auto var(--sp-4);
   border-radius: var(--r-lg);
-  background: var(--c-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
-  font-weight: 800;
-  font-family: var(--font-brand), var(--font);
-  color: var(--c-on-accent);
-  box-shadow: var(--sh-md);
+}
+
+.logoMark svg {
+  width: 100%;
+  height: 100%;
 }
 
 /* ─── Encabezado del formulario ─── */
 .title {
   font-family: var(--font-display), var(--font);
-  font-size: clamp(1.5rem, 3vw, 1.75rem);
+  font-size: clamp(2rem, 4vw, 2.5rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--c-text);
   margin: 0 0 var(--sp-2);
 }
 
 .subtitle {
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.55;
   color: var(--c-text-2);
   margin: 0 0 var(--sp-6);
@@ -90,13 +89,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--c-text);
 }
 
 .labelInline {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text);
 }
@@ -105,10 +104,12 @@
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  background: var(--c-bg);
+  background: var(--c-surface);
   color: var(--c-text);
-  font-size: 0.95rem;
+  font-size: 1rem;
   transition: border-color var(--t-fast), background var(--t-fast);
+  min-height: 50px;
+  border-color: var(--c-border-strong);
 }
 
 .input::placeholder {
@@ -127,7 +128,7 @@
 }
 
 .hint {
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--c-text-3);
 }
@@ -136,10 +137,11 @@
   background: none;
   border: none;
   padding: 0;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-accent-ink);
   cursor: pointer;
+  min-height: 44px;
 }
 
 .linkSuave:hover {
@@ -163,7 +165,7 @@
 .legend {
   padding: 0;
   margin-bottom: var(--sp-3);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text);
 }
@@ -174,8 +176,8 @@
   gap: var(--sp-1);
   padding: var(--sp-1);
   background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border: 0;
+  border-radius: var(--r-lg);
 }
 
 .segmento {
@@ -183,10 +185,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--sp-2);
-  border-radius: var(--r-sm);
-  font-size: 0.85rem;
+  border-radius: var(--r-md);
+  font-size: 0.875rem;
   font-weight: 650;
   color: var(--c-text-2);
   text-align: center;
@@ -199,8 +201,8 @@
 }
 
 .segmento:has(input:checked) {
-  background: var(--c-accent-dim);
-  color: var(--c-accent-ink);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .segmento:has(input:focus-visible) {
@@ -210,7 +212,7 @@
 
 .segTexto {
   margin-top: var(--sp-3);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-text-2);
 }
@@ -226,13 +228,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 40px;
-  padding: var(--sp-1) var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border-radius: 999px;
   background: var(--c-surface);
   color: var(--c-text-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
@@ -255,12 +257,12 @@
 
 .rubroChip:has(input:checked) {
   border-color: var(--c-accent);
-  background: var(--c-accent-dim);
-  color: var(--c-accent-ink);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .rubroChip:has(input:checked) svg {
-  color: var(--c-accent-ink);
+  color: inherit;
 }
 
 .rubroChip:has(input:focus-visible) {
@@ -273,7 +275,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-text-2);
   cursor: pointer;
@@ -299,9 +301,9 @@
   padding: var(--sp-3);
   border-radius: var(--r-md);
   background: var(--c-accent-dim);
-  border: 1px solid rgba(var(--c-accent-rgb), 0.35);
+  border: 0;
   color: var(--c-accent-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -314,7 +316,7 @@
   min-height: 44px;
   padding: 0.7rem var(--sp-4);
   border-radius: var(--r-md);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 650;
   cursor: pointer;
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
@@ -326,6 +328,10 @@
   border: none;
   background: var(--c-accent);
   color: var(--c-on-accent);
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .button:hover:not(:disabled) {
@@ -349,7 +355,7 @@
   gap: var(--sp-3);
   margin-top: var(--sp-6);
   padding: var(--sp-4);
-  border: 1px solid var(--c-border);
+  border: 0;
   border-radius: var(--r-lg);
   background: var(--c-surface-2);
 }
@@ -357,13 +363,13 @@
 .demoTitle {
   font-family: var(--font-display), var(--font);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--c-text);
 }
 
 .demoText {
   margin-top: 2px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-text-2);
 }
@@ -374,6 +380,7 @@
   border: 1px solid var(--c-border-strong);
   background: var(--c-surface);
   color: var(--c-text);
+  border-radius: 999px;
 }
 
 .demoBtn:hover:not(:disabled) {
@@ -404,13 +411,13 @@
   border-radius: var(--r-md);
   background: var(--c-red-dim);
   color: var(--c-red-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .switchText {
   margin-top: var(--sp-6);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
 }
 

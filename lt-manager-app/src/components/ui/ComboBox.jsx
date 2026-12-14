@@ -57,6 +57,11 @@ export default function ComboBox({
         items={items}
         value={selected}
         onValueChange={handleSelect}
+        // Los valores son ids: sin esto, al elegir el cuadro mostraba el número.
+        itemToStringLabel={(v) => {
+          const o = options.find((x) => x[valueKey] === v);
+          return o ? String(o[labelKey] ?? '') : '';
+        }}
         inputValue={query}
         onInputValueChange={setQuery}
         onOpenChange={setOpen}

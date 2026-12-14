@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bt-manager",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "lt-manager-app", "run", "dev"],
+      "port": 3000
+    }
+  ]
+}

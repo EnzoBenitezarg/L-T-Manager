@@ -1,8 +1,12 @@
 'use client';
 
+import { formatearMonto } from '@/lib/formato';
+import { guardar } from '@/lib/guardar';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
@@ -72,7 +76,7 @@ function ClienteForm({ inicial, topeDefault, onSave, onCancel, loading }) {
         step="0.01"
         value={form.topeCredito ?? ''}
         onChange={handleChange}
-        placeholder={topeDefault ? `Ej: ${topeDefault} — vacío usa el default` : 'Ej: 5000 — vacío = sin límite'}
+        placeholder={topeDefault ? `Ej: ${topeDefault}. Vacío usa el tope general` : 'Ej: 5000. Vacío es sin límite'}
       />
       <div className={styles.formActions}>
         <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
@@ -407,7 +411,6 @@ function FiadoSection({ detail, config }) {
   const tope = detail.topeCredito !== null && detail.topeCredito !== undefined
     ? detail.topeCredito
     : config?.fiados?.topeDefault ?? null;
-  const enMora = abiertas.filter((d) => d.enMora);
 
   return (
     <div className={styles.fichaSection}>
@@ -789,9 +792,9 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
                       ? `Pago: $${Number(t.pago.monto).toLocaleString('es-AR')} (${t.pago.metodo})`
                       : t.estado === 'CANCELADO' ? 'Cancelado' : 'No cobrado'}
                   </div>
-                  {t.respuestas?.length > 0 && (
+                  {t.reservasRespuestas?.length > 0 && (
                     <div className={styles.timelineRespuestas}>
-                      {t.respuestas.map((r) => (
+                      {t.reservasRespuestas.map((r) => (
                         <div key={r.id} className={styles.timelineRespuesta}>
                           <span className={styles.timelineRespuestaP}>{r.pregunta?.texto}</span>
                           <span className={styles.timelineRespuestaV}>{r.valor}</span>
@@ -879,7 +882,7 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
                 {otrosClientes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre}
-                    {c.telefono ? ` — ${c.telefono}` : ''}
+                    {c.telefono ? ` (${c.telefono})` : ''}
                   </option>
                 ))}
               </select>
@@ -911,7 +914,7 @@ function PasesSection({ detail }) {
   useEffect(() => { cargar(); }, [cargar]);
 
   const cancelarPase = async (p) => {
-    if (!window.confirm(`¿Cancelar "${p.nombre}"? Se pierden las ${p.saldo} sesiones restantes.`)) return;
+    if (!(await confirmar(`¿Cancelar "${p.nombre}"?`, { boton: 'Cancelar pase', cancelar: 'Volver', detalle: `Se pierden las ${p.saldo} sesiones que quedan.` }))) return;
     const res = await fetch(`/api/pases/${p.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -970,6 +973,16 @@ function PasesSection({ detail }) {
   );
 }
 
+function haceCuanto(fecha) {
+  const dias = Math.floor((Date.now() - new Date(fecha).getTime()) / 864e5);
+  if (dias < 1) return 'hoy';
+  if (dias === 1) return 'ayer';
+  if (dias < 30) return `hace ${dias} días`;
+  const meses = Math.floor(dias / 30);
+  if (meses < 12) return `hace ${meses} ${meses === 1 ? 'mes' : 'meses'}`;
+  return 'hace más de un año';
+}
+
 export default function ClientesPage() {
   const [clientes, setClientes] = useState([]);
   const [rubro, setRubro] = useState('BARBERIA');
@@ -983,6 +996,8 @@ export default function ClientesPage() {
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
   const [importResult, setImportResult] = useState(null);
+  const [importRevision, setImportRevision] = useState(null);
+  const [importError, setImportError] = useState('');
   const [importing, setImporting] = useState(false);
 
   // Segmentos guardados
@@ -993,7 +1008,7 @@ export default function ClientesPage() {
   const [exporting, setExporting] = useState(false);
 
   // Alta rápida
-  const [quickOn, setQuickOn] = useState(true);
+  const [quickOn, setQuickOn] = useState(false);
   const [quickNombre, setQuickNombre] = useState('');
   const [quickDni, setQuickDni] = useState('');
   const [quickTel, setQuickTel] = useState('');
@@ -1134,10 +1149,11 @@ export default function ClientesPage() {
     setSaving(true);
     const url = editingCliente ? `/api/clientes/${editingCliente.id}` : '/api/clientes';
     const method = editingCliente ? 'PUT' : 'POST';
-    await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-    await fetchClientes();
+    const ok = await guardar(url, method, form);
     setSaving(false);
+    if (!ok) return;
     closeModal();
+    await fetchClientes();
   };
 
   const handleDelete = async () => {
@@ -1189,20 +1205,48 @@ export default function ClientesPage() {
     }
   };
 
-  const handleImport = async () => {
-    if (!importText.trim()) return;
+  // Importar en dos pasos: primero se revisa (no guarda nada), después se guarda
+  // exactamente lo que se vio. Una tabla de Excel se lee sin IA.
+  const cerrarImport = () => {
+    setShowImport(false);
+    setImportText('');
+    setImportRevision(null);
+    setImportResult(null);
+    setImportError('');
+  };
+
+  const enviarImport = async (cuerpo) => {
     setImporting(true);
-    const res = await fetch('/api/clientes/importar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // usarIA: interpreta el bloque con el modelo (aguanta nombres sueltos, sin
-      // teléfono y con líneas pegadas). Si la IA no está disponible o falla, el
-      // endpoint cae solo al parser por línea y lo avisa en errorIa.
-      body: JSON.stringify({ texto: importText, usarIA: true }),
-    });
-    const data = await res.json();
+    setImportError('');
+    try {
+      const res = await fetch('/api/clientes/importar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo importar');
+      return data;
+    } catch (e) {
+      setImportError(e.message || 'Error de conexión');
+      return null;
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const revisarImport = async () => {
+    if (!importText.trim()) return;
+    const data = await enviarImport({ texto: importText, revisar: true, usarIA: true });
+    if (data) setImportRevision(data);
+  };
+
+  const guardarImport = async () => {
+    if (!importRevision?.nuevos?.length) return;
+    const data = await enviarImport({ clientes: importRevision.nuevos });
+    if (!data) return;
     setImportResult(data);
-    setImporting(false);
+    setImportRevision(null);
     await fetchClientes();
   };
 
@@ -1244,7 +1288,7 @@ export default function ClientesPage() {
     <div className={styles.page}>
       <PageHeader
         title={esGim ? 'Socios' : 'Clientes'}
-        subtitle={`${clientes.length} ${esGim ? 'socio' : 'cliente'}${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}
+        subtitle={<Cifra cargando={loading} ancho="18ch">{`${clientes.length} ${esGim ? 'socio' : 'cliente'}${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}</Cifra>}
         action={
           <div className={styles.headerActions}>
             {esGim && (
@@ -1252,13 +1296,12 @@ export default function ClientesPage() {
                 <Icono nombre="dumbbell" size={16} /> Membresías
               </Link>
             )}
-            <Button variant="secondary" onClick={() => setShowImport(true)}><Icono nombre="upload" size={16} /> Importar</Button>
             <Button onClick={openNew}><Icono nombre="plus" size={16} /> Nuevo cliente</Button>
           </div>
         }
       />
 
-      {/* Alta rápida */}
+      {/* Buscar */}
       <div className={styles.toolbar}>
         <div className={styles.buscador}>
           <Icono nombre="search" size={16} className={styles.buscadorIcono} />
@@ -1281,39 +1324,20 @@ export default function ClientesPage() {
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className={`${styles.atajo} ${quickOn ? styles.atajoOn : ''}`}
-          aria-pressed={quickOn}
-          onClick={() => setQuickOn(!quickOn)}
-        >
-          <Icono nombre={quickOn ? 'zap' : 'zapOff'} size={15} />
-          Alta rápida
-        </button>
-        <div className={styles.toolbarAcciones}>
-          <button
-            type="button"
-            className={styles.atajo}
-            onClick={() => { setSegmentoNombre(''); setShowGuardarSegmento(true); }}
-          >
-            <Icono nombre="save" size={15} />
-            Guardar vista
-          </button>
-          <button
-            type="button"
-            className={styles.atajo}
-            onClick={exportarCSV}
-            disabled={!filtered.length || exporting}
-          >
-            <Icono nombre="download" size={15} />
-            {exporting ? 'Exportando...' : 'Exportar'}
-          </button>
-        </div>
+        <MenuAcciones
+          label="Más opciones de clientes"
+          items={[
+            { id: 'rapida', label: quickOn ? 'Cerrar carga rápida' : 'Cargar varios seguidos', icono: 'zap', onClick: () => setQuickOn(!quickOn) },
+            { id: 'importar', label: 'Importar una lista', icono: 'upload', onClick: () => setShowImport(true) },
+            { id: 'exportar', label: exporting ? 'Exportando…' : 'Descargar en Excel', icono: 'download', onClick: exportarCSV, disabled: !filtered.length || exporting },
+            { id: 'vista', label: 'Guardar esta búsqueda', icono: 'save', onClick: () => { setSegmentoNombre(''); setShowGuardarSegmento(true); }, oculto: !search },
+          ]}
+        />
       </div>
 
       {segmentos.length > 0 && (
-        <div className={styles.segmentosRow} role="group" aria-label="Segmentos guardados">
-          <span className={styles.segmentosLabel}>Segmentos:</span>
+        <div className={styles.segmentosRow} role="group" aria-label="Búsquedas guardadas">
+          <span className={styles.segmentosLabel}>Búsquedas guardadas:</span>
           {segmentos.map((s) => (
             <span key={s.id} className={styles.segmentoChip}>
               <button
@@ -1427,7 +1451,6 @@ export default function ClientesPage() {
               c.telefono || null,
               c.email || null,
             ].filter(Boolean);
-            const turnos = c._count?.turnos || 0;
             const acciones = [
               { id: 'ficha', label: 'Ver ficha', icono: 'eye', onClick: () => setFichaCliente(c) },
               { id: 'editar', label: 'Editar', icono: 'edit', onClick: () => openEdit(c) },
@@ -1485,9 +1508,12 @@ export default function ClientesPage() {
                       <span className={styles.filaSub}>{contacto.join(' · ')}</span>
                     )}
                   </span>
-                  <span className={`${styles.filaTurnos} ${turnos === 0 ? styles.filaTurnosCero : ''}`}>
-                    <Icono nombre="calendar" size={13} />
-                    {turnos} {turnos === 1 ? 'turno' : 'turnos'}
+                  <span className={styles.filaDato}>
+                    {c.deuda > 0 ? (
+                      <strong className={styles.debe}>Debe {formatearMonto(c.deuda)}</strong>
+                    ) : c.ultimaVisita ? (
+                      <>Vino {haceCuanto(c.ultimaVisita)}</>
+                    ) : null}
                   </span>
                 </button>
                 <MenuAcciones items={acciones} label={`Acciones de ${c.nombre}`} />
@@ -1512,7 +1538,7 @@ export default function ClientesPage() {
 
       {showGuardarSegmento && (
         <Modal
-          title="Guardar vista como segmento"
+          title="Guardar esta búsqueda"
           size="sm"
           onClose={() => { setShowGuardarSegmento(false); setSegmentoNombre(''); }}
         >
@@ -1522,7 +1548,7 @@ export default function ClientesPage() {
               cuando quieras, desde cualquier dispositivo.
             </p>
             <Input
-              label="Nombre del segmento *"
+              label="Nombre *"
               name="segmentoNombre"
               value={segmentoNombre}
               onChange={(e) => setSegmentoNombre(e.target.value)}
@@ -1556,7 +1582,7 @@ export default function ClientesPage() {
       )}
 
       {cuotaCliente && (
-        <Modal title={`Cobrar cuota — ${cuotaCliente.nombre}`} onClose={() => setCuotaCliente(null)}>
+        <Modal title={`Cobrar cuota a ${cuotaCliente.nombre}`} onClose={() => setCuotaCliente(null)}>
           <form onSubmit={registrarCuota} className={styles.form}>
             <div className={styles.formGroup}>
               <label className={styles.label}>Plan / servicio *</label>
@@ -1594,12 +1620,54 @@ export default function ClientesPage() {
       )}
 
       {showImport && (
-        <Modal title="Importar clientes" size="lg" onClose={() => { setShowImport(false); setImportResult(null); setImportText(''); }}>
+        <Modal title="Importar clientes" size="lg" onClose={cerrarImport}>
           <div className={styles.import}>
-            {!importResult ? (
+            {importResult ? (
+              <div className={styles.importResult}>
+                <p className={styles.importSummary}>
+                  {importResult.guardados === 1 ? 'Guardé 1 cliente.' : `Guardé ${importResult.guardados} clientes.`}
+                </p>
+                <div className={styles.formActions}>
+                  <Button onClick={cerrarImport}>Listo</Button>
+                </div>
+              </div>
+            ) : importRevision ? (
+              <div className={styles.importResult}>
+                {importRevision.errorIa && (
+                  <p className={styles.importAviso}>
+                    <span className={styles.importAvisoIcono}>
+                      <Icono nombre="alert" size={14} />
+                    </span>
+                    <span>{importRevision.errorIa}</span>
+                  </p>
+                )}
+                <p className={styles.importSummary}>
+                  {importRevision.nuevos.length === 0
+                    ? 'No hay clientes nuevos para guardar.'
+                    : `Se van a guardar ${importRevision.nuevos.length} de ${importRevision.total}. Todavía no se guardó nada.`}
+                </p>
+                <BloqueImport titulo="Nuevos" icono="check" items={importRevision.nuevos} detalle={(c) => c.telefono} />
+                <BloqueImport titulo="Repetidos, no se guardan" icono="alert" items={importRevision.repetidos} detalle={(c) => c.razon} />
+                <BloqueImport titulo="Sin teléfono, no se guardan" icono="x" items={importRevision.sinTelefono} detalle={(c) => c.razon} />
+                {importError && <p className={styles.importAviso}>{importError}</p>}
+                <div className={styles.formActions}>
+                  <Button variant="secondary" onClick={() => setImportRevision(null)} disabled={importing}>
+                    Volver
+                  </Button>
+                  <Button onClick={guardarImport} disabled={importing || importRevision.nuevos.length === 0}>
+                    {importing
+                      ? 'Guardando...'
+                      : importRevision.nuevos.length === 1
+                        ? 'Guardar 1 cliente'
+                        : `Guardar ${importRevision.nuevos.length} clientes`}
+                  </Button>
+                </div>
+              </div>
+            ) : (
               <>
                 <p className={styles.importHint}>
-                  Pegá los nombres y teléfonos copiados de WhatsApp, uno por línea. Ejemplo:
+                  Copiá las columnas de tu Excel (nombre y teléfono) y pegalas acá. También sirve una lista
+                  copiada de WhatsApp, un cliente por línea:
                 </p>
                 <pre className={styles.importExample}>{`Juan García 11 2345 6789
 María Pérez +54 9 11 9876 5432
@@ -1608,59 +1676,18 @@ Carla López 351 555 1234`}</pre>
                   className={styles.importTextarea}
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
-                  placeholder="Ej: Pedro Gómez 11 1234 5678&#10;Lucía Fernández 351 555 9999"
+                  placeholder="Pegá tu lista acá"
                   rows={8}
+                  aria-label="Lista de clientes"
                 />
+                {importError && <p className={styles.importAviso}>{importError}</p>}
                 <div className={styles.formActions}>
-                  <Button variant="secondary" onClick={() => setShowImport(false)}>Cancelar</Button>
-                  <Button onClick={handleImport} disabled={importing || !importText.trim()}>
-                    {importing ? 'Importando...' : 'Importar clientes'}
+                  <Button variant="secondary" onClick={cerrarImport}>Cancelar</Button>
+                  <Button onClick={revisarImport} disabled={importing || !importText.trim()}>
+                    {importing ? 'Leyendo...' : 'Revisar la lista'}
                   </Button>
                 </div>
               </>
-            ) : (
-              <div className={styles.importResult}>
-                {importResult.errorIa && (
-                  <p className={styles.importAviso}>
-                    <span className={styles.importAvisoIcono}>
-                      <Icono nombre="alert" size={14} />
-                    </span>
-                    <span>{importResult.errorIa}</span>
-                  </p>
-                )}
-                <div className={styles.importSummary}>
-                  ¡Listo! Se procesaron {importResult.total} líneas.
-                </div>
-                {importResult.nuevos.length > 0 && (
-                  <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}><Icono nombre="check" size={14} /> {importResult.nuevos.length} importados</div>
-                    {importResult.nuevos.map((c) => (
-                      <div key={c.id} className={styles.importItem}>{c.nombre}</div>
-                    ))}
-                  </div>
-                )}
-                {importResult.existentes.length > 0 && (
-                  <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}><Icono nombre="alert" size={14} /> {importResult.existentes.length} ya existían</div>
-                    {importResult.existentes.map((c, i) => (
-                      <div key={i} className={styles.importItem}>{c.nombre} — {c.razon}</div>
-                    ))}
-                  </div>
-                )}
-                {importResult.invalidos.length > 0 && (
-                  <div className={styles.importBlock}>
-                    <div className={styles.importBlockTitle}><Icono nombre="x" size={14} /> {importResult.invalidos.length} sin teléfono</div>
-                    {importResult.invalidos.map((c, i) => (
-                      <div key={i} className={styles.importItem}>{c.nombre} — {c.razon}</div>
-                    ))}
-                  </div>
-                )}
-                <div className={styles.formActions}>
-                  <Button onClick={() => { setShowImport(false); setImportResult(null); setImportText(''); }}>
-                    Listo
-                  </Button>
-                </div>
-              </div>
             )}
           </div>
         </Modal>
@@ -1677,6 +1704,26 @@ Carla López 351 555 1234`}</pre>
         variant="danger"
         loading={borrando}
       />
+    </div>
+  );
+}
+
+// Un grupo de la revisión: muestra los primeros 30 y cuántos más hay.
+function BloqueImport({ titulo, icono, items, detalle }) {
+  if (!items?.length) return null;
+  const MAX = 30;
+  return (
+    <div className={styles.importBlock}>
+      <div className={styles.importBlockTitle}>
+        <Icono nombre={icono} size={14} /> {titulo}: {items.length}
+      </div>
+      {items.slice(0, MAX).map((c, i) => (
+        <div key={`${c.nombre}-${i}`} className={styles.importItem}>
+          {c.nombre}
+          {detalle(c) ? ` · ${detalle(c)}` : ''}
+        </div>
+      ))}
+      {items.length > MAX && <div className={styles.importItem}>y {items.length - MAX} más</div>}
     </div>
   );
 }

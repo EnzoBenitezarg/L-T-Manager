@@ -13,7 +13,8 @@ export async function GET() {
       orderBy: { creadoEn: 'desc' },
     });
     return NextResponse.json(segmentos);
-  } catch {
+  } catch (error) {
+    console.error('[clientes/segmentos]', error);
     return NextResponse.json({ error: 'Error al obtener segmentos' }, { status: 500 });
   }
 }
@@ -35,7 +36,8 @@ export async function POST(request) {
       data: { negocioId: negocio.id, nombre, busqueda },
     });
     return NextResponse.json(segmento, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error('[clientes/segmentos]', error);
     return NextResponse.json({ error: 'Error al guardar el segmento' }, { status: 500 });
   }
 }

@@ -2,13 +2,6 @@
 
 import React from 'react';
 
-function escapar(texto) {
-  return texto
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
 function escaparAttr(texto) {
   return texto
     .replace(/&/g, '&amp;')

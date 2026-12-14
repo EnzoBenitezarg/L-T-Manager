@@ -5,10 +5,10 @@
   gap: var(--sp-2);
   padding: 0.75rem;
   border-radius: var(--r-md);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
   border: none;
   background: var(--c-accent);
   color: var(--c-on-accent);

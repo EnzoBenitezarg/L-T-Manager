@@ -17,7 +17,7 @@
 .nombre {
   flex: 1;
   min-width: 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-text);
   overflow: hidden;
@@ -29,10 +29,8 @@
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: var(--r-full);
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .alDia {
@@ -62,14 +60,14 @@
 }
 
 .plan {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .vence,
 .checkIn {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 

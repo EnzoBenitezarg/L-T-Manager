@@ -67,6 +67,7 @@ export async function PUT(request, { params }) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[productos/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar producto' }, { status: 500 });
   }
 }
@@ -80,6 +81,7 @@ export async function DELETE(request, { params }) {
     await prisma.producto.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[productos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar producto' }, { status: 500 });
   }
 }

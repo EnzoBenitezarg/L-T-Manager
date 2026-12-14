@@ -11,6 +11,7 @@ export async function DELETE(request, { params }) {
     await prisma.combo.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[combos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar combo' }, { status: 500 });
   }
 }

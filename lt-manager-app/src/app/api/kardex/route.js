@@ -19,7 +19,8 @@ export async function GET(request) {
       include: { producto: true },
     });
     return NextResponse.json(movimientos);
-  } catch {
+  } catch (error) {
+    console.error('[kardex]', error);
     return NextResponse.json({ error: 'Error al obtener movimientos' }, { status: 500 });
   }
 }

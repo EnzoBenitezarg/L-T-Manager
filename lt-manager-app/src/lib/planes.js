@@ -9,7 +9,7 @@
 // `precioNumero` es el monto que se manda a MercadoPago: no duplicar montos
 // en las rutas de API.
 //
-// `usuarios: null` significa sin límite (plan Multi). No usar Infinity: el
+// `usuarios: null` significa sin límite (plan Empresa). No usar Infinity: el
 // valor viaja a componentes cliente y no es serializable.
 
 export const LIMITE_PLAN = {
@@ -20,7 +20,7 @@ export const LIMITE_PLAN = {
 };
 
 // Duración de la prueba gratis sin tarjeta.
-export const DIAS_TRIAL = 3;
+export const DIAS_TRIAL = 14;
 
 // Ventana en la que un pago de plan recién recibido sigue pudiendo activarse
 // (transferencias y boletos acreditan tarde). La usa el webhook de MercadoPago
@@ -31,18 +31,20 @@ export const PLANES = [
   {
     key: 'STARTER',
     nombre: 'Básico',
-    precio: '$14.900',
-    precioNumero: 14900,
+    precio: '$24.000',
+    precioNumero: 24000,
     periodo: '/mes',
     negocios: LIMITE_PLAN.STARTER,
     usuarios: 2,
     consultasIA: 500,
-    reservasOnline: false,
+    reservasOnline: true,
+    paginaCompleta: false,
     tagline: 'Para empezar, sin quedarte corto.',
     destacado: false,
     features: [
       '1 negocio · 2 usuarios',
       'Turnos, clientes y stock sin límite',
+      'Página para reservas online: datos, horarios, 3 fotos y WhatsApp',
       '500 consultas al asistente por mes',
       'Reportes del mes',
     ],
@@ -50,40 +52,44 @@ export const PLANES = [
   {
     key: 'PYME',
     nombre: 'Pyme',
-    precio: '$27.900',
-    precioNumero: 27900,
+    precio: '$49.000',
+    precioNumero: 49000,
     periodo: '/mes',
     negocios: LIMITE_PLAN.PYME,
     usuarios: 5,
-    consultasIA: 1500,
+    consultasIA: 2000,
     reservasOnline: true,
+    paginaCompleta: true,
     tagline: 'El que elige la mayoría cuando el negocio crece.',
     destacado: true,
     features: [
       'Hasta 3 negocios · 5 usuarios',
       'Todo lo del Básico, sin límite',
+      'Página completa: colores, mosaico, sellos, preguntas y aviso',
       'Reservas online + recordatorios por WhatsApp',
-      '1.500 consultas al asistente',
+      '2.000 consultas al asistente',
       'Reportes del año y exportación',
     ],
   },
   {
     key: 'EMPRESA',
     nombre: 'Empresa',
-    precio: '$49.900',
-    precioNumero: 49900,
+    precio: '$79.000',
+    precioNumero: 79000,
     periodo: '/mes',
     negocios: LIMITE_PLAN.EMPRESA,
     usuarios: null, // sin límite
-    consultasIA: 4000,
+    consultasIA: 8000,
     reservasOnline: true,
+    paginaCompleta: true,
     tagline: 'Para quien maneja más de un local.',
     destacado: false,
     features: [
       'Varios locales en la misma cuenta',
       'Usuarios sin límite',
       'Panel comparativo entre locales',
-      '4.000 consultas compartidas',
+      'Página completa con datos de empresa (CUIT e IVA)',
+      '8.000 consultas compartidas',
       'Soporte prioritario',
     ],
   },
@@ -105,10 +111,23 @@ export function limiteConsultasIA(planKey) {
   return planPorKey(planKey)?.consultasIA ?? 400;
 }
 
-// Las reservas online (página pública) se habilitan desde Pro.
+// Las reservas online y la página pública van en todos los planes.
 export function planPermiteReservas(planKey) {
   if (planKey === 'TRIAL') return true; // durante la prueba se ve todo
   return Boolean(planPorKey(planKey)?.reservasOnline);
+}
+
+// Básico tiene una página simple (datos, horarios, 3 fotos, WhatsApp);
+// desde Pyme es completa. Durante la prueba se ve todo.
+export const FOTOS_PAGINA_SIMPLE = 3;
+
+export function planPaginaCompleta(planKey) {
+  if (planKey === 'TRIAL') return true;
+  return Boolean(planPorKey(planKey)?.paginaCompleta);
+}
+
+export function maxFotosPagina(planKey, maximoCompleto) {
+  return planPaginaCompleta(planKey) ? maximoCompleto : FOTOS_PAGINA_SIMPLE;
 }
 
 // El plan estaba confirmado, pero la suscripción ya venció y no se renovó.
@@ -121,6 +140,21 @@ export function planVencido(usuario) {
 // (Un plan cancelado sigue habilitado hasta su vencimiento.)
 export function puedeEntrarAlPanel(usuario) {
   return Boolean(usuario?.planConfirmado) && !planVencido(usuario);
+}
+
+// Trabaja en un negocio ajeno y no tiene ninguno propio: usa el plan de quien lo
+// sumó. Pasa con cuentas que se registraron como negocio y después las agregó
+// otro dueño; el `tipo` de la cuenta no alcanza para distinguirlas.
+export function trabajaParaOtro(usuario) {
+  const propios = usuario?.negocios || [];
+  const equipos = (usuario?.miembros || []).filter((m) => m.activo !== false);
+  return propios.length === 0 && equipos.length > 0;
+}
+
+// Cuenta de negocio que todavía no tiene un plan vigente propio ni ajeno.
+// `usuario` tiene que venir con `negocios` y `miembros`.
+export function debeElegirPlan(usuario) {
+  return usuario?.tipo === 'NEGOCIO' && !puedeEntrarAlPanel(usuario) && !trabajaParaOtro(usuario);
 }
 
 // ---------------------------------------------------------------- trial (N6)

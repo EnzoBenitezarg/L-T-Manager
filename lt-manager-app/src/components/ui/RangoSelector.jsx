@@ -57,7 +57,7 @@ export default function RangoSelector({ value, onChange }) {
       {esCustom && (
         <div className={styles.custom}>
           <DatePicker value={desde} onSelect={cambiarDesde} placeholder="Desde" />
-          <span className={styles.sep}>→</span>
+          <span className={styles.sep}>al</span>
           <DatePicker value={hasta} onSelect={cambiarHasta} placeholder="Hasta" />
         </div>
       )}

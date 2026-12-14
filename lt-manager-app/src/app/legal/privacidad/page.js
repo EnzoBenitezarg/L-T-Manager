@@ -15,7 +15,6 @@ export default async function PrivacidadPage({ searchParams }) {
 
   return (
     <article className={styles.articulo}>
-      <p className={styles.eyebrow}>Legal</p>
       <h1 className={styles.h1}>Política de Privacidad</h1>
       <p className={styles.meta}>
         Última actualización: {LEGAL_ACTUALIZADO} · Versión {VERSION_LEGAL}

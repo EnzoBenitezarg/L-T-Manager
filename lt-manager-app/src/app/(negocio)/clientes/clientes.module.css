@@ -1,5 +1,5 @@
 .page {
-  max-width: 1040px;
+  max-width: 1120px;
 }
 
 /* ---------- Encabezado ---------- */
@@ -18,7 +18,7 @@
   border: 1px solid var(--c-border);
   background: var(--c-surface-2);
   color: var(--c-text-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
@@ -54,14 +54,15 @@
 
 .buscadorInput {
   width: 100%;
-  min-height: 40px;
+  min-height: 46px;
   padding: 0 var(--sp-8) 0 calc(var(--sp-3) + 22px);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   background: var(--c-surface);
   color: var(--c-text);
   font-family: var(--font);
-  font-size: 0.9rem;
+  font-size: 1rem;
+  border-color: var(--c-border-strong);
 }
 
 .buscadorInput::placeholder {
@@ -80,12 +81,12 @@
 
 .buscadorLimpiar {
   position: absolute;
-  right: var(--sp-2);
+  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: var(--r-sm);
   background: none;
@@ -103,17 +104,18 @@
   align-items: center;
   gap: 0.4rem;
   flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 var(--sp-3);
+  min-height: 46px;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  color: var(--c-text-2);
+  border-radius: var(--r-full);
+  background: var(--c-surface-2);
+  color: var(--c-text);
   font-family: var(--font);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  border-color: transparent;
 }
 
 .atajo:hover {
@@ -123,7 +125,7 @@
 
 .atajoOn {
   background: var(--c-accent-dim);
-  border-color: var(--c-accent);
+  border-color: transparent;
   color: var(--c-accent-ink);
 }
 
@@ -153,10 +155,8 @@
 }
 
 .segmentosLabel {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--c-text-3);
 }
 
@@ -175,7 +175,7 @@
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent);
   padding: 0.35rem 0.15rem 0.35rem 0.75rem;
@@ -212,7 +212,7 @@
 }
 
 .segmentoHint {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-text-2);
   margin: 0 0 var(--sp-4);
@@ -222,9 +222,9 @@
 .quickPanel {
   padding: var(--sp-3);
   margin-bottom: var(--sp-3);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  background: var(--c-accent-dim);
+  border: 0;
+  border-radius: var(--r-lg);
 }
 
 .quickBar {
@@ -248,13 +248,13 @@
 
 .quickMsg {
   margin: var(--sp-2) 0 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-green-ink);
 }
 
 .quickMsgError {
   margin: var(--sp-2) 0 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-red-ink);
 }
 
@@ -264,7 +264,7 @@
    reservado para la fila activa (hover/focus), no para decorar cada fila. */
 .listaResumen {
   margin: 0 0 var(--sp-2);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -278,7 +278,7 @@
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .fila {
@@ -302,7 +302,7 @@
 
 /* Barra de acento: marca dónde empieza la fila activa */
 .fila::before {
-  content: "";
+  content: none;
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
@@ -323,7 +323,7 @@
   gap: var(--sp-3);
   flex: 1;
   min-width: 0;
-  min-height: 60px;
+  min-height: 64px;
   padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
   border: none;
   background: none;
@@ -349,7 +349,7 @@
   border: 1px solid var(--c-border);
   color: var(--c-text-2);
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -373,7 +373,7 @@
   min-width: 4ch;
   flex: 0 1 auto;
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--c-text);
@@ -383,7 +383,7 @@
 }
 
 .filaSub {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -399,26 +399,8 @@
 }
 
 /* Contador de turnos: columna estable a la derecha, se lee de un vistazo */
-.filaTurnos {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-shrink: 0;
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--r-full);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border-2);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--c-text-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.filaTurnosCero {
-  color: var(--c-text-3);
-  font-weight: 500;
-}
+.filaDato { flex-shrink: 0; font-size: 0.9375rem; color: var(--c-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.debe { font-weight: 700; color: var(--c-red-ink); }
 
 .filaEsqueleto {
   display: flex;
@@ -444,14 +426,14 @@
   background: var(--c-surface-2);
   border: 1px solid var(--c-border-2);
   color: var(--c-text-2);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 0.1rem 0.45rem;
   border-radius: var(--r-full);
 }
 
 .tagMas {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-3);
   padding: 0.1rem 0.2rem;
@@ -465,8 +447,12 @@
 }
 
 .memVence {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
+}
+
+.atajo svg {
+  flex: none;
 }
 
 @media (max-width: 600px) {
@@ -479,10 +465,6 @@
   .avatar {
     width: 36px;
     height: 36px;
-  }
-
-  .filaTurnos {
-    padding: 0.2rem 0.45rem;
   }
 }
 
@@ -528,9 +510,9 @@
 
 .fichaName {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--c-text);
 }
 
@@ -550,7 +532,7 @@
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
   border-radius: var(--r-full);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   text-decoration: none;
 }
@@ -566,7 +548,7 @@ a.fichaContactItem:hover {
   gap: 0.4rem;
   background: var(--c-wa);
   color: var(--c-wa-ink);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 0.4rem 0.9rem;
   border-radius: var(--r-full);
@@ -612,11 +594,11 @@ a.fichaContactItem:hover {
 
 .memTitulo {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .memDetalle {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   opacity: 0.85;
   margin-top: 2px;
 }
@@ -630,12 +612,12 @@ a.fichaContactItem:hover {
 }
 
 .checkInUltimo {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
 .checkInMsg {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -658,14 +640,14 @@ a.fichaContactItem:hover {
 
 .fichaStatValue {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
 }
 
 .fichaStatLabel {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   margin-top: 2px;
 }
@@ -703,13 +685,13 @@ a.fichaContactItem:hover {
 }
 
 .opcionesTitulo {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-text);
 }
 
 .opcionesDesc {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--c-text-3);
   margin-top: 2px;
@@ -768,36 +750,33 @@ a.fichaContactItem:hover {
 
 .encuestaPromedio {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
 }
 
 .encuestaCantidad {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
 /* Notas */
 .fichaNotas {
   background: var(--c-accent-soft);
-  border-left: 3px solid var(--c-accent);
   border-radius: var(--r-sm);
   padding: var(--sp-3);
   flex-shrink: 0;
 }
 
 .fichaNotasTitle {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--c-accent-ink);
   margin-bottom: 0.25rem;
 }
 
 .fichaNotasBody {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--c-text);
 }
 
@@ -809,17 +788,15 @@ a.fichaContactItem:hover {
 }
 
 .fichaSectionTitle {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--c-text-3);
   flex-shrink: 0;
 }
 
 .fichaEmpty {
   color: var(--c-text-3);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   padding: var(--sp-2) 0;
 }
 
@@ -856,7 +833,7 @@ a.fichaContactItem:hover {
 }
 
 .timelineDate {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   font-weight: 600;
   min-width: 90px;
@@ -864,7 +841,7 @@ a.fichaContactItem:hover {
 }
 
 .timelineTime {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -876,13 +853,13 @@ a.fichaContactItem:hover {
 }
 
 .timelineServicio {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .timelineMeta {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 2px;
 }
@@ -901,7 +878,7 @@ a.fichaContactItem:hover {
 }
 
 .historialFecha {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   margin-top: 2px;
 }
@@ -929,7 +906,7 @@ a.fichaContactItem:hover {
 }
 
 .puntosLabel {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   font-weight: 600;
   margin-top: 0.3rem;
@@ -941,17 +918,15 @@ a.fichaContactItem:hover {
 }
 
 .puntosHint {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-bottom: var(--sp-2);
 }
 
 .tierBadge {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   padding: 0.15rem 0.5rem;
   border-radius: var(--r-full);
   margin-bottom: 0.4rem;
@@ -993,7 +968,7 @@ a.fichaContactItem:hover {
 }
 
 .tierProgresoTxt {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent-ink);
   margin-top: 0.3rem;
@@ -1010,7 +985,7 @@ a.fichaContactItem:hover {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .movPuntosChip {
@@ -1044,7 +1019,7 @@ a.fichaContactItem:hover {
 .movPuntosFecha {
   flex-shrink: 0;
   color: var(--c-text-3);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
 }
 
 .tarjetasSello {
@@ -1098,7 +1073,7 @@ a.fichaContactItem:hover {
   border: 1px dashed var(--c-border);
   border-radius: var(--r-full);
   color: var(--c-text-2);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 0.2rem 0.6rem;
   transition: border-color var(--t-fast), color var(--t-fast), background-color var(--t-fast);
@@ -1122,7 +1097,7 @@ a.fichaContactItem:hover {
 
 .label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   margin-bottom: 0.25rem;
   color: var(--c-text-2);
@@ -1159,7 +1134,7 @@ a.fichaContactItem:hover {
 }
 
 .cuotaHint {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin: 0;
 }
@@ -1172,7 +1147,7 @@ a.fichaContactItem:hover {
 }
 
 .importHint {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
   margin: 0;
 }
@@ -1181,12 +1156,11 @@ a.fichaContactItem:hover {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--c-text-2);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
-  border-left: 3px solid var(--c-accent);
   border-radius: var(--r-sm);
   padding: var(--sp-3);
   margin: 0;
@@ -1203,7 +1177,7 @@ a.fichaContactItem:hover {
   border: 1px dashed var(--c-border);
   border-radius: var(--r-md);
   padding: var(--sp-3);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin: 0;
   white-space: pre-wrap;
@@ -1215,7 +1189,7 @@ a.fichaContactItem:hover {
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   padding: var(--sp-3);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-family: var(--font);
   color: var(--c-text);
   resize: vertical;
@@ -1249,14 +1223,14 @@ a.fichaContactItem:hover {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.2rem;
   color: var(--c-text);
 }
 
 .importItem {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   padding: 0.1rem 0;
 }
@@ -1278,11 +1252,16 @@ a.fichaContactItem:hover {
   .atajo {
     flex: 1;
     justify-content: center;
+    padding: 0 var(--sp-2);
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
   .quickBar {
     flex-direction: column;
     align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .quickNombre,
@@ -1294,12 +1273,21 @@ a.fichaContactItem:hover {
   .fichaContact {
     gap: var(--sp-2);
   }
+
+  .toolbarAcciones {
+    flex: 1 1 100%;
+  }
+
+  .quickNombre {
+    grid-column: 1 / -1;
+  }
+
+  .quickBar > button {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 520px) {
-  .filaTurnos {
-    display: none;
-  }
 
   .fichaStats {
     grid-template-columns: 1fr;

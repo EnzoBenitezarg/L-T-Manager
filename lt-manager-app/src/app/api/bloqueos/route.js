@@ -24,6 +24,7 @@ export async function GET(request) {
     });
     return NextResponse.json(bloqueos);
   } catch (error) {
+    console.error('[bloqueos]', error);
     return NextResponse.json({ error: 'Error al obtener bloqueos' }, { status: 500 });
   }
 }
@@ -56,6 +57,7 @@ export async function POST(request) {
     const bloqueo = await prisma.bloqueo.create({ data });
     return NextResponse.json(bloqueo, { status: 201 });
   } catch (error) {
+    console.error('[bloqueos]', error);
     return NextResponse.json({ error: 'Error al crear bloqueo' }, { status: 500 });
   }
 }

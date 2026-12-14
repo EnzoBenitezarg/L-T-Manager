@@ -16,7 +16,7 @@ const formatearPlata = (v) => `$${Number(v || 0).toLocaleString('es-AR')}`;
 const fechaCorta = (fecha) =>
   new Date(fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
 const fechaRango = (desde, hasta) =>
-  `${new Date(desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} → ${new Date(hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`;
+  `${new Date(desde).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} al ${new Date(hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`;
 
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -99,7 +99,7 @@ export default function PanoramaPage() {
         ? new Date(`${rangoDatos.desde}T00:00:00`)
         : new Date(Date.now() - 29 * 86400000);
       const hasta = rangoDatos ? new Date(`${rangoDatos.hasta}T00:00:00`) : new Date();
-      const etiqueta = `${desde.toLocaleDateString('es-AR')} — ${hasta.toLocaleDateString('es-AR')}`;
+      const etiqueta = `${desde.toLocaleDateString('es-AR')} al ${hasta.toLocaleDateString('es-AR')}`;
       const iso = (d) => d.toISOString().slice(0, 10);
       generateReportePDF(
         { ...data, agenda },
@@ -141,10 +141,6 @@ export default function PanoramaPage() {
   const turnosTotales = (data?.turnosSemana || []).reduce((a, b) => a + (Number(b.value) || 0), 0);
   const diasRango = data?.rango?.dias ?? rango.dias;
 
-  const subtitulo = rango.tipo === 'custom'
-    ? `Toda la foto del negocio en el período elegido`
-    : `Toda la foto del negocio en los últimos ${rango.dias} días`;
-
   let mejorDia = null;
   if (data) {
     mejorDia = data.series30.reduce((a, b) => (b.value > (a?.value || 0) ? b : a), null);
@@ -169,11 +165,10 @@ export default function PanoramaPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Panorama"
-        subtitle={subtitulo}
+        title="Números"
         action={
           <Button variant="secondary" size="sm" type="button" disabled={exportando || !data} onClick={exportarPDF}>
-            {exportando ? 'Generando...' : 'Exportar PDF'}
+            {exportando ? 'Generando...' : 'Descargar PDF'}
           </Button>
         }
       />
@@ -188,7 +183,6 @@ export default function PanoramaPage() {
         <div className={styles.empty} style={{ padding: '3rem 0' }}>No se pudieron cargar los datos.</div>
       ) : (
         <>
-          <ResumenEnPalabras datos={datosResumen} />
           <div className={styles.chips}>
             <Card className={styles.chip}>
               <span className={styles.chipLabel}>Ingresos {diasRango} días</span>
@@ -203,24 +197,25 @@ export default function PanoramaPage() {
               <span className={styles.chipValue}>{stats.conVentas} de {diasRango}</span>
             </Card>
             <Card className={styles.chip}>
-              <span className={styles.chipLabel}>Mejor día</span>
+              <span className={styles.chipLabel}>Mejor día{mejorDia?.value ? ` (${fechaCorta(mejorDia.label)})` : ''}</span>
               <span className={styles.chipValue}>
-                {mejorDia?.value ? `${fechaCorta(mejorDia.label)} · ${formatearPlata(mejorDia.value)}` : '—'}
+                {mejorDia?.value ? formatearPlata(mejorDia.value) : 'Sin ventas'}
               </span>
             </Card>
           </div>
 
-          <h2 className={styles.bloque}>Plata</h2>
+          <ResumenEnPalabras datos={datosResumen} />
+          <h2 className={styles.bloque}>La plata</h2>
           <div className={styles.chartsGrid}>
             <Card className={styles.chartCard}>
               <div className={styles.chartTitle}>Ingresos diarios</div>
-              {stats.total === 0 ? vacio('Todavía no hay ventas registradas.') : (
-                <Grafico type="area" data={data.series30} height={220} formatearValor={formatearPlata} />
+              {stats.total === 0 ? vacio('No entró plata en este período.') : (
+                <Grafico type="caja" data={data.series30} height={220} formatearValor={formatearPlata} />
               )}
             </Card>
             <Card className={styles.chartCard}>
-              <div className={styles.chartTitle}>Por método de pago</div>
-              {metodos.length === 0 ? vacio('Todavía no hay ventas registradas.') : (
+              <div className={styles.chartTitle}>Cómo te pagaron</div>
+              {metodos.length === 0 ? vacio('No entró plata en este período.') : (
                 <Grafico
                   type="donut"
                   data={metodos}
@@ -232,28 +227,28 @@ export default function PanoramaPage() {
             </Card>
             <Card className={styles.chartCard}>
               <div className={styles.chartTitle}>Ingresos mes a mes</div>
-              {(data.meses || []).every((m) => m.value === 0) ? vacio('Todavía no hay ventas registradas.') : (
+              {(data.meses || []).every((m) => m.value === 0) ? vacio('No entró plata en este período.') : (
                 <Grafico type="bar" data={data.meses || []} height={210} formatearValor={formatearPlata} />
               )}
             </Card>
           </div>
 
-          <h2 className={styles.bloque}>Negocio</h2>
+          <h2 className={styles.bloque}>Lo que más se vende</h2>
           <div className={styles.chartsGrid}>
             <Card className={styles.chartCard}>
               <div className={styles.chartTitle}>Servicios más cobrados</div>
-              {data.topServicios.length === 0 ? vacio('Todavía no hay cobros de servicios.') : (
+              {data.topServicios.length === 0 ? vacio('No cobraste servicios en este período.') : (
                 <Grafico
                   type="donut"
                   data={data.topServicios.map((s) => ({ label: s.nombre, value: s.total, meta: [`${s.cantidad} cobro${s.cantidad !== 1 ? 's' : ''}`] }))}
                   height={210}
                   formatearValor={formatearPlata}
-                  centro={{ valor: formatearPlata(data.topServicios[0].total), etiqueta: 'Líder' }}
+                  centro={{ valor: formatearPlata(data.topServicios[0].total), etiqueta: 'El que más deja' }}
                 />
               )}
             </Card>
             <Card className={styles.chartCard}>
-              <div className={styles.chartTitle}>Comisiones por profesional</div>
+              <div className={styles.chartTitle}>Comisión de cada profesional</div>
               {data.comisiones.length === 0 ? vacio('Todavía no hay comisiones de profesionales.') : (
                 <Grafico
                   type="bar"
@@ -274,7 +269,7 @@ export default function PanoramaPage() {
             </Card>
             <Card className={styles.chartCard}>
               <div className={styles.chartTitle}>Productos más vendidos</div>
-              {data.topProductos.length === 0 ? vacio('Todavía no hay ventas de productos.') : (
+              {data.topProductos.length === 0 ? vacio('No vendiste productos en este período.') : (
                 <Grafico
                   type="bar"
                   horizontal
@@ -290,10 +285,10 @@ export default function PanoramaPage() {
             </Card>
           </div>
 
-          <h2 className={styles.bloque}>Comisiones</h2>
+          <h2 className={styles.bloque}>Comisiones por pagar</h2>
           <Card className={styles.chartCard}>
             {!comisiones || comisiones.pendientes.length === 0 ? (
-              vacio('No hay comisiones pendientes de cierre.')
+              vacio('No le debés comisiones a nadie.')
             ) : (
               <div className={styles.comisiones}>
                 {comisiones.pendientes.map((m) => (
@@ -321,7 +316,7 @@ export default function PanoramaPage() {
 
             {comisiones?.historial?.length > 0 && (
               <div className={styles.historial}>
-                <div className={styles.historialTitle}>Historial de cierres</div>
+                <div className={styles.historialTitle}>Comisiones pagadas</div>
                 {comisiones.historial.map((c) => (
                   <div key={c.id} className={styles.historialRow}>
                     <span className={styles.historialMiembro}>{c.miembro}</span>
@@ -338,7 +333,7 @@ export default function PanoramaPage() {
           <div className={styles.chartsGrid}>
             <Card className={styles.chartCard}>
               <div className={styles.chartTitle}>Clientes nuevos por día</div>
-              {clientesTotales === 0 ? vacio('Sin clientes nuevos en los últimos 30 días.') : (
+              {clientesTotales === 0 ? vacio('No hubo clientes nuevos en este período.') : (
                 <Grafico type="bar" data={data.clientesNuevos} height={210} />
               )}
             </Card>
@@ -350,10 +345,9 @@ export default function PanoramaPage() {
             </Card>
           </div>
 
-          <h2 className={styles.bloque}>Agenda</h2>
           <div className={styles.chartsGrid}>
             <Card className={styles.chartCard}>
-              <div className={styles.chartTitle}>Ocupación diaria</div>
+              <div className={styles.chartTitle}>Qué tan llena estuvo la agenda</div>
               {!agenda ? vacio('Cargando...') : agenda.ocupacion.every((d) => d.completados === 0) ? (
                 vacio('Todavía no hay turnos completados en el período.')
               ) : (
@@ -362,7 +356,7 @@ export default function PanoramaPage() {
                   data={agenda.ocupacion.map((d) => ({
                     label: d.label,
                     value: d.value,
-                    meta: [`${d.completados} de ${d.slots} slots`],
+                    meta: [`${d.completados} de ${d.slots} lugares`],
                   }))}
                   height={210}
                   formatearValor={(v) => `${v}%`}
@@ -371,12 +365,12 @@ export default function PanoramaPage() {
             </Card>
 
             <Card className={styles.chartCard}>
-              <div className={styles.chartTitle}>Horarios más demandados</div>
+              <div className={styles.chartTitle}>Horarios con más turnos</div>
               {!agenda ? vacio('Cargando...') : <HeatmapChart {...agenda.heatmap} />}
             </Card>
 
             <Card className={styles.chartCard}>
-              <div className={styles.chartTitle}>No-show</div>
+              <div className={styles.chartTitle}>No vinieron</div>
               {!agenda ? vacio('Cargando...') : agenda.noShow.total === 0 ? (
                 vacio('Sin turnos en el período.')
               ) : (

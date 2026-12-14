@@ -12,10 +12,8 @@
 }
 
 .codigo {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--c-accent-ink);
 }
 
@@ -27,7 +25,7 @@
 
 .texto {
   max-width: 42ch;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--c-text-2);
 }
@@ -44,7 +42,7 @@
   min-height: 44px;
   padding: 0 var(--sp-5);
   border-radius: var(--r-md);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;

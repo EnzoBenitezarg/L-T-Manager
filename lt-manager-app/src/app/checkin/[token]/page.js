@@ -97,7 +97,7 @@ export default function CheckinTurno() {
               <span><b>Hora:</b> {hora}</span>
             </div>
           )}
-          <Link href="/reservar" className={styles.linkVolver}>← Volver a B&T Manager</Link>
+          <Link href="/reservar" className={styles.linkVolver}>Volver a B&T Manager</Link>
         </div>
       </div>
     );
@@ -124,7 +124,7 @@ export default function CheckinTurno() {
             </button>
           </>
         )}
-        <Link href="/reservar" className={styles.linkVolver}>← Volver a B&T Manager</Link>
+        <Link href="/reservar" className={styles.linkVolver}>Volver a B&T Manager</Link>
       </div>
     </div>
   );

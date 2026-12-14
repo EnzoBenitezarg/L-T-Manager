@@ -1,24 +1,19 @@
-.body {
-  display: flex;
-  min-height: 100vh;
-  background: var(--c-bg);
-}
+.body { min-height: 100dvh; background: var(--c-bg); }
 
 .main {
-  flex: 1;
-  margin-left: var(--sidebar-w);
-  min-height: 100vh;
   min-width: 0;
-  max-width: 1320px;
-  padding: var(--sp-8);
-  transition: margin-left 0.2s ease;
+  min-height: 100dvh;
+  max-width: calc(1280px + var(--sidebar-w));
+  margin-left: var(--sidebar-w);
+  padding: var(--sp-8) clamp(1.5rem, 3vw, 3rem) 7rem;
+  transition: margin-left var(--t-normal);
 }
 
+/* El aire de abajo deja pasar la barra y a Milo sin tapar la última fila. */
 @media (max-width: 768px) {
   .main {
     margin-left: 0;
-    width: 100%;
-    box-sizing: border-box;
-    padding: var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-right)) calc(var(--tabbar-h, 60px) + var(--sp-6) + env(safe-area-inset-bottom)) calc(var(--sp-3) + env(safe-area-inset-left));
+    padding: calc(var(--sp-5) + env(safe-area-inset-top)) calc(var(--sp-4) + env(safe-area-inset-right))
+      calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom)) calc(var(--sp-4) + env(safe-area-inset-left));
   }
 }

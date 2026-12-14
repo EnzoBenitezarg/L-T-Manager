@@ -46,8 +46,8 @@ test('patchConsultaIA suma uno y fija el mes', () => {
 });
 
 test('el límite depende del plan', () => {
-  assert.equal(puedeConsultarIA('PYME', {}, junio).limite, 1500);
-  assert.equal(puedeConsultarIA('EMPRESA', {}, junio).limite, 4000);
+  assert.equal(puedeConsultarIA('PYME', {}, junio).limite, 2000);
+  assert.equal(puedeConsultarIA('EMPRESA', {}, junio).limite, 8000);
 });
 
 test('mensajeCuotaAgotada formatea el número', () => {

@@ -6,13 +6,16 @@ import dynamic from 'next/dynamic';
 import Card from '@/components/ui/Card';
 import Icono from '@/components/ui/Icono';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Pill from '@/components/ui/Pill';
 import Skeleton from '@/components/ui/Skeleton';
 import StatCard from '@/components/ui/StatCard';
 import RangoSelector from '@/components/ui/RangoSelector';
 import BannerTrial from '@/components/negocio/BannerTrial';
+import Propuestas from '@/components/negocio/hoy/Propuestas';
 import { formatearMonto } from '@/lib/formato';
 import { fechaCorta } from '@/lib/fecha';
+import { abrirCobro, saldoDelTurno, useCobroHecho } from '@/lib/cobroRapido';
 import styles from './dashboard.module.css';
 
 const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
@@ -21,7 +24,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [records, setRecords] = useState([]);
-  const [horasVentana, setHorasVentana] = useState(24);
+  const [recordsCargados, setRecordsCargados] = useState(false);
   const [marcando, setMarcando] = useState(null);
   const [avisosActivos, setAvisosActivos] = useState(false);
   const [permisoAvisos, setPermisoAvisos] = useState('default');
@@ -79,6 +82,9 @@ export default function Dashboard() {
     }
   }, []);
 
+  // Cobrado desde el panel de cobro: los números de hoy se ponen al día solos.
+  useCobroHecho(() => cargarDashboard(rango));
+
   useEffect(() => {
     cargarDashboard(rango);
     const id = setInterval(() => cargarDashboard(rango), 30000);
@@ -90,8 +96,11 @@ export default function Dashboard() {
       const r = await fetch('/api/recordatorios/pendientes');
       const d = await r.json();
       setRecords(Array.isArray(d) ? d : Array.isArray(d?.turnos) ? d.turnos : []);
-      if (d?.horasAntes) setHorasVentana(d.horasAntes);
-    } catch {}
+    } catch {
+      // Sin recordatorios: la sección queda vacía.
+    } finally {
+      setRecordsCargados(true);
+    }
   };
 
   useEffect(() => { fetchRecords(); }, []);
@@ -125,7 +134,6 @@ export default function Dashboard() {
         }
         conteoAnterior.current = lista.length;
         setRecords(lista);
-        if (d?.horasAntes) setHorasVentana(d.horasAntes);
       } catch {}
     }, 60000);
     return () => clearInterval(id);
@@ -179,7 +187,7 @@ export default function Dashboard() {
   const vsActual = ing.vsMesAnterior;
 
   const tendenciaMes = (() => {
-    if (typeof vsActual !== 'number') return null;
+    if (typeof vsActual !== 'number' || !Number(ing.mes)) return null;
     if (vsActual > 0) return { dir: 'up', texto: `${Math.abs(vsActual)}%` };
     if (vsActual < 0) return { dir: 'down', texto: `${Math.abs(vsActual)}%` };
     return { dir: 'flat', texto: '0%' };
@@ -196,13 +204,11 @@ export default function Dashboard() {
     else { badgeText = '0%'; badgeDir = 'flat'; }
   }
 
-  const tendenciaTono = badgeDir === 'up' ? 'statUp' : badgeDir === 'down' ? 'statDown' : 'statNeutral';
-
   const etiquetaRango = (() => {
     if (rango.tipo === 'custom') {
       return stats?.rango
-        ? `${fechaCorta(stats.rango.desde)} → ${fechaCorta(stats.rango.hasta)}`
-        : `${fechaCorta(rango.desde)} → ${fechaCorta(rango.hasta)}`;
+        ? `${fechaCorta(stats.rango.desde)} al ${fechaCorta(stats.rango.hasta)}`
+        : `${fechaCorta(rango.desde)} al ${fechaCorta(rango.hasta)}`;
     }
     return `últimos ${rango.dias} días`;
   })();
@@ -215,6 +221,8 @@ export default function Dashboard() {
       />
 
       <BannerTrial />
+
+      <Propuestas />
 
       {loading ? (
         <>
@@ -249,7 +257,7 @@ export default function Dashboard() {
             <Link href="/panorama" className={styles.statLink}>
               <StatCard
                 icono="cash"
-                label="Ingresos del mes"
+                label="Entró este mes"
                 valor={formatearMonto(ing.mes)}
                 tendencia={tendenciaMes}
               />
@@ -263,7 +271,7 @@ export default function Dashboard() {
                   <StatCard icono="package" label="Ventas hoy" valor={formatearMonto(stats.ventasHoy?.total)} />
                 </Link>
                 <Link href="/productos" className={styles.statLink}>
-                  <StatCard icono="alert" label="Stock bajo" valor={stats.stockBajo?.length || 0} />
+                  <StatCard icono="alert" label="Por reponer" valor={stats.stockBajo?.length || 0} />
                 </Link>
               </>
             ) : (
@@ -272,19 +280,19 @@ export default function Dashboard() {
                   <StatCard icono="calendar" label="Turnos hoy" valor={stats.turnosHoy} />
                 </Link>
                 <Link href="/turnos" className={styles.statLink}>
-                  <StatCard icono="clock" label="Pendientes" valor={stats.turnosPendientes} />
+                  <StatCard icono="clock" label="Turnos por atender" valor={stats.turnosPendientes} />
                 </Link>
               </>
             )}
           </div>
 
           <div className={styles.columnas}>
-            {/* Lo del día primero (en desktop va a la columna derecha) */}
+            {/* Lo del día manda: va primero */}
             <div className={styles.colDer}>
             {/* Alertas */}
             {(stats.presupuestosPendientes?.length || 0) > 0 && (
-              <div className={`${styles.section} ${styles.secAlertas}`}>
-                <h2 className={styles.sectionTitle}><Icono nombre="alert" size={16} /> Alertas</h2>
+              <div className={styles.section}>
+                <h2 className={styles.sectionTitle}>Presupuestos sin respuesta</h2>
                 <div className={styles.deudoresList}>
                   {stats.presupuestosPendientes.map((p) => (
                     <div key={`presup-${p.id}`} className={styles.listItem}>
@@ -321,10 +329,13 @@ export default function Dashboard() {
             {/* Próximos turnos */}
             {!stats.esRetail && (
               <div className={styles.section}>
-                <h2 className={styles.sectionTitle}>Próximos turnos</h2>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>Próximos turnos</h2>
+                  {stats.proximosTurnos.length > 0 && <Link href="/turnos" className={styles.listLink}>Ver agenda</Link>}
+                </div>
                 {stats.proximosTurnos.length === 0 ? (
                   <Card className={styles.emptyCard}>
-                    <p className={styles.emptyText}>No hay turnos pendientes próximos.</p>
+                    <p className={styles.emptyText}>No hay turnos próximos.</p>
                     <Link href="/turnos" className={styles.emptyLink}>Agendar turno</Link>
                   </Card>
                 ) : (
@@ -338,7 +349,14 @@ export default function Dashboard() {
                           <span className={styles.listCliente}>{t.cliente?.nombre}</span>
                           <span className={styles.listServicio}>{t.servicio?.nombre}</span>
                         </div>
-                        <Link href="/turnos" className={styles.listLink}>Ver agenda</Link>
+                        <button
+                          type="button"
+                          className={styles.listCobrar}
+                          onClick={() => abrirCobro({ turno: t })}
+                          aria-label={`Cobrar ${formatearMonto(saldoDelTurno(t))} a ${t.cliente?.nombre}`}
+                        >
+                          <Icono nombre="cash" size={16} /> Cobrar
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -349,7 +367,7 @@ export default function Dashboard() {
             {/* Recordatorios dentro de la ventana configurada */}
             <div className={styles.section}>
               <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}><Icono nombre="bell" size={16} /> Recordatorios próximas {horasVentana}h ({records.length})</h2>
+                <h2 className={styles.sectionTitle}><Icono nombre="bell" size={16} /> Avisar a quienes vienen{!recordsCargados ? <> (<Cifra cargando ancho="1ch" />)</> : records.length > 0 ? ` (${records.length})` : ''}</h2>
                 {!avisosActivos && 'Notification' in window && (
                   <button
                     className={styles.avisosBtn}
@@ -364,7 +382,7 @@ export default function Dashboard() {
               </div>
               {records.length === 0 ? (
                 <Card className={styles.emptyCard}>
-                  <p className={styles.emptyText}>No hay turnos por recordar. ¡Quedás al día!</p>
+                  <p className={styles.emptyText}>No hay turnos para recordar por ahora.</p>
                 </Card>
               ) : (
                 <div className={styles.turnosList}>
@@ -401,7 +419,7 @@ export default function Dashboard() {
             {/* Deudores */}
             {stats.deudores?.length > 0 && (
               <div className={styles.section}>
-                <h2 className={styles.sectionTitle}>Deudores ({stats.deudores.length})</h2>
+                <h2 className={styles.sectionTitle}>Te deben ({stats.deudores.length})</h2>
                 <div className={styles.deudoresList}>
                   {stats.deudores.map((t) => (
                     <div key={t.id} className={styles.listItem}>
@@ -419,13 +437,13 @@ export default function Dashboard() {
             {/* Stock bajo */}
             {stats.stockBajo?.length > 0 && (
               <div className={styles.section}>
-                <h2 className={styles.sectionTitle}>Productos con stock bajo ({stats.stockBajo.length})</h2>
+                <h2 className={styles.sectionTitle}>Productos por reponer ({stats.stockBajo.length})</h2>
                 <div className={styles.deudoresList}>
                   {stats.stockBajo.map((p) => (
                     <div key={p.id} className={styles.listItem}>
                       <div className={styles.listInfo}>
                         <span className={styles.listCliente}>{p.nombre}</span>
-                        <span className={styles.listServicio}>Stock: {p.stock} / mín {p.stockMinimo}</span>
+                        <span className={styles.listServicio}>{p.stock <= 0 ? 'Sin stock' : `Quedan ${p.stock}`}</span>
                       </div>
                       <Link href="/productos" className={styles.listLink}>Reponer</Link>
                     </div>
@@ -434,43 +452,31 @@ export default function Dashboard() {
               </div>
             )}
             </div>
-            {/* Análisis (en desktop va a la columna izquierda) */}
+            {/* Cómo viene el negocio: al costado */}
             <div className={styles.colIzq}>
             {/* Gráfico de ingresos últimos 30 días */}
             <Card className={styles.mainCard}>
               <div className={styles.chartHeader}>
                 <div className={styles.chartTitleGroup}>
-                  <h2 className={styles.sectionTitle}>Ingresos {etiquetaRango}</h2>
+                  <h2 className={styles.sectionTitle}>Plata que entró</h2>
                   <p className={styles.chartSub}>
-                    {formatearMonto(ing.ultimos30)} en total
-                    {Number(ing.rangoAnterior) > 0 && ` · ${formatearMonto(ing.rangoAnterior)} en el período anterior`}
+                    {formatearMonto(ing.ultimos30)}, {etiquetaRango}
+                    {Number(ing.rangoAnterior) > 0 && ` (antes ${formatearMonto(ing.rangoAnterior)})`}
                   </p>
                 </div>
-              <div className={styles.chartStat}>
-                <span className={`${styles.chartStatValue} ${styles[tendenciaTono]}`}>
-                  {(() => {
-                    const diff = (ing.ultimos30 || 0) - (ing.rangoAnterior || 0);
-                    if (!ing.tieneRangoAnterior) return formatearMonto(ing.ultimos30);
-                    return `${diff >= 0 ? '+' : '-'}${formatearMonto(Math.abs(diff))} vs período anterior`;
-                  })()}
-                </span>
-                <span className={`${styles.chartStatChange} ${styles[changeTone]}`}>
-                  {ing.tieneRangoAnterior ? (
-                    <>
-                      {badgeDir === 'up' && <Icono nombre="trendingUp" size={12} />}
-                      {badgeDir === 'down' && <Icono nombre="trendingDown" size={12} />}
-                      {badgeText || '0%'}
-                    </>
-                  ) : 'Sin datos anteriores'}
-                </span>
-              </div>
+                {badgeText && Number(ing.ultimos30) > 0 && (
+                  <span className={`${styles.chartStatChange} ${styles[changeTone]}`}>
+                    {badgeDir !== 'flat' && <Icono nombre={badgeDir === 'up' ? 'trendingUp' : 'trendingDown'} size={16} />}
+                    {badgeText}
+                  </span>
+                )}
               </div>
 
               <div className={styles.chartRangoRow}>
                 <RangoSelector value={rango} onChange={setRango} />
               </div>
 
-              <Grafico type="area" data={stats.series30} height={220} formatearValor={formatearMonto} />
+              <Grafico type="caja" data={stats.series30} height={220} formatearValor={formatearMonto} />
 
               <div className={styles.chartMiniRow}>
                 <div className={styles.chartMini}>
@@ -478,7 +484,7 @@ export default function Dashboard() {
                   <span className={styles.chartMiniLabel}>Hoy</span>
                 </div>
                 <div className={styles.chartMini}>
-                  <span className={styles.chartMiniValue}>{formatearMonto(ing.promedioDiario)}</span>
+                  <span className={styles.chartMiniValue}>{formatearMonto(Math.round(ing.promedioDiario))}</span>
                   <span className={styles.chartMiniLabel}>Promedio diario</span>
                 </div>
                 <div className={styles.chartMini}>
@@ -590,41 +596,6 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {/* Funciones inteligentes (IA + automatizaciones) */}
-          <Card className={styles.onboardingCard}>
-            <div className={styles.onboardingIcon}><Icono nombre="sparkles" size={30} /></div>
-            <h3 className={styles.onboardingTitle}>Funciones inteligentes</h3>
-            <div className={styles.onboardingSteps}>
-              <Link href="/turnos" className={styles.step}>
-                <span className={styles.stepNum}>1</span>
-                <div>
-                  <div className={styles.stepTitle}>Agendá desde WhatsApp</div>
-                  <div className={styles.stepDesc}>Pegá el mensaje del cliente y la IA arma el turno</div>
-                </div>
-              </Link>
-              <Link href="/mensajes" className={styles.step}>
-                <span className={styles.stepNum}>2</span>
-                <div>
-                  <div className={styles.stepTitle}>Mensajes automáticos</div>
-                  <div className={styles.stepDesc}>Recordatorios, cumpleaños y parte diario listos para enviar</div>
-                </div>
-              </Link>
-              <Link href="/presupuestos" className={styles.step}>
-                <span className={styles.stepNum}>3</span>
-                <div>
-                  <div className={styles.stepTitle}>Presupuestos con IA</div>
-                  <div className={styles.stepDesc}>Describí lo que querés cotizar y la IA arma los ítems</div>
-                </div>
-              </Link>
-              <Link href="/ia" className={styles.step}>
-                <span className={styles.stepNum}>4</span>
-                <div>
-                  <div className={styles.stepTitle}>Asistente IA</div>
-                  <div className={styles.stepDesc}>Consultá tus datos del negocio con lenguaje natural</div>
-                </div>
-              </Link>
-            </div>
-          </Card>
         </>
       )}
     </div>

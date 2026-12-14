@@ -172,7 +172,7 @@ export default function ValorarServicio() {
           </button>
         </form>
 
-        <Link href="/reservar" className={styles.linkVolver}>← Volver a B&T Manager</Link>
+        <Link href="/reservar" className={styles.linkVolver}>Volver a B&T Manager</Link>
       </div>
     </div>
   );

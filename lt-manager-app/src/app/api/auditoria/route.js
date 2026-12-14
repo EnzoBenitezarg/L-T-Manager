@@ -16,6 +16,7 @@ export async function GET() {
     });
     return NextResponse.json(registros);
   } catch (error) {
+    console.error('[auditoria]', error);
     return NextResponse.json({ error: 'Error al obtener la auditoría' }, { status: 500 });
   }
 }

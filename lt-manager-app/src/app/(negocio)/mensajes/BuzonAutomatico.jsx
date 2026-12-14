@@ -10,7 +10,7 @@ import styles from './BuzonAutomatico.module.css';
 const TIPOS = {
   RECORDATORIO: { label: '🔔 Recordatorio', para: (m) => (m.turno ? `Turno del ${new Date(m.turno.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}hs` : '') },
   PARTE_DIARIO: { label: '📊 Parte diario', para: () => '' },
-  CIERRE_CAJA: { label: '🔒 Cierre de caja', para: () => '' },
+  CIERRE_CAJA: { label: 'Cierre de caja', para: () => '' },
   CUMPLEANOS: { label: '🎂 Cumpleaños', para: (m) => (m.cliente ? m.cliente.nombre : '') },
   REACTIVACION: { label: '💫 Reactivación', para: (m) => (m.cliente ? m.cliente.nombre : '') },
   OFERTA_SLOT: { label: '🎁 Turno liberado', para: (m) => (m.cliente ? m.cliente.nombre : '') },
@@ -88,7 +88,7 @@ export default function BuzonAutomatico() {
         setGuardando(false);
         return;
       }
-      setAviso('✅ Configuración guardada');
+      setAviso('Configuración guardada');
       setGuardando(false);
       setTimeout(() => setAviso(''), 2500);
     } catch {
@@ -106,7 +106,7 @@ export default function BuzonAutomatico() {
       if (d.ok) {
         setPendientes(d.buzon?.pendientes || []);
         setResultados(d.resultados || null);
-        setAviso('✅ Buzón actualizado');
+        setAviso('Buzón actualizado');
         setTimeout(() => setAviso(''), 2500);
       } else {
         setError(d.error || 'No se pudo generar');
@@ -205,7 +205,7 @@ export default function BuzonAutomatico() {
 
           <div className={styles.fila}>
             <div className={styles.filaTexto}>
-              <div className={styles.filaTitulo}>Cierre de caja 🔒</div>
+              <div className={styles.filaTitulo}>Cierre de caja</div>
               <div className={styles.filaDetalle}>Arma la caja del día con el esperado para contar</div>
             </div>
             <Switch
@@ -290,7 +290,7 @@ export default function BuzonAutomatico() {
             <div className={styles.resultados}>
               <strong>Última corrida:</strong>
               {'\n' + (resumenJobs(resultados) || 'Sin mensajes nuevos.')}
-              {resultados.error && `\n⚠️ ${resultados.error}`}
+              {resultados.error && `\nError: ${resultados.error}`}
             </div>
           )}
 

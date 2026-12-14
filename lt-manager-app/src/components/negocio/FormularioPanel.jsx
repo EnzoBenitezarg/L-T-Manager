@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -155,7 +156,7 @@ export default function FormularioPanel() {
   };
 
   const eliminar = async (f) => {
-    if (!window.confirm(`¿Eliminar "${f.nombre}"? Se borran también sus preguntas.`)) return;
+    if (!(await confirmar(`¿Eliminar "${f.nombre}"?`, { detalle: 'Se borran también sus preguntas.' }))) return;
     await fetch(`/api/formularios/${f.id}`, { method: 'DELETE' });
     toast.success('Formulario eliminado');
     await cargar();

@@ -248,8 +248,6 @@
 .estado {
   font-size: var(--t-xxs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 2px var(--sp-2);
   border-radius: var(--r-full);
   color: var(--c-text-2);

@@ -1,46 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getNegocioActivo } from '@/lib/auth';
 import { exigirAdmin } from '@/lib/apiSegura';
-import { parseConfig, serializarConfig, zonaDe } from '@/lib/negocioConfig';
-
-function fechaEnZona(zona) {
-  const partes = new Intl.DateTimeFormat('en-CA', {
-    timeZone: zona,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  const [anio, mes, dia] = partes.split('-').map(Number);
-  return { anio, mes, dia };
-}
-
-async function aplicarRecurrentes(negocio) {
-  const cfg = parseConfig(negocio.config);
-  const items = cfg.gastosRecurrentes || [];
-  if (items.length === 0) return;
-  const fecha = fechaEnZona(zonaDe(cfg));
-  const mesActual = `${fecha.anio}-${String(fecha.mes).padStart(2, '0')}`;
-  if (cfg.recurrentesAplicado === mesActual) return;
-  const aCrear = items.filter((item) => Number(item.diaMes) <= fecha.dia);
-  if (aCrear.length === 0) return;
-  await prisma.$transaction([
-    ...aCrear.map((item) =>
-      prisma.gasto.create({
-        data: {
-          concepto: String(item.concepto),
-          monto: Number(item.monto),
-          categoria: item.categoria ? String(item.categoria) : null,
-          negocioId: negocio.id,
-        },
-      })
-    ),
-    prisma.negocio.update({
-      where: { id: negocio.id },
-      data: { config: serializarConfig({ ...cfg, recurrentesAplicado: mesActual }) },
-    }),
-  ]);
-}
+import { aplicarRecurrentes } from '@/lib/aplicarRecurrentes';
 
 // GET /api/gastos
 export async function GET() {
@@ -52,6 +13,7 @@ export async function GET() {
     const gastos = await prisma.gasto.findMany({ where: { negocioId: negocio.id }, orderBy: { fecha: 'desc' } });
     return NextResponse.json(gastos);
   } catch (error) {
+    console.error('[gastos]', error);
     return NextResponse.json({ error: 'Error al obtener gastos' }, { status: 500 });
   }
 }
@@ -72,6 +34,7 @@ export async function POST(request) {
     });
     return NextResponse.json(gasto, { status: 201 });
   } catch (error) {
+    console.error('[gastos]', error);
     return NextResponse.json({ error: 'Error al crear gasto' }, { status: 500 });
   }
 }

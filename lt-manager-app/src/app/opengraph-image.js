@@ -1,6 +1,8 @@
 import { ImageResponse } from 'next/og';
+import { DIAS_TRIAL } from '@/lib/planes';
+import { MARCA_PATH, MARCA_RADIO, MARCA_VERDE, MARCA_VIEWBOX } from '@/lib/marca';
 
-export const alt = 'B&T Manager — Turnos, cobros y stock sin salir de WhatsApp';
+export const alt = 'B&T Manager: contáselo a Milo y queda anotado';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -14,41 +16,30 @@ export default function OpengraphImage() {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#06060A',
+          background: '#e5f1eb',
           padding: '72px',
-          color: '#F5F5F7',
+          color: '#14241f',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: '#8B5CF6',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 26,
-              fontWeight: 700,
-            }}
-          >
-            B
-          </div>
+          <svg width="48" height="48" viewBox={MARCA_VIEWBOX}>
+            <rect width="64" height="64" rx={MARCA_RADIO} fill={MARCA_VERDE} />
+            <path fill="#ffffff" fillRule="evenodd" d={MARCA_PATH} />
+          </svg>
           <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.4 }}>B&amp;T Manager</div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>
-            Turnos, cobros y stock en orden
+            Contáselo a Milo y queda anotado.
           </div>
-          <div style={{ fontSize: 30, color: '#A1A1AA' }}>sin salir de WhatsApp.</div>
+          <div style={{ fontSize: 30, color: '#3c574c' }}>Turnos, caja, fiado y stock de tu negocio.</div>
         </div>
 
-        <div style={{ display: 'flex', gap: 14, fontSize: 20, color: '#8B5CF6' }}>
+        <div style={{ display: 'flex', gap: 14, fontSize: 20, color: '#0f5b47' }}>
           <span>11 rubros</span>
           <span>·</span>
-          <span>14 días gratis</span>
+          <span>{`${DIAS_TRIAL} días gratis`}</span>
           <span>·</span>
           <span>Sin comisión por turno</span>
         </div>

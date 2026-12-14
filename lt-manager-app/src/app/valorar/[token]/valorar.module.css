@@ -14,7 +14,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-xl);
   padding: var(--sp-8);
-  box-shadow: var(--sh-lg);
+  box-shadow: none;
   text-align: center;
 }
 
@@ -32,7 +32,7 @@
 
 .card h1 {
   font-family: var(--font-brand), var(--font);
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-weight: 800;
   margin: 0 0 var(--sp-3);
   color: var(--c-text);
@@ -51,7 +51,7 @@
 .rotulo {
   display: block;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text-2);
   margin: var(--sp-4) 0 var(--sp-2);
@@ -71,6 +71,8 @@
   border-radius: var(--r-md);
   color: var(--c-text-3);
   transition: color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+  min-width: 48px;
+  min-height: 48px;
 }
 
 .star:hover:not(:disabled) {
@@ -91,7 +93,7 @@
 }
 
 .starLabel {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent-ink);
   margin: var(--sp-2) 0 var(--sp-1);
@@ -120,7 +122,7 @@
 
 .error {
   color: var(--c-red-ink);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   margin: var(--sp-3) 0 0;
   text-align: left;
 }
@@ -160,7 +162,7 @@
   display: block;
   margin-top: var(--sp-5);
   color: var(--c-accent);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
 }

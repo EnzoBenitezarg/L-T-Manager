@@ -1,4 +1,4 @@
-// Skeleton — LT Manager
+// Skeleton — B&T Manager
 //
 // Dos modos:
 //   <Skeleton />                  → bloque shimmer (forma del contenido)

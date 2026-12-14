@@ -52,8 +52,24 @@ const nextConfig = {
   allowedDevOrigins: ['192.168.1.43'],
   // No anunciar la versión de Next ni el framework.
   poweredByHeader: false,
+  // Los errores y avisos del navegador salen también en la terminal de `next dev`:
+  // así abrir-bt-manager.bat los junta con los del servidor (scripts/depurar.mjs).
+  logging: { browserToTerminal: 'warn' },
   async headers() {
-    return [{ source: '/(.*)', headers: headersSeguridad }];
+    return [
+      { source: '/(.*)', headers: headersSeguridad },
+      // La vista previa de "Tu página" muestra la página pública dentro de un
+      // marco del propio panel. Solo ahí se permite enmarcar, y solo desde este
+      // mismo sitio. Gana porque va después (Next aplica la última coincidencia).
+      {
+        source: '/reservar/:negocioId',
+        has: [{ type: 'query', key: 'previa', value: '1' }],
+        headers: [
+          { key: 'Content-Security-Policy', value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+    ];
   },
 };
 

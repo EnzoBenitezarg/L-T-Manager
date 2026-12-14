@@ -125,8 +125,6 @@
 .weekday {
   font-size: var(--t-xxs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--c-text-3);
   text-align: center;
 }

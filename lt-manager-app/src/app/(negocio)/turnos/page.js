@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
@@ -15,10 +17,10 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MenuAcciones from '@/components/ui/MenuAcciones';
 import AIResultBadge from '@/components/negocio/AIResultBadge';
 import { toast } from '@/lib/toast';
+import { abrirCobro, useCobroHecho } from '@/lib/cobroRapido';
 import { aDatetimeLocal } from '@/lib/fecha';
 import styles from './turnos.module.css';
 
-const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
 
 const ESTADOS = {
   PENDIENTE: { label: 'Pendiente', card: 'cardPendiente', tono: 'yellow' },
@@ -75,7 +77,7 @@ function descargarIcs(t) {
   const lineas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ltmanager//LT Manager//ES',
+    'PRODID:-//BT Manager//BT Manager//ES',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
@@ -83,7 +85,7 @@ function descargarIcs(t) {
     `DTSTAMP:${aIcsUTC(new Date())}`,
     `DTSTART:${aIcsUTC(inicio)}`,
     `DTEND:${aIcsUTC(fin)}`,
-    `SUMMARY:${escaparIcs(`Turno: ${servicio} — ${cliente}`)}`,
+    `SUMMARY:${escaparIcs(`${servicio}: ${cliente}`)}`,
     `DESCRIPTION:${escaparIcs(`${servicio}${t.profesional?.nombre ? ` · ${t.profesional.nombre}` : ''} · Estado: ${estadoLabel}`)}`,
     'LOCATION:',
     'END:VEVENT',
@@ -180,7 +182,7 @@ function ReprogramarForm({ turno, clientes, servicios, profesionales, onSave, on
         <select id="servicioId" name="servicioId" value={form.servicioId} onChange={handleChange} required className={styles.select}>
           <option value="">Seleccionar servicio...</option>
           {servicios.map((s) => (
-            <option key={s.id} value={s.id}>{s.nombre} — ${Number(s.precio).toLocaleString('es-AR')} ({s.duracion} min)</option>
+            <option key={s.id} value={s.id}>{s.nombre}, ${Number(s.precio).toLocaleString('es-AR')} ({s.duracion} min)</option>
           ))}
         </select>
       </div>
@@ -193,7 +195,7 @@ function ReprogramarForm({ turno, clientes, servicios, profesionales, onSave, on
         required
       />
       <Input
-        label={`Duración (min)${servicioSeleccionado ? ` — usual: ${servicioSeleccionado.duracion}` : ''}`}
+        label={`Duración en minutos${servicioSeleccionado ? ` (suele ser ${servicioSeleccionado.duracion})` : ''}`}
         name="duracionOverride"
         type="number"
         min="5"
@@ -351,7 +353,7 @@ function TurnoForm({ clientes, servicios, profesionales, fechaDefault, turnosDel
         <select id="servicioId" name="servicioId" value={form.servicioId} onChange={handleChange} required className={styles.select}>
           <option value="">Seleccionar servicio...</option>
           {servicios.map((s) => (
-            <option key={s.id} value={s.id}>{s.nombre} — ${Number(s.precio).toLocaleString('es-AR')} ({s.duracion} min)</option>
+            <option key={s.id} value={s.id}>{s.nombre}, ${Number(s.precio).toLocaleString('es-AR')} ({s.duracion} min)</option>
           ))}
         </select>
       </div>
@@ -364,7 +366,7 @@ function TurnoForm({ clientes, servicios, profesionales, fechaDefault, turnosDel
         required
       />
       <Input
-        label={`Duración (min)${servicioSeleccionado ? ` — usual: ${servicioSeleccionado.duracion}` : ''}`}
+        label={`Duración en minutos${servicioSeleccionado ? ` (suele ser ${servicioSeleccionado.duracion})` : ''}`}
         name="duracionOverride"
         type="number"
         min="5"
@@ -484,12 +486,20 @@ function BloqueoForm({ onSave, onCancel, loading }) {
 
 export default function TurnosPage() {
   const [turnos, setTurnos] = useState([]);
+  const [verHorarios, setVerHorarios] = useState(false);
+  useEffect(() => {
+    fetch('/api/reservas')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setVerHorarios(!!d?.puedeVer))
+      .catch(() => {});
+  }, []);
   const [turnosSemana, setTurnosSemana] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [servicios, setServicios] = useState([]);
   const [miembros, setMiembros] = useState([]);
   const [bloqueos, setBloqueos] = useState([]);
   const [espera, setEspera] = useState([]);
+  const [esperaCargada, setEsperaCargada] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -500,18 +510,6 @@ export default function TurnosPage() {
   const [selectedMonth, setSelectedMonth] = useState(() => toDateString(new Date()).slice(0, 7));
   const [turnosMes, setTurnosMes] = useState([]);
   const [sugeridoEspera, setSugeridoEspera] = useState(null);
-  const [cobroTurno, setCobroTurno] = useState(null);
-  const [cobroMonto, setCobroMonto] = useState('');
-  const [cobroMetodo, setCobroMetodo] = useState('EFECTIVO');
-  const [cobroPropina, setCobroPropina] = useState('');
-  const [cobroSaving, setCobroSaving] = useState(false);
-  // F21: venta opcional de productos junto al cobro del turno
-  const [cobroCatalogo, setCobroCatalogo] = useState([]);
-  const [cobroProductos, setCobroProductos] = useState([]);
-  const [cobroBusqueda, setCobroBusqueda] = useState('');
-  const [cobroProdSel, setCobroProdSel] = useState('');
-  const [cobroProdCant, setCobroProdCant] = useState('1');
-  const [cobroProdPrecio, setCobroProdPrecio] = useState('');
   const [moverTurno, setMoverTurno] = useState(null);
   const [turnoABorrar, setTurnoABorrar] = useState(null);
   const [bloqueoABorrar, setBloqueoABorrar] = useState(null);
@@ -528,8 +526,9 @@ export default function TurnosPage() {
   const [agendando, setAgendando] = useState(false);
   const [parseoAgendado, setParseoAgendado] = useState(null);
 
-  const fetchTurnos = useCallback(async (fecha) => {
-    setLoading(true);
+  // `silencioso`: actualiza sin volver a mostrar el esqueleto (p. ej. después de cobrar).
+  const fetchTurnos = useCallback(async (fecha, { silencioso = false } = {}) => {
+    if (!silencioso) setLoading(true);
     try {
       const res = await fetch(`/api/turnos?fecha=${fecha}`);
       setTurnos(await res.json());
@@ -552,9 +551,12 @@ export default function TurnosPage() {
   const fetchEspera = useCallback(async () => {
     try {
       const res = await fetch('/api/espera');
-      setEspera(await res.json());
+      const data = await res.json();
+      setEspera(Array.isArray(data) ? data : []);
     } catch {
       setEspera([]);
+    } finally {
+      setEsperaCargada(true);
     }
   }, []);
 
@@ -572,6 +574,8 @@ export default function TurnosPage() {
   }, []);
 
   useEffect(() => { fetchTurnos(selectedDate); }, [fetchTurnos, selectedDate]);
+  // Cobrado desde el panel de cobro: la agenda se pone al día sola.
+  useCobroHecho(() => fetchTurnos(selectedDate, { silencioso: true }));
   useEffect(() => { fetchSupport(); fetchBloqueos(); fetchEspera(); }, [fetchSupport, fetchBloqueos, fetchEspera]);
 
   const handleSave = async (form) => {
@@ -809,101 +813,6 @@ export default function TurnosPage() {
     }
   };
 
-  // Abrir modal de cobro del turno (cobro publicado al finalizar)
-  const abrirCobro = (t) => {
-    setCobroTurno(t);
-    setCobroMonto(String(Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0))));
-    setCobroMetodo('EFECTIVO');
-    setCobroPropina('');
-    setCobroProductos([]);
-    setCobroBusqueda('');
-    setCobroProdSel('');
-    setCobroProdCant('1');
-    setCobroProdPrecio('');
-  };
-
-  // F21: catálogo de productos disponible al cobrar (se busca en el modal)
-  useEffect(() => {
-    let activo = true;
-    fetch('/api/productos')
-      .then((r) => r.json())
-      .then((data) => {
-        if (activo && Array.isArray(data)) setCobroCatalogo(data.filter((p) => p.stock > 0));
-      })
-      .catch(() => {});
-    return () => { activo = false; };
-  }, []);
-
-  const filtrarProductos = (t) => {
-    const q = t.nombre.toLowerCase();
-    return t.stock > 0 && (t.nombre.toLowerCase().includes(cobroBusqueda.toLowerCase()));
-  };
-
-  const agregarProductoCobro = () => {
-    const prod = cobroCatalogo.find((p) => p.id === Number(cobroProdSel));
-    if (!prod) {
-      toast.error('Elegí un producto');
-      return;
-    }
-    const cantidad = Math.max(1, Math.floor(Number(cobroProdCant) || 1));
-    if (cantidad > prod.stock) {
-      toast.error(`Stock insuficiente de ${prod.nombre} (${prod.stock})`);
-      return;
-    }
-    const precio = Number(cobroProdPrecio) > 0 ? Math.round(Number(cobroProdPrecio) * 100) / 100 : prod.precio;
-    setCobroProductos((prev) => [...prev, { productoId: prod.id, nombre: prod.nombre, cantidad, precio, stock: prod.stock }]);
-    setCobroProdSel('');
-    setCobroProdCant('1');
-    setCobroProdPrecio('');
-  };
-
-  const quitarProductoCobro = (idx) => {
-    setCobroProductos((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const cobroProductosSubtotal = cobroProductos.reduce((s, it) => s + it.precio * it.cantidad, 0);
-
-  const cobrarTurno = async (e) => {
-    e.preventDefault();
-    if (!cobroTurno) return;
-    if (!cobroMonto) {
-      toast.error('Ingresá el monto a cobrar');
-      return;
-    }
-    setCobroSaving(true);
-    try {
-      const res = await fetch('/api/cobros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          turnoId: cobroTurno.id,
-          monto: Number(cobroMonto),
-          metodo: cobroMetodo,
-          propina: Number(cobroPropina) || 0,
-          descuento: 0,
-          // F21: venta opcional de productos en el mismo comprobante
-          productos: cobroProductos.map((it) => ({
-            productoId: it.productoId,
-            cantidad: it.cantidad,
-            precio: it.precio,
-          })),
-        }),
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        toast.error(d.error || 'No se pudo cobrar');
-      } else {
-        toast.success(`Cobrado $${Number(cobroMonto).toLocaleString('es-AR')} a ${cobroTurno.cliente?.nombre}`);
-        setCobroTurno(null);
-      }
-      await fetchTurnos(selectedDate);
-    } catch {
-      toast.error('Error de conexión');
-    } finally {
-      setCobroSaving(false);
-    }
-  };
-
   const marcarDeudaDesdeTurno = async (t) => {
     await fetch('/api/cobros', {
       method: 'PATCH',
@@ -1056,6 +965,7 @@ export default function TurnosPage() {
     const puedeReagendar = t.estado !== 'COMPLETADO' && t.estado !== 'CANCELADO';
 
     const acciones = [
+      activo && !t.confirmado && waConfirmar && { id: 'cobrar', label: 'Cobrar', icono: 'cash', onClick: () => abrirCobro({ turno: t }) },
       puedeReagendar && { id: 'reagendar', label: 'Reagendar', icono: 'edit', onClick: () => setMoverTurno(t) },
       waRecordar && { id: 'recordar', label: 'Recordar por WhatsApp', icono: 'send', onClick: () => window.open(waRecordar, '_blank', 'noopener,noreferrer') },
       activo && t.tokenConfirmacion && { id: 'link', label: 'Copiar link de confirmación', icono: 'link', onClick: () => copiarLink(t) },
@@ -1107,7 +1017,7 @@ export default function TurnosPage() {
             </a>
           )}
           {activo && (t.confirmado || !waConfirmar) && (
-            <Button variant="ghostGreen" size="sm" onClick={() => abrirCobro(t)}>
+            <Button variant="ghostGreen" size="sm" onClick={() => abrirCobro({ turno: t })}>
               <Icono nombre="cash" size={15} /> Cobrar
             </Button>
           )}
@@ -1121,11 +1031,16 @@ export default function TurnosPage() {
     <div className={styles.page}>
       <PageHeader
         title="Turnos"
-        subtitle={`${turnos.length} turno${turnos.length !== 1 ? 's' : ''} en este día`}
+        subtitle={<Cifra cargando={loading} ancho="16ch">{`${turnos.length} turno${turnos.length !== 1 ? 's' : ''} en este día`}</Cifra>}
         action={
           <div className={styles.headerActions}>
+            {verHorarios && (
+              <Link href="/configuracion?tab=horarios" className={styles.headerLink}>
+                <Icono nombre="clock" size={18} /> Horarios y reservas
+              </Link>
+            )}
             <Button variant="ghost" onClick={() => { setParseoMsg(''); setParseo(null); setParseoError(''); setShowParseo(true); }}>
-              <Icono nombre="sparkles" size={15} /> Desde WhatsApp
+              <Icono nombre="whatsapp" size={18} /> Pegar mensaje
             </Button>
             <Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={16} /> Nuevo turno</Button>
           </div>
@@ -1186,14 +1101,10 @@ export default function TurnosPage() {
           </div>
         )}
 
-        <Button variant="secondary" size="sm" onClick={() => setShowBloqueo(true)}><Icono nombre="lock" size={16} /> Bloqueo</Button>
-      </div>
-
-      {/* Lista de espera access */}
-      <div className={styles.esperaBar}>
-        <button className={styles.esperaBarBtn} onClick={() => setShowEspera(true)}>
-          <Icono nombre="fileText" size={16} /> Lista de espera ({espera.length})
-        </button>
+        <div className={styles.extras}>
+          <Button variant="secondary" onClick={() => setShowEspera(true)}><span>Lista de espera (<Cifra cargando={!esperaCargada} ancho="1ch">{espera.length}</Cifra>)</span></Button>
+          <Button variant="secondary" onClick={() => setShowBloqueo(true)}><Icono nombre="lock" size={16} /> Bloqueo</Button>
+        </div>
       </div>
 
       {loading ? (
@@ -1517,115 +1428,6 @@ export default function TurnosPage() {
         loading={borrando}
       />
 
-      {cobroTurno && (
-        <Modal title={`Cobrar a ${cobroTurno.cliente?.nombre}`} onClose={() => setCobroTurno(null)}>
-          <form onSubmit={cobrarTurno} className={styles.form}>
-            <div className={styles.cobroServicio}>
-              {cobroTurno.servicio?.nombre} · {new Date(cobroTurno.fecha).toLocaleDateString('es-AR')} {new Date(cobroTurno.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
-            </div>
-            <Input
-              label="Monto ($) *"
-              type="number"
-              min="0"
-              step="0.01"
-              value={cobroMonto}
-              onChange={(e) => setCobroMonto(e.target.value)}
-              required
-            />
-            <div className={styles.row}>
-              <Input
-                label="Propina ($)"
-                type="number"
-                min="0"
-                step="0.01"
-                value={cobroPropina}
-                onChange={(e) => setCobroPropina(e.target.value)}
-              />
-              <div className={styles.formGroup}>
-                <label className={styles.label}>Método *</label>
-                <select className={styles.select} value={cobroMetodo} onChange={(e) => setCobroMetodo(e.target.value)}>
-                  {METODOS.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-            </div>
-            {cobroCatalogo.length > 0 && (
-              <div className={styles.cobroProductos}>
-                <div className={styles.cobroProductosTitulo}>¿Vender productos? <span className={styles.cobroProductosOpc}>opcional</span></div>
-                <div className={styles.row}>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Producto</label>
-                    <input
-                      className={styles.input}
-                      list="cobro-productos"
-                      placeholder="Buscar..."
-                      value={cobroBusqueda}
-                      onChange={(e) => { setCobroBusqueda(e.target.value); setCobroProdSel(''); }}
-                    />
-                    <datalist id="cobro-productos">
-                      {cobroCatalogo.filter(filtrarProductos).map((p) => (
-                        <option key={p.id} value={p.id}>{p.nombre} · ${Number(p.precio).toLocaleString('es-AR')} · stock {p.stock}</option>
-                      ))}
-                    </datalist>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Cant.</label>
-                    <input
-                      className={styles.input}
-                      type="number"
-                      min="1"
-                      value={cobroProdCant}
-                      onChange={(e) => setCobroProdCant(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className={styles.row}>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Precio ($)</label>
-                    <input
-                      className={styles.input}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="unitario (default)"
-                      value={cobroProdPrecio}
-                      onChange={(e) => setCobroProdPrecio(e.target.value)}
-                    />
-                  </div>
-                  <div className={styles.cobroProductosAdd}>
-                    <Button type="button" variant="ghost" onClick={agregarProductoCobro}>
-                      <Icono nombre="plus" size={16} /> Agregar
-                    </Button>
-                  </div>
-                </div>
-                {cobroProductos.length > 0 && (
-                  <div className={styles.cobroProductosList}>
-                    {cobroProductos.map((it, idx) => (
-                      <div key={`${it.productoId}-${idx}`} className={styles.cobroProductosItem}>
-                        <span className={styles.cobroProductosNombre}>{it.cantidad} × {it.nombre}</span>
-                        <span className={styles.cobroProductosMonto}>${(it.precio * it.cantidad).toLocaleString('es-AR')}</span>
-                        <Button variant="ghostRed" size="iconSm" type="button" onClick={() => quitarProductoCobro(idx)} title="Quitar" aria-label={`Quitar ${it.nombre}`}>
-                          <Icono nombre="trash" size={14} />
-                        </Button>
-                      </div>
-                    ))}
-                    <div className={styles.cobroProductosTotal}>
-                      Productos: <strong>${cobroProductosSubtotal.toLocaleString('es-AR')}</strong>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className={styles.formActions}>
-              <Button type="button" variant="ghost" onClick={() => { marcarDeudaDesdeTurno(cobroTurno); setCobroTurno(null); }} disabled={cobroSaving}>
-                Marcar como debe
-              </Button>
-              <Button type="submit" disabled={cobroSaving || !cobroMonto}>
-                {cobroSaving ? 'Cobrando...' : (<><Icono nombre="cash" size={16} /> Cobrar y completar</>)}
-              </Button>
-            </div>
-          </form>
-        </Modal>
-      )}
     </div>
   );
 }

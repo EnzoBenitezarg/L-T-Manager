@@ -1,5 +1,6 @@
 import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import crypto from 'node:crypto';
+import { BASE_URL } from './url.js';
 
 // MercadoPago está disponible solo si hay un access token configurado.
 // Sin token el sistema funciona en "modo desarrollo": no hay cobro real.
@@ -16,11 +17,10 @@ export function mpClient() {
 }
 
 function urlsDeRetorno() {
-  const base = process.env.APP_URL || 'http://localhost:3000';
   return {
-    back: `${base}/plan?mp=retorno`,
-    turno: `${base}/cobros?mp=retorno`,
-    webhook: `${base}/api/webhooks/mercadopago`,
+    back: `${BASE_URL}/plan?mp=retorno`,
+    turno: `${BASE_URL}/cobros?mp=retorno`,
+    webhook: `${BASE_URL}/api/webhooks/mercadopago`,
   };
 }
 
@@ -70,7 +70,8 @@ export async function obtenerPago(pagoId) {
 }
 
 // Resultado normalizado de un pago consultado.
-export function estadoPago(pago) {  if (!pago) return { estado: 'DESCONOCIDO' };
+export function estadoPago(pago) {
+  if (!pago) return { estado: 'DESCONOCIDO' };
   return {
     estado: String(pago.status || 'unknown').toUpperCase(),
     detalle: pago.status_detail || '',
@@ -101,7 +102,8 @@ export function verificarFirmaWebhook({ dataId, requestId, firma, ahora = Date.n
   const v1 = partes.v1;
   if (!ts || !v1) return { ok: false, motivo: 'formato' };
 
-  const emitida = Number(ts) * 1000;
+  // MercadoPago manda `ts` en milisegundos o en segundos según la versión del aviso.
+  const emitida = Number(ts) > 1e12 ? Number(ts) : Number(ts) * 1000;
   if (!Number.isFinite(emitida) || Math.abs(ahora - emitida) > 10 * 60 * 1000) {
     return { ok: false, motivo: 'expirada' };
   }

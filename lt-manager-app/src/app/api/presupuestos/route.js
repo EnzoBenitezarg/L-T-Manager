@@ -17,6 +17,7 @@ export async function GET() {
       total: p.items.reduce((acc, it) => acc + it.cantidad * it.precioUnitario, 0),
     })));
   } catch (error) {
+    console.error('[presupuestos]', error);
     return NextResponse.json({ error: 'Error al obtener presupuestos' }, { status: 500 });
   }
 }
@@ -72,6 +73,7 @@ export async function POST(request) {
 
     return NextResponse.json({ ...presupuesto, total: presupuesto.items.reduce((acc, it) => acc + it.cantidad * it.precioUnitario, 0) }, { status: 201 });
   } catch (error) {
+    console.error('[presupuestos]', error);
     return NextResponse.json({ error: 'Error al crear presupuesto' }, { status: 500 });
   }
 }

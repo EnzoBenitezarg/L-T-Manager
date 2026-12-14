@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirAdmin } from '@/lib/apiSegura';
-import { comisionesPendientes } from '@/lib/reportes';
+import { comisionesDelNegocio } from '@/lib/comisiones';
 
 // GET /api/comisiones -> { pendientes, historial }
 export async function GET() {
@@ -10,25 +10,10 @@ export async function GET() {
   const negocio = ctx.negocio;
 
   try {
-    const [pagos, miembros, cierres] = await Promise.all([
-      prisma.pago.findMany({
-        where: { negocioId: negocio.id, comision: { gt: 0 } },
-        orderBy: { fecha: 'asc' },
-      }),
-      prisma.miembro.findMany({
-        where: { negocioId: negocio.id },
-        include: { usuario: { select: { nombre: true } } },
-      }),
-      prisma.cierreComision.findMany({
-        where: { negocioId: negocio.id },
-        orderBy: { creadoEn: 'desc' },
-        take: 50,
-        include: { miembro: { include: { usuario: { select: { nombre: true } } } } },
-      }),
-    ]);
+    const { pendientes, cierres } = await comisionesDelNegocio(negocio.id);
 
     return NextResponse.json({
-      pendientes: comisionesPendientes(pagos, miembros, cierres),
+      pendientes,
       historial: cierres.map((c) => ({
         id: c.id,
         miembroId: c.miembroId,
@@ -41,7 +26,8 @@ export async function GET() {
         creadoEn: c.creadoEn,
       })),
     });
-  } catch {
+  } catch (error) {
+    console.error('[comisiones]', error);
     return NextResponse.json({ error: 'Error al obtener comisiones' }, { status: 500 });
   }
 }
@@ -114,7 +100,8 @@ export async function POST(request) {
     });
 
     return NextResponse.json({ cierre }, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error('[comisiones]', error);
     return NextResponse.json({ error: 'Error al cerrar comisiones' }, { status: 500 });
   }
 }

@@ -64,7 +64,6 @@ export default function CookiesPage() {
 
   return (
     <article className={styles.articulo}>
-      <p className={styles.eyebrow}>Legal</p>
       <h1 className={styles.h1}>Política de Cookies</h1>
       <p className={styles.meta}>Versión {VERSION_COOKIES}</p>
 

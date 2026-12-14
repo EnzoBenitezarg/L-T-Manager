@@ -12,9 +12,9 @@ import RiesgoPanel from './RiesgoPanel';
 import styles from './mensajes.module.css';
 
 const TABS = [
-  { key: 'manual', label: 'Manual', icono: 'send' },
-  { key: 'auto', label: 'Automático', icono: 'zap' },
-  { key: 'riesgo', label: 'En riesgo', icono: 'bell' },
+  { key: 'manual', label: 'Escribir', icono: 'send' },
+  { key: 'auto', label: 'Automáticos', icono: 'zap' },
+  { key: 'riesgo', label: 'Hace mucho que no vienen', icono: 'bell' },
 ];
 
 const NEGOCIO_ESTIMADO = 'tu negocio';
@@ -22,18 +22,18 @@ const LS_TEMPLATES = 'lm_diff_templates';
 const LS_HISTORIAL = 'lm_diff_historial';
 
 const PLANTILLAS_BASE = [
-  { id: 'promo', nombre: '🎉 Promo', texto: '¡Hola {nombre}! 👋 Te escribimos de {negocio}: esta semana tenemos una promo especial para vos. ¿Te reservo un turno?' },
-  { id: 'recordatorio', nombre: '🔔 Recordatorio', texto: '¡Hola {nombre}! Te recordamos que tenés un turno en {negocio}. Si no podés venir, avisanos y lo reprogramamos. ¡Gracias!' },
-  { id: 'cumple', nombre: '🎂 Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos un gran día y te regalamos un detalle en tu próxima visita a {negocio}. 🎁' },
-  { id: 'puntos', nombre: '⭐ Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos acumulados en {negocio}. ¡Pasá a canjearlos en tu próxima visita! ✨' },
-  { id: 'reactivacion', nombre: '💫 Reactivación', texto: '¡Hola {nombre}! Hace rato que no te vemos 😊 En {negocio} te esperamos con una atención especial para tu vuelta. ¿Te anotás?' },
+  { id: 'promo', nombre: 'Promo', texto: '¡Hola {nombre}! 👋 Te escribimos de {negocio}: esta semana tenemos una promo especial para vos. ¿Te reservo un turno?' },
+  { id: 'recordatorio', nombre: 'Recordatorio', texto: '¡Hola {nombre}! Te recordamos que tenés un turno en {negocio}. Si no podés venir, avisanos y lo reprogramamos. ¡Gracias!' },
+  { id: 'cumple', nombre: 'Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos un gran día y te regalamos un detalle en tu próxima visita a {negocio}. 🎁' },
+  { id: 'puntos', nombre: 'Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos acumulados en {negocio}. ¡Pasá a canjearlos en tu próxima visita!' },
+  { id: 'reactivacion', nombre: 'Reactivación', texto: '¡Hola {nombre}! Hace rato que no te vemos 😊 En {negocio} te esperamos con una atención especial para tu vuelta. ¿Te anotás?' },
 ];
 
 const PREFIJOS = [
   { token: '/promo', nombre: 'Promo', texto: '¡Hola {nombre}! 👋 Te escribimos de {negocio}: esta semana tenés una promo especial esperándote. ¿Te reservo un turno?' },
   { token: '/corte', nombre: 'Corte', texto: '¡Hola {nombre}! 💈 Tenemos cortes disponibles en {negocio}. ¿Te reservo un horario?' },
   { token: '/barba', nombre: 'Barba', texto: '¡Hola {nombre}! 🪒 Pasá por {negocio} y dale forma a tu barba. ¿Cuándo venís?' },
-  { token: '/duo', nombre: 'Corte+barba', texto: '¡Hola {nombre}! ✨ Combo corte + barba en {negocio} a precio especial. ¿Te anotás esta semana?' },
+  { token: '/duo', nombre: 'Corte+barba', texto: '¡Hola {nombre}! Combo corte + barba en {negocio} a precio especial. ¿Te anotás esta semana?' },
   { token: '/navi', nombre: 'Navidad', texto: '¡Hola {nombre}! 🎄 Te deseamos muy felices fiestas de parte de {negocio}. Te esperamos para que quedes impecable.' },
   { token: '/cumple', nombre: 'Cumpleaños', texto: '¡Feliz cumpleaños {nombre}! 🎂 Te deseamos lo mejor y te esperamos en {negocio} para celebrarlo. 🎁' },
   { token: '/puntos', nombre: 'Puntos', texto: '¡Hola {nombre}! Tenés {puntos} puntos en {negocio}. ¡Pasá a canjearlos! ⭐' },
@@ -48,12 +48,12 @@ const PREFIJOS = [
 ];
 
 const PLACEHOLDERS = [
-  { token: '{nombre}', label: 'Nombre', icon: '👤' },
-  { token: '{puntos}', label: 'Puntos', icon: '⭐' },
-  { token: '{saludo}', label: 'Saludo', icon: '👋' },
-  { token: '{cumple}', label: 'Cumple', icon: '🎂' },
-  { token: '{fecha}', label: 'Fecha', icon: '📅' },
-  { token: '{negocio}', label: 'Negocio', icon: '🏪' },
+  { token: '{nombre}', label: 'Nombre' },
+  { token: '{puntos}', label: 'Puntos' },
+  { token: '{saludo}', label: 'Saludo' },
+  { token: '{cumple}', label: 'Cumple' },
+  { token: '{fecha}', label: 'Fecha' },
+  { token: '{negocio}', label: 'Negocio' },
 ];
 
 const ESTIMADO_SALUDO = () => {
@@ -197,7 +197,7 @@ export default function MensajesPage() {
     if (plantillas.some((p) => p.id === id)) {
       nueva = plantillas.map((p) => (p.id === id ? { ...p, texto: mensaje } : p));
     } else {
-      nueva = [...plantillas, { id, nombre: '✏️ Personalizada', texto: mensaje }];
+      nueva = [...plantillas, { id, nombre: 'Personalizada', texto: mensaje }];
     }
     setPlantillas(nueva);
     setPlantillaActiva(id);
@@ -229,7 +229,7 @@ export default function MensajesPage() {
       .filter((c) => c.telefono)
       .map((c) => {
         let msg = textoParaCliente(mensaje, c, negocioNombre);
-        if (incluirFirma) msg = `${msg}\n\n— ${negocioNombre || NEGOCIO_ESTIMADO} —`;
+        if (incluirFirma) msg = `${msg}\n\n${negocioNombre || NEGOCIO_ESTIMADO}`;
         return {
           id: c.id,
           nombre: c.nombre,
@@ -278,7 +278,7 @@ export default function MensajesPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'difusion-whatsapp.txt';
+    a.download = 'mensajes-whatsapp.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -297,14 +297,14 @@ export default function MensajesPage() {
       {vista === 'manual' ? (
         <>
       <PageHeader
-        title="Difusión por WhatsApp"
-        subtitle="Plantillas, prefijos y envío rápido, sin apps"
+        title="Mensajes"
+        subtitle="Elegí el mensaje, elegí a quién y mandalo por WhatsApp."
       />
 
       {historial && (
         <div className={styles.historial}>
           <div>
-            <strong>Última difusión:</strong> {historial.n} mensajes · {historial.fecha}
+            <strong>Último envío:</strong> {historial.n} mensajes · {historial.fecha}
           </div>
           <button type="button" className={styles.miniBtn} onClick={repetirHistorial}>Repetir</button>
         </div>
@@ -315,23 +315,27 @@ export default function MensajesPage() {
           {/* Plantillas */}
           <Card className={styles.section}>
             <div className={styles.sectionTitle}>
-              <span>📄 Plantilla</span>
+              <span>¿Qué les querés decir?</span>
               <button type="button" className={styles.miniBtn} onClick={() => setModoAyuda((v) => !v)}>
-                {modoAyuda ? 'Ocultar ayuda' : 'Ayuda prefijos'}
+                {modoAyuda ? 'Cerrar' : 'Más mensajes listos'}
               </button>
             </div>
 
             {modoAyuda && (
               <div className={styles.ayuda}>
                 <p className={styles.ayudaIntro}>
-                  Escribí un prefijo y un espacio para que se expanda a una frase lista para editar:
+                  Tocá uno y después cambiale lo que quieras:
                 </p>
-                <div className={styles.prefijosGrid}>
+                <div className={styles.chips}>
                   {PREFIJOS.map((p) => (
-                    <div className={styles.prefijoItem} key={p.token}>
-                      <code className={styles.prefijoTok}>{p.token}</code>
-                      <span className={styles.prefijoNom}>{p.nombre}</span>
-                    </div>
+                    <button
+                      type="button"
+                      className={styles.chip}
+                      key={p.token}
+                      onClick={() => { setMensaje(p.texto); setModoAyuda(false); }}
+                    >
+                      {p.nombre}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -345,11 +349,11 @@ export default function MensajesPage() {
                   className={`${styles.chip} ${p.id === plantillaActiva ? styles.chipOn : ''}`}
                   onClick={() => elegirPlantilla(p.id)}
                 >
-                  {p.nombre}
+                  {p.nombre.replace(/^[^\p{L}\p{N}]+/u, '')}
                 </button>
               ))}
               <button type="button" className={styles.chipAdd} onClick={guardarPlantillaActual} title="Guardar mensaje actual como plantilla">
-                ＋ Guardar
+                Guardar este mensaje
               </button>
             </div>
 
@@ -365,7 +369,7 @@ export default function MensajesPage() {
             <div className={styles.vars}>
               {PLACEHOLDERS.map((ph) => (
                 <button type="button" key={ph.token} className={styles.varBtn} onClick={() => insertarPlaceholder(ph.token)} title={ph.label}>
-                  {ph.icon} {ph.label}
+                  {ph.label}
                 </button>
               ))}
             </div>
@@ -377,7 +381,7 @@ export default function MensajesPage() {
               name="busqueda"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="🔍 Buscar por nombre o teléfono..."
+              placeholder="Buscar por nombre o teléfono..."
               className={styles.searchInput}
             />
             <div className={styles.filtros}>
@@ -387,8 +391,8 @@ export default function MensajesPage() {
                 onChange={(e) => setSegmentoActivo(e.target.value)}
               >
                 <option value="todos">Todos</option>
-                <option value="cumple">Cumple este mes 🎂</option>
-                <option value="puntos">Con puntos ⭐</option>
+                <option value="cumple">Cumple este mes</option>
+                <option value="puntos">Con puntos</option>
               </select>
               <select
                 className={styles.select}
@@ -409,9 +413,9 @@ export default function MensajesPage() {
                 <div className={styles.listHeader}>
                   <label className={styles.selectAll}>
                     <input type="checkbox" checked={filtrados.length > 0 && seleccion.size === filtrados.length} onChange={toggleTodos} />
-                    <span>Todo el filtro</span>
+                    <span>Elegir todos</span>
                   </label>
-                  <span className={styles.count}>{seleccion.size} · {filtrados.length}</span>
+                  <span className={styles.count}>{seleccion.size} de {filtrados.length}</span>
                 </div>
                 {filtrados.map((c) => (
                   <div key={c.id} className={styles.clienteRow}>
@@ -431,37 +435,37 @@ export default function MensajesPage() {
 
         <div className={styles.right}>
           <Card className={styles.compose}>
-            <label className={styles.label}>Vista previa</label>
+            <label className={styles.label}>Así lo van a leer</label>
             <div className={styles.previews}>
               {seleccionados.slice(0, 2).map((c) => (
                 <div key={c.id} className={styles.preview}>
                   <div className={styles.previewTitle}>{c.nombre}</div>
                   <div className={styles.previewText}>
-                    {mensaje ? textoParaCliente(mensaje, c, negocioNombre) : '—'}
+                    {mensaje ? textoParaCliente(mensaje, c, negocioNombre) : 'Todavía no escribiste el mensaje.'}
                   </div>
                 </div>
               ))}
               {seleccionados.length === 0 && (
-                <div className={styles.empty}>Seleccioná clientes para ver el mensaje personalizado.</div>
+                <div className={styles.empty}>Elegí un cliente y acá ves el mensaje con su nombre.</div>
               )}
             </div>
           </Card>
 
           <label className={styles.firma}>
             <input type="checkbox" checked={incluirFirma} onChange={(e) => setIncluirFirma(e.target.checked)} />
-            <span>Agregar firma del negocio al final</span>
+            <span>Firmar con el nombre del negocio</span>
           </label>
         </div>
       </div>
 
       {/* Barra de acciones fija abajo */}
-      <div className={styles.actionsBar}>
-        <span className={styles.totalCount}>{totalLinks} listos para difundir</span>
+      <div className={styles.actionsBar} data-barra-fija="1">
+        <span className={styles.totalCount}>{totalLinks === 0 ? 'Elegí al menos un cliente' : `${totalLinks} ${totalLinks === 1 ? 'mensaje listo' : 'mensajes listos'}`}</span>
         <div className={styles.actions}>
-          <Button variant="ghost" onClick={exportarLinks} disabled={!totalLinks}><Icono nombre="save" size={15} /> Archivo</Button>
-          <Button variant="secondary" onClick={copiarLinks} disabled={!totalLinks}><Icono nombre="copy" size={15} /> Copiar</Button>
+          <Button variant="ghost" onClick={exportarLinks} disabled={!totalLinks}><Icono nombre="save" size={15} /> Descargar</Button>
+          <Button variant="secondary" onClick={copiarLinks} disabled={!totalLinks}><Icono nombre="copy" size={15} /> Copiar links</Button>
           <Button variant="primary" onClick={empezarEnvio} disabled={!totalLinks}>
-            <Icono nombre="zap" size={16} /> Empezar envío
+            <Icono nombre="whatsapp" size={18} /> Empezar a mandar
           </Button>
         </div>
       </div>
@@ -470,9 +474,9 @@ export default function MensajesPage() {
       {envioIdx >= 0 && (
         <div className={styles.envioOverlay}>
           <div className={styles.envioPanel}>
-            <div className={styles.envioTitle}>Envío de difusión</div>
+            <div className={styles.envioTitle}>Mandando mensajes</div>
             <div className={styles.envioProgreso}>
-              Cliente {envioIdx + 1} de {envioLinks.length} — presioná «Enviar» en WhatsApp y volvé acá
+              Cliente {envioIdx + 1} de {envioLinks.length}. Tocá «Enviar» en WhatsApp y volvé acá.
             </div>
             <div className={styles.envioBar}>
               <div className={styles.envioFill} style={{ width: `${((envioIdx + 1) / envioLinks.length) * 100}%` }} />
@@ -480,7 +484,7 @@ export default function MensajesPage() {
             <div className={styles.envioBtns}>
               <Button variant="secondary" onClick={cerrarEnvio}>Detener</Button>
               <Button variant="primary" onClick={siguienteEnvio} disabled={envioIdx + 1 >= envioLinks.length}>
-                {envioIdx + 1 >= envioLinks.length ? '¡Listo!' : 'Siguiente →'}
+                {envioIdx + 1 >= envioLinks.length ? '¡Listo!' : 'Siguiente'}
               </Button>
             </div>
           </div>
@@ -490,8 +494,8 @@ export default function MensajesPage() {
       ) : vista === 'riesgo' ? (
         <div>
           <PageHeader
-            title="Clientes en riesgo"
-            subtitle="Sin turnos hace tiempo: reactivalos con un mensaje listo para enviar"
+            title="Hace mucho que no vienen"
+            subtitle="Clientes sin turnos hace tiempo, con un mensaje listo para mandarles."
           />
           <RiesgoPanel />
         </div>
@@ -499,7 +503,7 @@ export default function MensajesPage() {
         <div>
           <PageHeader
             title="Mensajes automáticos"
-            subtitle="Recordatorios, cumpleaños, parte diario y más: la app prepara el mensaje, vos lo enviás"
+            subtitle="La app prepara recordatorios y saludos. Vos los mandás."
           />
           <BuzonAutomatico />
         </div>

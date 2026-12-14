@@ -17,6 +17,7 @@ export async function GET(request) {
     });
     return NextResponse.json(progresos);
   } catch (error) {
+    console.error('[sellos/progreso]', error);
     return NextResponse.json({ error: 'Error al obtener el progreso' }, { status: 500 });
   }
 }
@@ -78,6 +79,7 @@ export async function POST(request) {
       completada: nuevo >= tarjeta.cantidadSellos,
     });
   } catch (error) {
+    console.error('[sellos/progreso]', error);
     return NextResponse.json({ error: 'Error al actualizar los sellos' }, { status: 500 });
   }
 }

@@ -1,5 +1,8 @@
 'use client';
 
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { guardar } from '@/lib/guardar';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import PageHeader from '@/components/ui/PageHeader';
@@ -67,16 +70,12 @@ export default function GastosPage() {
     const payload = {};
     if (apertura != null) payload.apertura = apertura;
     if (conteoReal != null) payload.conteoReal = conteoReal;
-    await fetch('/api/caja', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    if (!(await guardar('/api/caja', 'POST', payload))) return;
     const cRes = await fetch('/api/caja');
     const caja = await cRes.json();
     setResumen(caja.resumen || null);
     setCajaHistorial(caja.historial || []);
-    setCajaSaved('✅ Caja guardada');
+    setCajaSaved('Guardado');
     setTimeout(() => setCajaSaved(''), 2500);
   };
 
@@ -95,7 +94,10 @@ export default function GastosPage() {
   const gastosHoyFinal = resumen != null ? resumen.gastosHoy : gastosHoyLocal;
 
   const totalGastos = gastos.reduce((acc, g) => acc + Number(g.monto), 0);
-  const esperadoCaja = (Number(inicial) || 0) + ingresosHoy - gastosHoyFinal;
+  // Lo calcula el servidor con la apertura guardada; acá se suma lo que se está escribiendo.
+  const esperadoCaja = resumen
+    ? resumen.esperado - resumen.apertura + (Number(inicial) || 0)
+    : (Number(inicial) || 0) + ingresosHoy - gastosHoyFinal;
 
   const porCategoria = gastos.reduce((acc, g) => {
     if (g.categoria) acc[g.categoria] = (acc[g.categoria] || 0) + Number(g.monto);
@@ -109,44 +111,39 @@ export default function GastosPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    await fetch('/api/gastos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-    await fetchData();
+    const ok = await guardar('/api/gastos', 'POST', form);
     setSaving(false);
+    if (!ok) return;
+    await fetchData();
     setShowModal(false);
     setForm({ concepto: '', monto: '', categoria: '' });
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este gasto?')) return;
-    await fetch(`/api/gastos/${id}`, { method: 'DELETE' });
-    await fetchData();
+    if (!(await confirmar('¿Eliminar este gasto?'))) return;
+    if (await guardar(`/api/gastos/${id}`, 'DELETE')) await fetchData();
   };
 
   const handleSaveRec = async (e) => {
     e.preventDefault();
     setRecSaving(true);
-    await fetch('/api/gastos/recurrentes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...recForm, monto: Number(recForm.monto), diaMes: Number(recForm.diaMes) }),
-    });
-    await fetchRecs();
+    const ok = await guardar('/api/gastos/recurrentes', 'POST', { ...recForm, monto: Number(recForm.monto), diaMes: Number(recForm.diaMes) });
     setRecSaving(false);
+    if (!ok) return;
+    await fetchRecs();
     setRecForm({ concepto: '', monto: '', categoria: '', diaMes: '' });
   };
 
   const handleDeleteRec = async (id) => {
-    if (!confirm('¿Eliminar este recurrente?')) return;
-    await fetch(`/api/gastos/recurrentes/${id}`, { method: 'DELETE' });
-    await fetchRecs();
+    if (!(await confirmar('¿Eliminar este gasto fijo?', { detalle: 'No se va a anotar más. Los que ya están anotados quedan.' }))) return;
+    if (await guardar(`/api/gastos/recurrentes/${id}`, 'DELETE')) await fetchRecs();
   };
 
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Gastos y Caja"
-        subtitle="Registrá tus egresos y controlá la caja del día"
-        action={<Button onClick={() => setShowModal(true)}>+ Nuevo gasto</Button>}
+        title="Gastos y caja"
+        action={<Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={18} /> Anotar gasto</Button>}
       />
 
       <div className={styles.tabs}>
@@ -154,7 +151,7 @@ export default function GastosPage() {
           Gastos
         </button>
         <button className={`${styles.tab} ${tab === 'recurrentes' ? styles.tabActive : ''}`} onClick={() => setTab('recurrentes')}>
-          <Icono nombre="refresh" size={15} /> Recurrentes
+          Gastos fijos
         </button>
       </div>
 
@@ -165,29 +162,29 @@ export default function GastosPage() {
         <div className={styles.cajaTitle}><Icono nombre="cash" size={16} /> Caja del día</div>
         <div className={styles.cajaGrid}>
           <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Ingresos de hoy</div>
+            <div className={styles.cajaLabel}>Entró hoy</div>
             <div className={styles.cajaValue}>${ingresosHoy.toLocaleString('es-AR')}</div>
           </div>
           <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Gastos de hoy</div>
-            <div className={styles.cajaValue}>-${gastosHoyFinal.toLocaleString('es-AR')}</div>
+            <div className={styles.cajaLabel}>Salió hoy</div>
+            <div className={styles.cajaValue}>{gastosHoyFinal > 0 ? '-' : ''}${gastosHoyFinal.toLocaleString('es-AR')}</div>
           </div>
           <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Apertura</div>
+            <div className={styles.cajaLabel}>Con cuánto abriste</div>
             <div className={styles.cajaInputRow}>
               <Input type="number" value={inicial} onChange={(e) => setInicial(Number(e.target.value))} placeholder="¿Cuánto arrancaste?" />
               <Button size="sm" variant="secondary" onClick={() => guardarCaja({ apertura: inicial })}>Guardar</Button>
             </div>
           </div>
           <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Esperado en caja</div>
+            <div className={styles.cajaLabel}>Tiene que haber en el cajón</div>
             <div className={`${styles.cajaValue} ${esperadoCaja < 0 ? styles.negativo : ''}`}>${esperadoCaja.toLocaleString('es-AR')}</div>
           </div>
         </div>
 
         {(resumen && (resumen.totalIngresos > 0 || resumen.propinas > 0)) && (
           <div className={styles.metodos}>
-            <div className={styles.cajaLabel}>Ingresos por método de pago</div>
+            <div className={styles.cajaLabel}>Cómo pagaron</div>
             <div className={styles.metodosRow}>
               {METODOS.map((m) => {
                 const val = resumen.ingresosPorMetodo?.[m] || 0;
@@ -205,14 +202,20 @@ export default function GastosPage() {
         )}
 
         <div className={styles.cajaConteo}>
-          <div className={styles.cajaLabel}>Conteo real (para comparar)</div>
+          <div className={styles.cajaLabel}>Contá los billetes al cerrar</div>
           <div className={styles.cajaInputRow}>
-            <Input type="number" value={conteoReal} onChange={(e) => setConteoReal(e.target.value)} placeholder="Conteo al cierre..." />
+            <Input type="number" value={conteoReal} onChange={(e) => setConteoReal(e.target.value)} placeholder="¿Cuánto hay?" />
             <Button size="sm" variant="secondary" onClick={() => guardarCaja({ conteoReal: Number(conteoReal) })} disabled={conteoReal === ''}>Guardar</Button>
           </div>
           {conteoReal !== '' && (
             <div className={styles.diferencia}>
-              Diferencia: <strong>${(Number(conteoReal) - esperadoCaja).toLocaleString('es-AR')}</strong>
+              {Math.round(Number(conteoReal) - esperadoCaja) === 0 ? (
+                <strong>La caja cierra justo.</strong>
+              ) : (
+                <strong>
+                  {Number(conteoReal) > esperadoCaja ? 'Sobran' : 'Faltan'} ${Math.abs(Number(conteoReal) - esperadoCaja).toLocaleString('es-AR')}
+                </strong>
+              )}
             </div>
           )}
           {cajaSaved && <div className={styles.cajaSaved}>{cajaSaved}</div>}
@@ -221,14 +224,14 @@ export default function GastosPage() {
 
       {cajaHistorial.length > 0 && (
         <Card className={styles.cajaHistorial}>
-          <div className={styles.cajaTitle}><Icono nombre="calendar" size={16} /> Historial de caja (últimos días)</div>
+          <div className={styles.cajaTitle}><Icono nombre="calendar" size={16} /> Cajas anteriores</div>
           <div className={styles.cajaHistList}>
             {cajaHistorial.map((c) => (
               <div key={c.id} className={styles.cajaHistItem}>
                 <span className={styles.cajaHistFecha}>{new Date(c.fecha).toLocaleDateString('es-AR')}</span>
-                <span className={styles.cajaHistVal}>Apertura: ${Number(c.apertura).toLocaleString('es-AR')}</span>
+                <span className={styles.cajaHistVal}>Abrió con ${Number(c.apertura).toLocaleString('es-AR')}</span>
                 <span className={styles.cajaHistVal}>
-                  Conteo: {c.conteoReal != null ? `$${Number(c.conteoReal).toLocaleString('es-AR')}` : '—'}
+                  Cerró con {c.conteoReal != null ? `$${Number(c.conteoReal).toLocaleString('es-AR')}` : '—'}
                 </span>
               </div>
             ))}
@@ -237,7 +240,7 @@ export default function GastosPage() {
       )}
 
       <div className={styles.totalBar}>
-        <span>Total gastos registrados:</span>
+        <span>Total de gastos anotados</span>
         <strong>${totalGastos.toLocaleString('es-AR')}</strong>
       </div>
 
@@ -257,7 +260,7 @@ export default function GastosPage() {
       {loading ? (
         <div className={styles.empty}>Cargando...</div>
       ) : gastos.length === 0 ? (
-        <div className={styles.empty}>Todavía no hay gastos registrados.</div>
+        <div className={styles.empty}>Todavía no anotaste ningún gasto.</div>
       ) : (
         <div className={styles.list}>
           {gastos.map((g) => (
@@ -269,7 +272,10 @@ export default function GastosPage() {
               <div className={styles.gastoRight}>
                 <div className={styles.gastoMonto}>-${Number(g.monto).toLocaleString('es-AR')}</div>
                 <div className={styles.gastoFecha}>{new Date(g.fecha).toLocaleDateString('es-AR')}</div>
-                <Button variant="ghost" size="sm" className={styles.deleteBtn} onClick={() => handleDelete(g.id)}>Eliminar</Button>
+                <MenuAcciones
+                  label={`Opciones de ${g.concepto}`}
+                  items={[{ id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => handleDelete(g.id) }]}
+                />
               </div>
             </Card>
           ))}
@@ -277,7 +283,7 @@ export default function GastosPage() {
       )}
 
       {showModal && (
-        <Modal title="Nuevo gasto" onClose={() => setShowModal(false)}>
+        <Modal title="Anotar gasto" onClose={() => setShowModal(false)}>
           <form onSubmit={handleSave} className={styles.form}>
             <Input label="Concepto *" value={form.concepto} onChange={(e) => setForm({ ...form, concepto: e.target.value })} required placeholder="Ej: Compra de insumos" />
             <Input label="Monto ($) *" type="number" min="0" step="0.01" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} required />
@@ -295,9 +301,9 @@ export default function GastosPage() {
       {tab === 'recurrentes' && (
         <div className={styles.recShell}>
           <Card className={styles.recCard}>
-            <div className={styles.recTitle}><Icono nombre="refresh" size={16} /> Gastos recurrentes</div>
+            <div className={styles.recTitle}><Icono nombre="refresh" size={16} /> Gastos fijos</div>
             <p className={styles.recHint}>
-              Definís un gasto fijo y el sistema lo registra solo, una vez por mes, el día indicado.
+              Los cargás una vez y se anotan solos todos los meses, el día que elijas.
             </p>
             {recMeta && (
               <div className={styles.recMeta}>
@@ -307,7 +313,7 @@ export default function GastosPage() {
               </div>
             )}
             {recs.length === 0 ? (
-              <div className={styles.empty}>Todavía no definiste gastos recurrentes.</div>
+              <div className={styles.empty}>Todavía no cargaste gastos fijos, como el alquiler o la luz.</div>
             ) : (
               <div className={styles.recList}>
                 {recs.map((it) => (
@@ -321,7 +327,7 @@ export default function GastosPage() {
                     </div>
                     <div className={styles.recRight}>
                       <div className={styles.recMonto}>${Number(it.monto).toLocaleString('es-AR')}</div>
-                      <button className={styles.recDelete} onClick={() => handleDeleteRec(it.id)} aria-label="Eliminar recurrente">
+                      <button className={styles.recDelete} onClick={() => handleDeleteRec(it.id)} aria-label="Eliminar gasto fijo">
                         <Icono nombre="trash" size={16} />
                       </button>
                     </div>
@@ -332,14 +338,14 @@ export default function GastosPage() {
           </Card>
 
           <Card className={styles.recCard}>
-            <div className={styles.recTitle}>Nuevo recurrente</div>
+            <div className={styles.recTitle}>Nuevo gasto fijo</div>
             <form onSubmit={handleSaveRec} className={styles.form}>
               <Input label="Concepto *" value={recForm.concepto} onChange={(e) => setRecForm({ ...recForm, concepto: e.target.value })} required placeholder="Ej: Alquiler local" />
               <Input label="Monto ($) *" type="number" min="0" step="0.01" value={recForm.monto} onChange={(e) => setRecForm({ ...recForm, monto: e.target.value })} required />
               <Input label="Categoría (opcional)" value={recForm.categoria} onChange={(e) => setRecForm({ ...recForm, categoria: e.target.value })} placeholder="Ej: Alquiler, Servicios" />
               <Input label="Día del mes (1-28) *" type="number" min="1" max="28" step="1" value={recForm.diaMes} onChange={(e) => setRecForm({ ...recForm, diaMes: e.target.value })} required />
               <div className={styles.formActions}>
-                <Button type="submit" disabled={recSaving}>{recSaving ? 'Guardando...' : 'Guardar recurrente'}</Button>
+                <Button type="submit" disabled={recSaving}>{recSaving ? 'Guardando...' : 'Guardar gasto fijo'}</Button>
               </div>
             </form>
           </Card>

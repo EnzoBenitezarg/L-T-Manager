@@ -1,7 +1,12 @@
 'use client';
 
+import Icono from '@/components/ui/Icono';
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { guardar } from '@/lib/guardar';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
@@ -29,6 +34,18 @@ const TRANSICIONES = {
   VENCIDO: ['ENVIADO', 'APROBADO'],
   COBRADO: [],
 };
+
+const ACCION = {
+  ENVIADO: 'Ya lo mandé',
+  APROBADO: 'Lo aceptaron',
+  COBRADO: 'Ya lo pagaron',
+  VENCIDO: 'Marcar vencido',
+};
+
+function enviarWhatsApp(p, mensaje) {
+  const telefono = (p.cliente?.telefono || '').replace(/[^\d]/g, '');
+  window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`, '_blank');
+}
 
 let itemKey = 1;
 const nuevaFila = () => ({ key: itemKey++, descripcion: '', cantidad: '1', precioUnitario: '' });
@@ -127,7 +144,7 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
         />
         {iaError && <div className={styles.iaError}>{iaError}</div>}
         <Button type="button" variant="secondary" size="sm" onClick={sugerirConIA} disabled={iaCargando || !pedido.trim()}>
-          {iaCargando ? 'Pensando...' : '✨ Sugerir ítems'}
+          {iaCargando ? 'Buscando ítems…' : 'Sugerir ítems'}
         </Button>
       </div>
 
@@ -144,7 +161,7 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
       {clienteSel && (
         <div className={styles.seleccionado}>
           {clienteSel.nombre} {clienteSel.telefono ? `· ${clienteSel.telefono}` : ''}
-          <button type="button" className={styles.quitar} onClick={() => setClienteId(null)}>✕</button>
+          <button type="button" className={styles.quitar} onClick={() => setClienteId(null)}><Icono nombre="x" size={18} /></button>
         </div>
       )}
 
@@ -167,11 +184,11 @@ function PresupuestoForm({ onSave, onCancel, loading }) {
           <Input label={undefined} type="number" min="0" step="0.01" placeholder="Precio" value={it.precioUnitario}
             onChange={(e) => cambiarItem(it.key, 'precioUnitario', e.target.value)} />
           <button type="button" className={styles.quitarItem} onClick={() => quitarItem(it.key)}
-            disabled={items.length === 1} aria-label="Quitar ítem">✕</button>
+            disabled={items.length === 1} aria-label="Quitar ítem"><Icono nombre="x" size={18} /></button>
         </div>
       ))}
       <Button type="button" variant="secondary" size="sm" onClick={() => setItems([...items, nuevaFila()])}>
-        + Agregar ítem
+        <Icono nombre="plus" size={18} /> Agregar otro
       </Button>
 
       <div className={styles.totalVivo}>
@@ -205,30 +222,21 @@ export default function PresupuestosPage() {
 
   const handleCrear = async (form) => {
     setSaving(true);
-    await fetch('/api/presupuestos', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    });
-    await fetchData();
+    const ok = await guardar('/api/presupuestos', 'POST', form);
     setSaving(false);
+    if (!ok) return;
+    await fetchData();
     setShowModal(false);
   };
 
   const cambiarEstado = async (p, estado) => {
-    if (estado === 'COBRADO' && !confirm(`¿Marcar el presupuesto Nº ${p.numero} como cobrado?`)) return;
-    await fetch(`/api/presupuestos/${p.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ estado }),
-    });
-    await fetchData();
+    if (estado === 'COBRADO' && !(await confirmar(`¿Marcar el presupuesto Nº ${p.numero} como cobrado?`, { boton: 'Marcar cobrado', variante: 'primary', detalle: `Son ${fmt(p.total || 0)}.` }))) return;
+    if (await guardar(`/api/presupuestos/${p.id}`, 'PATCH', { estado })) await fetchData();
   };
 
   const eliminar = async (p) => {
-    if (!confirm(`¿Eliminar el presupuesto Nº ${p.numero}?`)) return;
-    await fetch(`/api/presupuestos/${p.id}`, { method: 'DELETE' });
-    await fetchData();
+    if (!(await confirmar(`¿Eliminar el presupuesto Nº ${p.numero}?`))) return;
+    if (await guardar(`/api/presupuestos/${p.id}`, 'DELETE')) await fetchData();
   };
 
   const totalPendiente = presupuestos
@@ -239,8 +247,8 @@ export default function PresupuestosPage() {
     <div className={styles.page}>
       <PageHeader
         title="Presupuestos"
-        subtitle={`${presupuestos.length} presupuesto${presupuestos.length !== 1 ? 's' : ''} · ${fmt(totalPendiente)} pendiente`}
-        action={<Button onClick={() => setShowModal(true)}>+ Nuevo presupuesto</Button>}
+        subtitle={<Cifra cargando={loading} ancho="26ch">{`${presupuestos.length} presupuesto${presupuestos.length !== 1 ? 's' : ''} · ${fmt(totalPendiente)} por cobrar`}</Cifra>}
+        action={<Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={18} /> Nuevo presupuesto</Button>}
       />
 
       {loading ? (
@@ -250,9 +258,12 @@ export default function PresupuestosPage() {
       ) : (
         <div className={styles.list}>
           {presupuestos.map((p) => {
+            const pasos = TRANSICIONES[p.estado] || [];
+            // Lo que sigue en el camino: se manda, lo aceptan, se cobra.
+            const sigue = ['ENVIADO', 'APROBADO', 'COBRADO'].find((est) => pasos.includes(est));
             const meta = ESTADO_META[p.estado] || ESTADO_META.NUEVO;
-            const resumen = p.items.map((it) => `${it.descripcion} x${it.cantidad} @ ${fmt(it.precioUnitario)}`).join(' | ') || 'Sin ítems';
-            const waMsg = `Presupuesto Nº ${p.numero} (${meta.label}): ${p.cliente ? p.cliente.nombre : 'Sin cliente'} — ${resumen}. Total: ${fmt(p.total || 0)}`;
+            const resumen = p.items.map((it) => `${it.descripcion} x${it.cantidad} a ${fmt(it.precioUnitario)}`).join(' | ') || 'Sin ítems';
+            const waMsg = `Presupuesto Nº ${p.numero} (${meta.label}): ${p.cliente ? p.cliente.nombre : 'Sin cliente'}: ${resumen}. Total: ${fmt(p.total || 0)}`;
             return (
               <Card key={p.id} className={styles.card}>
                 <div className={styles.cardHead}>
@@ -275,23 +286,25 @@ export default function PresupuestosPage() {
                 </div>
                 {p.notas && <div className={styles.notas}>{p.notas}</div>}
                 <div className={styles.actions}>
-                  {(TRANSICIONES[p.estado] || []).map((est) => (
-                    <Button key={est} variant="ghost" size="sm"
-                      onClick={() => cambiarEstado(p, est)}>
-                      {est === 'ENVIADO' ? 'Marcar enviado' : est === 'VENCIDO' ? 'Marcar vencido' : est === 'APROBADO' ? 'Aprobar' : 'Cobrar'}
+                  {sigue && (
+                    <Button size="sm" onClick={() => cambiarEstado(p, sigue)}>
+                      {ACCION[sigue]}
                     </Button>
-                  ))}
-                  <Button variant="ghostRed" size="iconSm" onClick={() => eliminar(p)}>
-                    Eliminar
+                  )}
+                  <Button variant="secondary" size="sm" onClick={() => enviarWhatsApp(p, waMsg)}>
+                    <Icono nombre="whatsapp" size={18} /> WhatsApp
                   </Button>
                   <PresupuestoPDFBtn presupuesto={p} />
-                  <Button variant="ghost" size="sm"
-                    onClick={() => {
-                      const telefono = (p.cliente?.telefono || '').replace(/[^\d]/g, '');
-                      window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(waMsg)}`, '_blank');
-                    }}>
-                    WhatsApp
-                  </Button>
+                  <MenuAcciones
+                    className={styles.mas}
+                    label={`Más opciones del presupuesto ${p.numero}`}
+                    items={[
+                      ...pasos
+                        .filter((est) => est !== sigue)
+                        .map((est) => ({ id: est, label: ACCION[est], icono: est === 'VENCIDO' ? 'clock' : 'check', onClick: () => cambiarEstado(p, est) })),
+                      { id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => eliminar(p) },
+                    ]}
+                  />
                 </div>
               </Card>
             );

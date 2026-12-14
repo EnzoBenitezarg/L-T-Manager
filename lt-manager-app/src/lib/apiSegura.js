@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getUsuario, getNegocioActivo, getMiembroActivo } from './auth';
-import { esAdminDeNegocio, puedeModulo } from './permisos';
+import { esAdminDeNegocio, esDuenioDeNegocio, puedeModulo } from './permisos';
 import { puedeEntrarAlPanel } from './planes';
 import prisma from './prisma';
 
@@ -53,6 +53,17 @@ export async function exigirModulo(key) {
   const miembro = await getMiembroActivo(base.negocio.id);
   if (!puedeModulo(miembro, key)) {
     return NextResponse.json({ error: 'No tenés permisos para esta acción' }, { status: 403 });
+  }
+  return { ...base, miembro };
+}
+// Solo el dueño del negocio: el titular de la cuenta o un miembro con rol DUENIO.
+// Uso en lo que define cómo trabaja el negocio (horarios y reglas de reserva).
+export async function exigirDuenio() {
+  const base = await exigirNegocio();
+  if (base instanceof Response) return base;
+  const miembro = await getMiembroActivo(base.negocio.id);
+  if (!esDuenioDeNegocio(base.usuario, base.negocio, miembro)) {
+    return NextResponse.json({ error: 'Solo el dueño puede cambiar esto' }, { status: 403 });
   }
   return { ...base, miembro };
 }

@@ -20,13 +20,3 @@ export function venceEl(pase) {
   if (!pase?.vigenciaDias) return null;
   return new Date(new Date(pase.creadoEn).getTime() + Number(pase.vigenciaDias) * 86400000);
 }
-
-// Busca el pase usable más viejo del cliente para el servicio dado.
-export async function buscarPaseUsable(prisma, { negocioId, clienteId, servicioId }) {
-  if (!clienteId || !servicioId) return null;
-  const pases = await prisma.pase.findMany({
-    where: { negocioId, clienteId, activo: true, servicioId },
-    orderBy: { creadoEn: 'asc' },
-  });
-  return pases.find((p) => paseVigente(p)) || null;
-}

@@ -14,7 +14,8 @@ export async function GET() {
     await registrarAccesoAdmin(usuario);
     const resumen = await construirResumenAdmin();
     return NextResponse.json(resumen);
-  } catch {
+  } catch (error) {
+    console.error('[admin/resumen]', error);
     return NextResponse.json({ error: 'Error al obtener el resumen' }, { status: 500 });
   }
 }

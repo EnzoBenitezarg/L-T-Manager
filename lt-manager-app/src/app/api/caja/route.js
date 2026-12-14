@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirAdmin } from '@/lib/apiSegura';
+import { VENTA_VALIDA, efectivoEnCajon, netoPago, totalVenta } from '@/lib/ingresos';
 
 // Fecha local (no UTC) como 'YYYY-MM-DD'
 function toLocalDateString(date) {
@@ -35,7 +36,7 @@ export async function GET(request) {
         select: { fecha: true, monto: true, propina: true, metodo: true, descuento: true },
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id },
+        where: { negocioId: negocio.id, ...VENTA_VALIDA },
         include: { items: true },
       }),
       prisma.gasto.findMany({
@@ -55,19 +56,13 @@ export async function GET(request) {
       const metodo = p.metodo || 'EFECTIVO';
       // Convención: `monto` es el precio de lista y `descuento` la rebaja.
       // La caja cuenta lo que realmente entró.
-      const neto = Math.max(0, Number(p.monto) - Number(p.descuento || 0));
-      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + neto;
+      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + netoPago(p);
       propinas += Number(p.propina) || 0;
     }
     for (const v of ventas) {
       if (toLocalDateString(v.fecha) !== fechaParam) continue;
       const metodo = v.metodo || 'EFECTIVO';
-      const total = v.items.reduce((acc, it) => {
-        const bruto = Number(it.cantidad) * Number(it.precio);
-        const desc = Number(it.descuento) || 0;
-        return acc + bruto * (1 - desc / 100);
-      }, 0);
-      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + total;
+      ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + totalVenta(v);
     }
     // Los abonos de fiado son plata que entró: cuentan igual que un cobro.
     for (const a of abonos) {
@@ -83,7 +78,14 @@ export async function GET(request) {
 
     const apertura = Number(caja?.apertura) || 0;
     const totalIngresos = Object.values(ingresosPorMetodo).reduce((a, b) => a + b, 0) + propinas;
-    const esperado = apertura + totalIngresos - gastosHoy;
+    const delDia = (x) => toLocalDateString(x.fecha) === fechaParam;
+    const esperado = efectivoEnCajon({
+      apertura,
+      pagos: pagos.filter(delDia),
+      ventas: ventas.filter(delDia),
+      abonos: abonos.filter(delDia),
+      gastos: gastos.filter(delDia),
+    });
     const conteoReal = caja?.conteoReal != null ? Number(caja.conteoReal) : null;
 
     const resumen = {
@@ -99,6 +101,7 @@ export async function GET(request) {
 
     return NextResponse.json({ caja, historial, resumen });
   } catch (error) {
+    console.error('[caja]', error);
     return NextResponse.json({ error: 'Error al obtener caja' }, { status: 500 });
   }
 }
@@ -146,6 +149,7 @@ export async function POST(request) {
     }
     return NextResponse.json(caja, { status: 201 });
   } catch (error) {
+    console.error('[caja]', error);
     return NextResponse.json({ error: 'Error al guardar caja' }, { status: 500 });
   }
 }

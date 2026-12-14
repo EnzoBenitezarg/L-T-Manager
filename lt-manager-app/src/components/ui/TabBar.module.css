@@ -1,42 +1,36 @@
+/* Lengüetas: la elegida se llena de verde. */
 .tabs {
   display: flex;
   gap: var(--sp-1);
   padding: var(--sp-1);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border-2);
-  border-radius: var(--r-lg);
   overflow-x: auto;
   scrollbar-width: none;
+  background: var(--c-surface-2);
+  border-radius: var(--r-lg);
 }
 
 .tabs::-webkit-scrollbar { display: none; }
 
 .tab {
   display: inline-flex;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  padding: 0.5rem 0.9rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--c-text-2);
+  min-height: 40px;
+  padding: 0 1rem;
   border-radius: var(--r-md);
-  white-space: nowrap;
-  transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
-  flex: 1;
-}
-
-.tab:hover { color: var(--c-text); background: var(--c-accent-soft); }
-
-.active {
-  background: var(--c-surface);
-  color: var(--c-accent);
+  font-size: 0.9375rem;
   font-weight: 600;
-  box-shadow: var(--sh-xs);
+  white-space: nowrap;
+  color: var(--c-text-2);
+  transition: background-color var(--t-fast), color var(--t-fast);
 }
 
-.active:hover { color: var(--c-accent); background: var(--c-surface); }
+.active, .active:hover { background: var(--c-accent); color: var(--c-on-accent); }
 
-@media (max-width: 600px) {
-  .tab { flex: 1 0 auto; padding: 0.5rem 0.7rem; }
+@media (hover: hover) {
+  .tab:not(.active):hover { background: var(--c-accent-soft); color: var(--c-text); }
 }
+
+@media (max-width: 420px) { .tab { padding: 0 0.75rem; } }

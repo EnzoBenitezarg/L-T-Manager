@@ -1,12 +1,11 @@
-import { Inter, Plus_Jakarta_Sans, Baloo_2 } from 'next/font/google';
+import { Red_Hat_Display, Red_Hat_Text } from 'next/font/google';
 import './globals.css';
-import Providers from '@/components/Providers';
 import { ToastProvider } from '@/components/ui/Toast';
+import Confirmador from '@/components/ui/Confirmador';
 import CookieBanner from '@/components/ui/CookieBanner';
 
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-jakarta' });
-const baloo = Baloo_2({ subsets: ['latin'], display: 'swap', variable: '--font-baloo' });
+const titulo = Red_Hat_Display({ subsets: ['latin'], display: 'swap', variable: '--font-titulo' });
+const texto = Red_Hat_Text({ subsets: ['latin'], display: 'swap', variable: '--font-texto' });
 
 export const metadata = {
   title: 'B&T Manager',
@@ -16,16 +15,15 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" className={`${inter.variable} ${jakarta.variable} ${baloo.variable}`}>
+    <html lang="es" suppressHydrationWarning className={`${titulo.variable} ${texto.variable}`}>
       <body>
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=window.localStorage.getItem('lt-theme')||window.localStorage.getItem('lt-tema');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`,
           }}
         />
-        <Providers>
-          <ToastProvider>{children}</ToastProvider>
-        </Providers>
+        <ToastProvider>{children}</ToastProvider>
+        <Confirmador />
         <CookieBanner />
       </body>
     </html>

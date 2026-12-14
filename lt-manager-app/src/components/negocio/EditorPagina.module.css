@@ -1,0 +1,458 @@
+/* Pantalla "Tu página": editor a la izquierda, la página real a la derecha.
+   Los bloques internos siguen usando HorariosReservas.module.css y TuPagina.module.css. */
+
+.pantalla {
+  max-width: 1480px;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding-bottom: var(--sp-8);
+}
+
+/* ─── Estado de la página ─────────────────────────────── */
+.estado {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.estadoFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-full);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chipOk {
+  background: var(--c-green-dim);
+  color: var(--c-accent-ink);
+}
+
+.chipApagada {
+  background: var(--c-yellow-dim);
+  color: var(--c-yellow-ink);
+}
+
+.link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+
+.accion:hover {
+  background: var(--c-surface-hover);
+}
+
+.accion:active {
+  transform: scale(0.97);
+}
+
+.accion:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.accionPrincipal {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.accionPrincipal:hover {
+  background: var(--c-accent-hover);
+}
+
+/* Avance: qué falta para que la página esté completa. */
+.avance {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.avanceTexto {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--t-sm);
+  color: var(--c-text-2);
+}
+
+.avanceTexto strong {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.barraAvance {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+
+.barraAvance span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-accent);
+  transition: width var(--t-normal);
+}
+
+.falta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.faltaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--r-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.faltaItem:hover {
+  border-style: solid;
+  background: var(--c-surface-hover);
+}
+
+.faltaItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ─── Índice de secciones ─────────────────────────────── */
+.indice {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  gap: var(--sp-1);
+  margin: 0 calc(-1 * var(--sp-1));
+  padding: var(--sp-2) var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--c-bg);
+}
+
+/* Si no entran todas, la última se desvanece: se nota que hay más. */
+.indice {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.indice::-webkit-scrollbar {
+  display: none;
+}
+
+.indiceItem {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.indiceItem:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+.indiceItem[aria-current='true'] {
+  background: var(--c-green-dim);
+  color: var(--c-accent-ink);
+}
+
+.indiceItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Cada bloque deja lugar al índice cuando se salta a él. */
+.ancla {
+  scroll-margin-top: 64px;
+}
+
+/* ─── Vista previa ────────────────────────────────────── */
+.lado {
+  display: none;
+}
+
+.previa {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  height: 100%;
+  min-height: 0;
+}
+
+.previaBarra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.segmento {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.segmentoBoton {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.segmentoBoton[aria-checked='true'] {
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: 0 0 0 1px var(--c-border), 0 1px 2px rgb(15 45 36 / 0.08);
+}
+
+.segmentoBoton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.previaCerrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.escenario {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+
+.dispositivo {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--c-surface);
+}
+
+/* Celular: bisel oscuro y esquinas grandes, como un teléfono de verdad. */
+.celular {
+  border: 10px solid #18211d;
+  border-radius: 34px;
+  box-shadow: var(--sh-lg);
+}
+
+:global([data-theme='dark']) .celular {
+  border-color: #2b3631;
+}
+
+.compu {
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-md);
+}
+
+.marco {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  background: var(--c-bg);
+}
+
+.cargandoPrevia {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--c-surface);
+  font-size: var(--t-sm);
+  color: var(--c-text-3);
+}
+
+.previaNota {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--c-text-3);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* En el celular la vista previa abre a pantalla completa. */
+.botonPrevia {
+  display: inline-flex;
+}
+
+@media (max-width: 1099px) {
+  .lado[data-abierto='true'] {
+    position: fixed;
+    inset: 0;
+    /* Encima del menú (100) y de su velo (150). */
+    z-index: 200;
+    display: flex;
+    padding: var(--sp-3);
+    background: var(--c-bg);
+  }
+
+  .lado[data-abierto='true'] .escenario {
+    padding: var(--sp-2);
+  }
+}
+
+@media (min-width: 1100px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 44%);
+  }
+
+  /* Arranca a la altura del título y entra entera en la pantalla. */
+  .lado {
+    position: sticky;
+    top: var(--sp-8);
+    display: flex;
+    height: calc(100dvh - var(--sp-8) - var(--sp-4));
+  }
+
+  .botonPrevia {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .acciones .accion {
+    justify-content: center;
+  }
+
+  .botonPrevia {
+    grid-column: 1 / -1;
+  }
+
+  .avanceModo {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barraAvance span,
+  .accion,
+  .indiceItem,
+  .segmentoBoton {
+    transition: none;
+  }
+
+  .accion:active {
+    transform: none;
+  }
+}

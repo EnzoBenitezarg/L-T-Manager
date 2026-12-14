@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirModulo } from '@/lib/apiSegura';
 import { validarTurno, ESTADOS_TURNO } from '@/lib/turnos';
+import { bloquearDia } from '@/lib/agenda';
 import { parseConfig } from '@/lib/negocioConfig';
 import { generarOfertaCancelacion } from '@/lib/jobs';
 
@@ -116,6 +117,7 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ ok: true, movidos: nuevos.length });
     }
 
+    let validarCambio = null;
     if (fecha) {
       // Cliente, servicio y duración finales después de la reprogramación
       let nClienteId = clienteId != null ? Number(clienteId) : turno.clienteId;
@@ -142,16 +144,14 @@ export async function PATCH(request, { params }) {
       }
 
       const duracionEfectiva = nDuracion || servicioFinal?.duracion || 0;
-      const errores = await validarTurno({
-        negocioId: negocio.id,
-        inicio: new Date(fecha),
-        duracion: duracionEfectiva,
-        profesionalId: nProfesionalId,
-        ignorarTurnoId: turno.id,
-      });
-      if (errores.length > 0) {
-        return NextResponse.json({ error: errores.join(' ') }, { status: 409 });
-      }
+      validarCambio = () =>
+        validarTurno({
+          negocioId: negocio.id,
+          inicio: new Date(fecha),
+          duracion: duracionEfectiva,
+          profesionalId: nProfesionalId,
+          ignorarTurnoId: turno.id,
+        });
 
       data.fecha = new Date(fecha);
       if (clienteId != null) data.clienteId = nClienteId;
@@ -159,11 +159,29 @@ export async function PATCH(request, { params }) {
       if (duracionOverride != null) data.duracionOverride = nDuracion;
     }
 
-    const actualizado = await prisma.turno.update({
-      where: { id: turno.id },
-      data,
-      include: { cliente: true, servicio: true, profesional: true },
-    });
+    const guardar = (tx) =>
+      tx.turno.update({
+        where: { id: turno.id },
+        data,
+        include: { cliente: true, servicio: true, profesional: true },
+      });
+
+    let actualizado;
+    if (validarCambio) {
+      // Se valida y se guarda con el día bloqueado, para que nadie ocupe el hueco en el medio.
+      const r = await prisma.$transaction(
+        async (tx) => {
+          await bloquearDia(tx, negocio.id, new Date(fecha));
+          const errores = await validarCambio();
+          return errores.length ? { errores } : { turno: await guardar(tx) };
+        },
+        { timeout: 15000 }
+      );
+      if (r.errores) return NextResponse.json({ error: r.errores.join(' ') }, { status: 409 });
+      actualizado = r.turno;
+    } else {
+      actualizado = await guardar(prisma);
+    }
 
     // Cuando se cancela un turno, ofrecer el hueco al primero de la lista de espera.
     if (data.estado === 'CANCELADO') {
@@ -180,6 +198,7 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json(actualizado);
   } catch (error) {
+    console.error('[turnos/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar turno' }, { status: 500 });
   }
 }
@@ -194,6 +213,7 @@ export async function DELETE(request, { params }) {
     await prisma.turno.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[turnos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar turno' }, { status: 500 });
   }
 }

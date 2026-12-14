@@ -117,7 +117,8 @@ export function negociosDelUsuario(usuario) {
     negocios.push(n);
   }
   for (const m of usuario?.miembros || []) {
-    if (!m.negocio || ids.has(m.negocio.id)) continue;
+    // Un miembro desactivado pierde el acceso al negocio.
+    if (!m.negocio || m.activo === false || ids.has(m.negocio.id)) continue;
     ids.add(m.negocio.id);
     negocios.push(m.negocio);
   }

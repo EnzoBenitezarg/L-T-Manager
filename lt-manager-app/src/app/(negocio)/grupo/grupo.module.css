@@ -16,15 +16,13 @@
 .tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .caption {
   text-align: left;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--c-text-3);
   padding-bottom: var(--sp-3);
 }
@@ -38,10 +36,8 @@
 }
 
 .tabla thead th {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--c-text-3);
 }
 
@@ -71,5 +67,5 @@
 .error {
   padding: var(--sp-4);
   color: var(--c-red-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }

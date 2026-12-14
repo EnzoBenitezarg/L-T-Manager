@@ -26,6 +26,7 @@
   font-size: 1.05rem;
   color: var(--c-text);
   text-decoration: none;
+  min-height: 44px;
 }
 
 .brandMark {
@@ -35,16 +36,21 @@
   width: 1.9rem;
   height: 1.9rem;
   border-radius: var(--r-md);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  font-weight: 800;
+}
+
+.brandMark svg {
+  width: 100%;
+  height: 100%;
 }
 
 .volver {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text-2);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .volver:hover {
@@ -68,14 +74,17 @@
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-4);
-  font-size: 0.85rem;
+  gap: 0 var(--sp-5);
+  font-size: 0.9375rem;
 }
 
 .nav a {
   color: var(--c-text-2);
   text-decoration: none;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .nav a:hover {

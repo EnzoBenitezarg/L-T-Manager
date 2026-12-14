@@ -15,10 +15,11 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceDot,
-  Label,
+  ReferenceLine,
   LabelList,
 } from 'recharts';
 import styles from './Grafico.module.css';
+import { serieCaja } from '@/lib/serieCaja';
 
 const FUENTES = 'var(--font), system-ui, sans-serif';
 
@@ -50,11 +51,11 @@ function leerTokens() {
   const cs = getComputedStyle(document.documentElement);
   const valor = (prop, fallback) => cs.getPropertyValue(prop).trim() || fallback;
   return {
-    accent: valor('--c-accent', '#6d5ae0'),
-    borde: valor('--c-border', '#e5e2f2'),
+    accent: valor('--c-accent', '#0f5b47'),
+    borde: valor('--c-border', '#dbe5df'),
     superficie: valor('--c-surface', '#ffffff'),
-    texto2: valor('--c-text-2', '#6d6a80'),
-    texto3: valor('--c-text-3', '#9d9aaf'),
+    texto2: valor('--c-text-2', '#48594f'),
+    texto3: valor('--c-text-3', '#5d6e65'),
   };
 }
 
@@ -86,6 +87,141 @@ function ContenidoTooltip({ active, payload, label, formato }) {
   );
 }
 
+// Plata como columnas de caja: una columna por día (o por semana en rangos
+// largos), la de hoy en el color fuerte, los días sin cobros como una marca
+// mínima y el promedio como línea punteada. Colores por variables CSS.
+
+const fechaCorta = (iso) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+
+const tituloSemana = (desde, hasta) => {
+  const a = new Date(`${desde}T12:00:00`);
+  const b = new Date(`${hasta}T12:00:00`);
+  const mes = (d) => d.toLocaleDateString('es-AR', { month: 'short' });
+  return a.getMonth() === b.getMonth()
+    ? `Semana del ${a.getDate()} al ${b.getDate()} de ${mes(b)}`
+    : `Semana del ${a.getDate()} de ${mes(a)} al ${b.getDate()} de ${mes(b)}`;
+};
+const COLUMNA = 'color-mix(in oklab, var(--c-accent) 55%, var(--c-surface))';
+
+function TooltipCaja({ active, payload, label, formato, promedio }) {
+  if (!active || !payload?.length) return null;
+  const punto = payload[0].payload || {};
+  const valor = Number(payload[0].value) || 0;
+  const semana = Boolean(punto.hasta);
+  // Una semana incompleta (la primera del rango) no se compara: saldría baja.
+  let comparacion = 'Sin cobros';
+  if (semana && punto.dias < 7) comparacion = `Solo ${punto.dias} días del rango`;
+  else if (valor > 0 && promedio > 0) {
+    const pct = Math.round(((valor - promedio) / promedio) * 100);
+    const de = semana ? 'tu semana promedio' : 'tu promedio';
+    comparacion = pct === 0 ? `Igual a ${de}` : `${pct > 0 ? '+' : ''}${pct}% contra ${de}`;
+  }
+  return (
+    <div className={styles.tooltip}>
+      <span className={styles.tooltipFecha}>{semana ? tituloSemana(label, punto.hasta) : fechaLegible(label)}</span>
+      <span className={styles.tooltipValor}>{formato(valor)}</span>
+      <span className={`${styles.tooltipMeta} ${valor > promedio ? styles.tooltipArriba : ''}`}>{comparacion}</span>
+    </div>
+  );
+}
+
+function GraficoCaja({ datos: dias, height, fmt, formatearEje, reduceMotion, className }) {
+  const [activo, setActivo] = useState(null);
+  const { semanal, serie: datos, total, promedio } = serieCaja(dias);
+
+  if (total === 0) {
+    return (
+      <div className={`${styles.cajaVacia} ${className}`} style={{ height: `${height}px` }}>
+        <strong>Todavía no entró plata en estos días.</strong>
+        <span>Cuando cobres, cada día aparece como una columna.</span>
+      </div>
+    );
+  }
+
+  // "Hoy" solo si el rango termina hoy (un rango elegido puede ser del pasado).
+  const ahora = new Date();
+  const hoyIso = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+  const ultimo = datos[datos.length - 1];
+  const hoyIdx = (ultimo?.hasta || ultimo?.etiqueta) === hoyIso ? datos.length - 1 : -1;
+  const EtiquetaHoy = ({ x, y, width, index }) =>
+    index === hoyIdx ? (
+      <text x={x + width / 2} y={y - 6} textAnchor="middle" className={styles.etiquetaHoy}>
+        Hoy
+      </text>
+    ) : null;
+
+  return (
+    <div
+      className={`${styles.wrap} ${styles.wrapCaja} ${className}`}
+      style={{ height: `${height}px` }}
+      role="img"
+      aria-label={`Plata por ${semanal ? 'semana' : 'día'}. Total ${fmt(total)}, promedio ${semanal ? 'semanal' : 'diario'} ${fmt(promedio)}.`}
+    >
+      {/* Leyenda de la línea punteada: fuera del dibujo para no pisar columnas. */}
+      <span className={styles.leyendaPromedio} aria-hidden="true">
+        <span className={styles.leyendaPromedioLinea} />
+        {semanal ? 'Semana promedio' : 'Promedio'} {fmt(promedio)}
+      </span>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={datos}
+          margin={{ top: 32, right: 4, left: 0, bottom: 0 }}
+          barCategoryGap={semanal ? '28%' : '24%'}
+          onMouseMove={(e) => setActivo(Number.isInteger(e?.activeTooltipIndex) ? e.activeTooltipIndex : null)}
+          onMouseLeave={() => setActivo(null)}
+        >
+          <XAxis
+            dataKey="etiqueta"
+            tickFormatter={semanal ? fechaCorta : formatearEje}
+            height={28}
+            tickMargin={8}
+            minTickGap={semanal ? 24 : 18}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: 'var(--c-text-3)', fontSize: 12, fontWeight: 500, fontFamily: FUENTES }}
+          />
+          <YAxis
+            width={44}
+            tickCount={3}
+            tickFormatter={COMPACTO}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: 'var(--c-text-3)', fontSize: 12, fontFamily: FUENTES }}
+          />
+          <Tooltip content={<TooltipCaja formato={fmt} promedio={promedio} />} cursor={false} />
+          <ReferenceLine
+            y={promedio}
+            stroke="var(--c-text-3)"
+            strokeDasharray="2 5"
+            strokeWidth={1.5}
+            ifOverflow="extendDomain"
+          />
+          <Bar
+            dataKey="valor"
+            radius={[5, 5, 2, 2]}
+            maxBarSize={semanal ? 34 : 26}
+            minPointSize={3}
+            isAnimationActive={!reduceMotion}
+            animationDuration={520}
+            animationEasing="ease-out"
+          >
+            {datos.map((d, i) => (
+              <Cell
+                key={d.etiqueta || i}
+                fill={i === hoyIdx ? 'var(--c-accent)' : d.valor === 0 ? 'var(--c-border)' : COLUMNA}
+                fillOpacity={activo === null || activo === i ? 1 : 0.4}
+                style={{ transition: 'fill-opacity 140ms ease-out' }}
+              />
+            ))}
+            <LabelList dataKey="valor" content={EtiquetaHoy} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 export default function Grafico({
   type = 'bar',
   data = [],
@@ -113,7 +249,7 @@ export default function Grafico({
 
   const { accent, borde, superficie, texto2, texto3 } =
     typeof window === 'undefined'
-      ? { accent: '#6d5ae0', borde: '#e5e2f2', superficie: '#ffffff', texto2: '#6d6a80', texto3: '#9d9aaf' }
+      ? { accent: '#0f5b47', borde: '#dbe5df', superficie: '#ffffff', texto2: '#48594f', texto3: '#5d6e65' }
       : leerTokens();
   const fmt = formatearValor || COMPACTO;
   const esTendencia = type === 'area' || type === 'line';
@@ -123,7 +259,7 @@ export default function Grafico({
     axisLine: false,
     tickLine: false,
     style: { fontFamily: FUENTES },
-    tick: { fill: texto3, fontSize: 11, fontWeight: 500 },
+    tick: { fill: texto3, fontSize: 13, fontWeight: 500 },
   };
 
   const mapeado = data.map((d) => {
@@ -131,6 +267,19 @@ export default function Grafico({
     if (Array.isArray(d.meta) && d.meta.length > 0) punto.meta = d.meta;
     return punto;
   });
+
+  if (type === 'caja') {
+    return (
+      <GraficoCaja
+        datos={mapeado}
+        height={height}
+        fmt={fmt}
+        formatearEje={formatearEje}
+        reduceMotion={reduceMotion}
+        className={className}
+      />
+    );
+  }
 
   if (esDonut) {
     const total = mapeado.reduce((acc, d) => acc + d.valor, 0);
@@ -147,6 +296,7 @@ export default function Grafico({
                 nameKey="etiqueta"
                 sort={false}
                 startAngle={90}
+                endAngle={-270}
                 innerRadius="58%"
                 outerRadius="88%"
                 paddingAngle={2}
@@ -218,37 +368,8 @@ export default function Grafico({
   });
   const mejor = mapeado[mejorIdx];
 
-  const puntoHoy = esTendencia && ultimo ? (
-    <ReferenceDot
-      x={ultimo.etiqueta}
-      y={ultimo.valor}
-      r={5}
-      fill={accent}
-      stroke={superficie}
-      strokeWidth={2}
-      ifOverflow="extendDomain"
-    >
-      {ultimo.valor > 0 && (
-        <Label
-          position="top"
-          offset={7}
-          fill={texto2}
-          content={({ x, y, value }) => (
-            <text
-              x={x}
-              y={y}
-              textAnchor="end"
-              fill={texto2}
-              fontFamily={FUENTES}
-              fontSize={11}
-              fontWeight={700}
-            >
-              {value}
-            </text>
-          )}
-        />
-      )}
-    </ReferenceDot>
+  const puntoHoy = esTendencia && ultimo?.valor > 0 ? (
+    <ReferenceDot x={ultimo.etiqueta} y={ultimo.valor} r={5} fill={accent} stroke={superficie} strokeWidth={2} ifOverflow="extendDomain" />
   ) : null;
 
   const puntoMejor = esTendencia && mejor.valor > 0 && mejorIdx !== ultimoIdx ? (
@@ -273,9 +394,9 @@ export default function Grafico({
         dominantBaseline="central"
         fill={dentro ? 'var(--c-on-accent)' : texto2}
         fontFamily={FUENTES}
-        fontSize={11}
+        fontSize={13}
         fontWeight={700}
-        fontVariantNumeric="tabular-nums"
+        style={{ fontVariantNumeric: "tabular-nums" }}
       >
         {fmt(value)}
       </text>
@@ -297,7 +418,7 @@ export default function Grafico({
           interval={0}
           tickFormatter={(l) => (typeof l === 'string' && l.length > 22 ? `${l.slice(0, 22)}…` : l)}
           style={{ fontFamily: FUENTES }}
-          tick={{ fill: texto2, fontSize: 11.5, fontWeight: 500 }}
+          tick={{ fill: texto2, fontSize: 13, fontWeight: 500 }}
         />
         <Tooltip content={<ContenidoTooltip formato={fmt} />} cursor={{ fill: hexRgba(accent, 0.06) }} />
         <Bar
@@ -328,7 +449,7 @@ export default function Grafico({
     <AreaChart data={mapeado} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
       {area}
       <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={borde} />
-      <XAxis dataKey="etiqueta" tickFormatter={formatearEje} angle={-45} textAnchor="end" height={38} tickMargin={4} minTickGap={16} {...ejes} />
+      <XAxis dataKey="etiqueta" tickFormatter={formatearEje} height={28} tickMargin={8} minTickGap={16} {...ejes} />
       <YAxis width={42} tickFormatter={COMPACTO} domain={[0, 'auto']} {...ejes} />
       <Tooltip content={<ContenidoTooltip formato={fmt} />} cursor={{ stroke: hexRgba(accent, 0.25), strokeDasharray: '4 4' }} />
       <Area
@@ -346,7 +467,7 @@ export default function Grafico({
   ) : (
     <BarChart data={mapeado} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
       <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={borde} />
-      <XAxis dataKey="etiqueta" tickFormatter={formatearEje} angle={-45} textAnchor="end" height={36} tickMargin={4} minTickGap={20} interval="preserveStartEnd" {...ejes} />
+      <XAxis dataKey="etiqueta" tickFormatter={formatearEje} height={28} tickMargin={8} minTickGap={20} interval="preserveStartEnd" {...ejes} />
       <YAxis width={42} tickFormatter={COMPACTO} domain={[0, 'auto']} {...ejes} />
       <Tooltip content={<ContenidoTooltip formato={fmt} />} cursor={{ fill: hexRgba(accent, 0.07) }} />
       <Bar
@@ -361,7 +482,7 @@ export default function Grafico({
   );
 
   return (
-    <div className={`${styles.wrap} ${className}`} style={{ height: `${height}px` }} role="img" aria-label="Gráfico de ingresos">
+    <div className={`${styles.wrap} ${className}`} style={{ height: `${height}px` }} role="img" aria-label="Gráfico">
       <ResponsiveContainer width="100%" height="100%">
         {grafico}
       </ResponsiveContainer>

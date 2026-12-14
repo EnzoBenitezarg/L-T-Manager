@@ -1,3 +1,4 @@
+import Marca from '@/components/ui/Marca';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getUsuario } from '@/lib/auth';
@@ -19,7 +20,7 @@ export default async function ClienteLayout({ children }) {
     <div className={styles.shell}>
       <header className={styles.header}>
         <Link href="/cuenta" className={styles.brand}>
-          <span className={styles.logoMark}>L</span>
+          <span className={styles.logoMark}><Marca /></span>
           <span className={styles.brandName}>Mis reservas</span>
         </Link>
 

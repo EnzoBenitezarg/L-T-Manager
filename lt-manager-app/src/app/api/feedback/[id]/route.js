@@ -104,6 +104,7 @@ export async function PATCH(request, { params }) {
       },
     });
   } catch (error) {
+    console.error('[feedback/[id]]', error);
     return NextResponse.json(
       { error: 'No se pudo actualizar el ticket' },
       { status: 500 }

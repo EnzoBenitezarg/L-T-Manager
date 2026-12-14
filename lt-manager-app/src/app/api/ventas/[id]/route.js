@@ -36,10 +36,10 @@ export async function PATCH(request, { params }) {
           where: { id: item.productoId, negocioId: negocio.id },
         });
         if (!producto) continue;
-        const nuevoStock = producto.stock + item.cantidad;
-        await tx.producto.update({
+        const { stock: nuevoStock } = await tx.producto.update({
           where: { id: producto.id },
-          data: { stock: nuevoStock },
+          data: { stock: { increment: item.cantidad } },
+          select: { stock: true },
         });
         movimientos.push({
           tipo: 'DEVOLUCION',

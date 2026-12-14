@@ -1,5 +1,6 @@
 'use client';
 
+import Marca from '@/components/ui/Marca';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -50,7 +51,7 @@ export default function ResetPasswordPage() {
       <div className={authStyles.center}>
         <div className={authStyles.card}>
           <div className={authStyles.logo}>
-            <div className={authStyles.logoMark}>L</div>
+            <div className={authStyles.logoMark}><Marca /></div>
             <h1 className={authStyles.title}>Contraseña actualizada</h1>
             <p className={authStyles.subtitle}>Ya podés ingresar con tu nueva contraseña</p>
           </div>
@@ -64,7 +65,7 @@ export default function ResetPasswordPage() {
     <div className={authStyles.center}>
       <div className={authStyles.card}>
         <div className={authStyles.logo}>
-          <div className={authStyles.logoMark}>L</div>
+          <div className={authStyles.logoMark}><Marca /></div>
           <h1 className={authStyles.title}>Nueva contraseña</h1>
           <p className={authStyles.subtitle}>Elegí una nueva contraseña para tu cuenta</p>
         </div>

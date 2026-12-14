@@ -32,6 +32,7 @@ export async function POST(request) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[auth/reset]', error);
     return NextResponse.json({ error: 'Error al restablecer la contraseña' }, { status: 500 });
   }
 }

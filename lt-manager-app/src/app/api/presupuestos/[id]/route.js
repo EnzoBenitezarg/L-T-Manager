@@ -62,6 +62,7 @@ export async function PATCH(request, { params }) {
     if (result.count === 0) return NextResponse.json({ error: 'Presupuesto no encontrado' }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[presupuestos/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar presupuesto' }, { status: 500 });
   }
 }
@@ -75,6 +76,7 @@ export async function DELETE(request, { params }) {
     await prisma.presupuesto.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[presupuestos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar presupuesto' }, { status: 500 });
   }
 }

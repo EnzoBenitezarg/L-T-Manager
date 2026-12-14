@@ -94,7 +94,7 @@ async function limpiarUsuario(usuario) {
 
 async function getOrCreateUsuario(email, nombre, password) {
   let u = await prisma.usuario.findUnique({ where: { email } });
-  if (!u) u = await prisma.usuario.create({ data: { nombre, email, password } });
+  if (!u) u = await prisma.usuario.create({ data: { nombre, email, password, tipo: 'EMPLEADO' } });
   return u;
 }
 
@@ -250,11 +250,14 @@ async function main() {
   const pagos = [];
   const bloquearDomingo = true;
 
-  for (let off = -10; off <= 7; off++) {
+  // 90 días de historia (para el gráfico de 90 días) y una semana por delante.
+  // Lo viejo tiene menos turnos: el negocio fue creciendo.
+  for (let off = -90; off <= 7; off++) {
     const dia = day(off);
     if (bloquearDomingo && dia.getDay() === 0) continue; // domingos cerrado
 
-    const cant = 2 + idx(off + 10, 3); // 2 a 4 turnos por día
+    const base = off < -45 ? 1 : 2;
+    const cant = base + idx(off * 7 + 10, 3); // 1 a 4 turnos por día
     for (let i = 0; i < cant; i++) {
       const [h, m0] = HORAS[idx(i + Math.abs(off), HORAS.length)];
       const m = m0 + (i * 9) % 30;
@@ -304,9 +307,7 @@ async function main() {
     }
   }
 
-  for (const p of pagos) {
-    await prisma.pago.create({ data: p });
-  }
+  await prisma.pago.createMany({ data: pagos });
 
   await prisma.bloqueo.create({ data: { fecha: day(0), diaSemana: 0, motivo: 'Domingo: descanso', negocioId: nid } });
 

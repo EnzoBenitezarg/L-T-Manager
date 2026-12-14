@@ -1,5 +1,7 @@
 import prisma from './prisma';
 import { toDateString, aMinutos, minutosDelDia } from './fecha';
+import { tramosDelDia, textoTramos } from './disponibilidad.js';
+import { reglasDelNegocio } from './agenda';
 import { MINUTOS_SENA_PROMESA, whereSeniasExpiradas } from './turnosExpiracion.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -51,18 +53,16 @@ export async function validarTurno({ negocioId, inicio, duracion, profesionalId,
   const iniMin = minutosDelDia(ini);
   const finMin = minutosDelDia(fin);
 
-  // 1) Horario de atención (solo se aplica si el negocio configuró horarios)
+  // 1) Horario de atención (solo se aplica si el negocio configuró horarios),
+  //    con el corte del mediodía que el dueño haya puesto.
   const horarios = await prisma.horario.findMany({ where: { negocioId } });
   if (horarios.length > 0) {
-    const horario = horarios.find((h) => h.diaSemana === dia);
-    if (!horario || !horario.abierto) {
+    const negocio = await prisma.negocio.findUnique({ where: { id: negocioId }, select: { config: true } });
+    const tramos = tramosDelDia(horarios, reglasDelNegocio(negocio?.config), dia);
+    if (!tramos.length) {
       errores.push(`El ${DIAS[dia]} no se trabaja, no hay horario de atención ese día.`);
-    } else {
-      const desde = aMinutos(horario.apertura);
-      const hasta = aMinutos(horario.cierre);
-      if (iniMin < desde || finMin > hasta) {
-        errores.push(`El turno tiene que entrar en el horario de atención (${horario.apertura} a ${horario.cierre}).`);
-      }
+    } else if (!tramos.some(([a, b]) => iniMin >= a && finMin <= b)) {
+      errores.push(`El turno tiene que entrar en el horario de atención (${textoTramos(tramos)}).`);
     }
   }
 
@@ -95,7 +95,7 @@ export async function validarTurno({ negocioId, inicio, duracion, profesionalId,
   const t1 = new Date(ini);
   t1.setHours(23, 59, 59, 999);
   const turnos = await prisma.turno.findMany({
-    where: { negocioId, fecha: { gte: t0, lte: t1 } },
+    where: { negocioId, fecha: { gte: t0, lte: t1 }, estado: { not: 'CANCELADO' } },
     include: { cliente: true, servicio: true },
   });
   const profesionalIdNum = profesionalId ? Number(profesionalId) : null;

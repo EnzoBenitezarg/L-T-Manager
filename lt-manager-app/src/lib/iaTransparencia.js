@@ -12,9 +12,6 @@ export const TEXTO_IA_CORTO =
 
 export const TEXTO_IA_LARGO = `${TEXTO_IA_CORTO} Las respuestas se generan automáticamente y no reemplazan tu criterio profesional.`;
 
-export const TEXTO_IA_CARGA_ASISTIDA =
-  'Esta carga está asistida por IA: revisá los datos antes de guardar.';
-
 // Registro de disclosure para auditoría interna (evidencia ante autoridades).
 // Best-effort: nunca debe romper la respuesta de IA.
 export async function registrarDisclosure({

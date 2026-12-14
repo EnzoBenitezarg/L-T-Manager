@@ -27,6 +27,7 @@ export async function GET() {
     });
     return NextResponse.json(pagos);
   } catch (error) {
+    console.error('[cobros]', error);
     return NextResponse.json({ error: 'Error al obtener cobros' }, { status: 500 });
   }
 }
@@ -66,22 +67,49 @@ export async function POST(request) {
       puntosCanje,
       desglose,
       paseId,
+      // Parte que queda debiendo, y cliente + servicio cuando no hubo turno.
+      fiado,
+      clienteId,
+      servicioId,
       // F21: venta opcional de productos ligada al comprobante del turno
       productos,
     } = body;
 
-    if (!turnoId) {
+    const fiadoNum = Math.max(0, Math.round((Number(fiado) || 0) * 100) / 100);
+
+    if (!turnoId && !(clienteId && servicioId)) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
     }
-    if (!paseId && (!monto || !metodo)) {
+    if (!paseId && ((!monto && !fiadoNum) || !metodo)) {
       return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
     }
 
-    const turno = await prisma.turno.findFirst({
-      where: { id: Number(turnoId), negocioId: negocio.id },
-      include: { profesional: true, cliente: true },
-    });
-    if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
+    let turno;
+    if (turnoId) {
+      turno = await prisma.turno.findFirst({
+        where: { id: Number(turnoId), negocioId: negocio.id },
+        include: { profesional: true, cliente: true, servicio: true, deuda: true },
+      });
+      if (!turno) return NextResponse.json({ error: 'Turno no encontrado' }, { status: 404 });
+    } else {
+      // Vino sin turno: se anota uno ya hecho junto con el cobro, en la misma transacción.
+      const [cliente, servicio] = await Promise.all([
+        prisma.cliente.findFirst({ where: { id: Number(clienteId), negocioId: negocio.id } }),
+        prisma.servicio.findFirst({ where: { id: Number(servicioId), negocioId: negocio.id } }),
+      ]);
+      if (!cliente || !servicio) {
+        return NextResponse.json({ error: 'Cliente o servicio no encontrado' }, { status: 404 });
+      }
+      turno = { id: null, clienteId: cliente.id, servicioId: servicio.id, profesionalId: null, cliente, servicio };
+    }
+
+    if (fiadoNum) {
+      if (paseId) return NextResponse.json({ error: 'Un pase no puede quedar fiado' }, { status: 400 });
+      if (turno.deuda) return NextResponse.json({ error: 'Ese turno ya tiene un fiado anotado' }, { status: 400 });
+      const tope = await topeDisponibleDe(prisma, turno.cliente, negocio.id, parseConfig(negocio.config).fiados);
+      const errorTope = formatearTope(tope, fiadoNum);
+      if (errorTope) return NextResponse.json({ error: errorTope }, { status: 400 });
+    }
 
     // Pase de sesiones: el turno se cobra con una sesión del pase (monto 0).
     let paseUsado = null;
@@ -155,7 +183,37 @@ export async function POST(request) {
 
     const conPase = !!paseUsado;
     const montoNum = conPase ? 0 : Number(monto);
+    // Quedó todo fiado: no hay pago, solo la deuda.
+    const todoFiado = !conPase && !(montoNum > 0) && fiadoNum > 0;
+    if (todoFiado && itemsVenta.length) {
+      return NextResponse.json({ error: 'Los productos se cobran aparte del fiado' }, { status: 400 });
+    }
+    if (!conPase && !todoFiado && !(montoNum > 0)) {
+      return NextResponse.json({ error: 'El monto tiene que ser mayor a cero' }, { status: 400 });
+    }
     const metodoFinal = conPase ? 'PASE' : metodo;
+
+    // Fidelización: acumular puntos y/o canjear como descuento dentro del mismo cobro
+    const config = parseConfig(negocio.config);
+    const fidelizacion = Boolean(config.fidelizacionActiva);
+    const cliente = fidelizacion ? turno.cliente : null;
+    const clientePuntos = Number(cliente?.puntos) || 0;
+
+    let puntosACanjear = 0;
+    let descuentoCanje = 0;
+    let puntosGanados = 0;
+
+    if (fidelizacion && cliente) {
+      const pedido = Math.max(0, Math.floor(Number(puntosCanje) || 0));
+      puntosACanjear = Math.min(
+        pedido,
+        calcularPuntosMaximosCanjeables(montoNum, clientePuntos, config)
+      );
+      descuentoCanje =
+        puntosACanjear > 0 ? calcularDescuentoPorPuntos(puntosACanjear, config) : 0;
+      const baseGanancia = Math.max(0, montoNum - descuentoCanje);
+      puntosGanados = calcularPuntosGanados(baseGanancia, config);
+    }
 
     let desgloseFinal = null;
     if (!conPase && metodo === 'MIXTO') {
@@ -164,7 +222,10 @@ export async function POST(request) {
         : [];
       const suma = Math.round(partes.reduce((s, p) => s + Number(p.monto), 0) * 100) / 100;
       const montoRed = Math.round(montoNum * 100) / 100;
-      if (partes.length < 2 || suma !== montoRed) {
+      // Las partes suman el precio de lista o lo que de verdad paga el cliente
+      // (lista menos descuento y canje). Lo segundo es lo que cuenta la caja.
+      const netoRed = Math.round((montoNum - (Number(descuento) || 0) - descuentoCanje) * 100) / 100;
+      if (partes.length < 2 || (suma !== montoRed && suma !== netoRed)) {
         return NextResponse.json(
           { error: 'El desglose debe tener al menos 2 métodos y sumar el monto total' },
           { status: 400 }
@@ -208,146 +269,162 @@ export async function POST(request) {
     const pct = turno.profesional?.porcentajeComision || 0;
     const comision = pct > 0 ? Number(((montoNum * pct) / 100).toFixed(2)) : 0;
 
-    // Fidelización: acumular puntos y/o canjear como descuento dentro del mismo cobro
-    const config = parseConfig(negocio.config);
-    const fidelizacion = Boolean(config.fidelizacionActiva);
-    const cliente = fidelizacion ? turno.cliente : null;
-    const clientePuntos = Number(cliente?.puntos) || 0;
-
-    let puntosACanjear = 0;
-    let descuentoCanje = 0;
-    let puntosGanados = 0;
-
-    if (fidelizacion && cliente) {
-      const pedido = Math.max(0, Math.floor(Number(puntosCanje) || 0));
-      puntosACanjear = Math.min(
-        pedido,
-        calcularPuntosMaximosCanjeables(montoNum, clientePuntos, config)
-      );
-      descuentoCanje =
-        puntosACanjear > 0 ? calcularDescuentoPorPuntos(puntosACanjear, config) : 0;
-      const baseGanancia = Math.max(0, montoNum - descuentoCanje);
-      puntosGanados = calcularPuntosGanados(baseGanancia, config);
-    }
-
-    // Registrar pago y actualizar turno a completado si no lo estaba
-    const operaciones = [
-      prisma.pago.create({
-        data: {
-          turnoId: Number(turnoId),
-          negocioId: negocio.id,
-          monto: montoNum,
-          metodo: metodoFinal,
-          propina: Number(propina) || 0,
-          descuento: Number(descuento) + descuentoCanje,
-          comision,
-          desglose: desgloseFinal,
-          profesionalId: turno.profesionalId,
-        },
-        include: { turno: { include: { cliente: true, servicio: true } } },
-      }),
-      prisma.turno.update({
-        where: { id: Number(turnoId) },
-        data: { estado: 'COMPLETADO' },
-      }),
-    ];
-
-    if (fidelizacion && cliente) {
-      if (puntosGanados > 0) {
-        operaciones.push(
-          prisma.movimientoPuntos.create({
+    const { pago, venta } = await prisma.$transaction(
+      async (tx) => {
+        let idTurno = turno.id;
+        if (!idTurno) {
+          const inicio = new Date(Date.now() - (turno.servicio.duracion || 0) * 60000);
+          const anotado = await tx.turno.create({
             data: {
               negocioId: negocio.id,
-              clienteId: cliente.id,
-              tipo: 'ACUMULACION',
-              puntos: puntosGanados,
-              montoEquivalente: montoNum - descuentoCanje,
-              descripcion: `Cobro ${metodo} — ${turno.servicio?.nombre || 'turno'}`,
+              clienteId: turno.clienteId,
+              servicioId: turno.servicioId,
+              fecha: inicio,
+              estado: 'COMPLETADO',
             },
+          });
+          idTurno = anotado.id;
+        }
+
+        if (fiadoNum) {
+          await tx.deuda.create({
+            data: {
+              negocioId: negocio.id,
+              clienteId: turno.clienteId,
+              turnoId: idTurno,
+              concepto: turno.servicio?.nombre || 'Turno',
+              total: fiadoNum,
+              saldo: fiadoNum,
+            },
+          });
+        }
+        if (todoFiado) {
+          await tx.turno.update({ where: { id: idTurno }, data: { estado: 'FALTA_PAGAR' } });
+          return { pago: null, venta: null };
+        }
+
+        // Registrar pago y actualizar turno a completado si no lo estaba
+        const operaciones = [
+          tx.pago.create({
+            data: {
+              turnoId: idTurno,
+              negocioId: negocio.id,
+              monto: montoNum,
+              metodo: metodoFinal,
+              propina: Number(propina) || 0,
+              descuento: (Number(descuento) || 0) + descuentoCanje,
+              comision,
+              desglose: desgloseFinal,
+              profesionalId: turno.profesionalId,
+            },
+            include: { turno: { include: { cliente: true, servicio: true } } },
           }),
-          prisma.cliente.update({
-            where: { id: cliente.id },
-            data: { puntos: { increment: puntosGanados } },
-          })
-        );
-      }
-      if (puntosACanjear > 0) {
-        operaciones.push(
-          prisma.movimientoPuntos.create({
-            data: {
-              negocioId: negocio.id,
-              clienteId: cliente.id,
-              tipo: 'CANJE',
-              puntos: puntosACanjear,
-              montoEquivalente: descuentoCanje,
-              descripcion: `Canje de puntos en cobro de ${turno.servicio?.nombre || 'turno'}`,
-            },
+          tx.turno.update({
+            where: { id: idTurno },
+            data: { estado: 'COMPLETADO' },
           }),
-          prisma.cliente.update({
-            where: { id: cliente.id },
-            data: { puntos: { decrement: puntosACanjear } },
-          })
-        );
-      }
-    }
+        ];
 
-    if (conPase && paseUsado) {
-      operaciones.push(
-        prisma.paseUso.create({
-          data: { paseId: paseUsado.id, turnoId: Number(turnoId) },
-        }),
-        prisma.pase.update({
-          where: { id: paseUsado.id },
-          data: { cantidadUsada: { increment: 1 } },
-        })
-      );
-    }
+        if (fidelizacion && cliente) {
+          if (puntosGanados > 0) {
+            operaciones.push(
+              tx.movimientoPuntos.create({
+                data: {
+                  negocioId: negocio.id,
+                  clienteId: cliente.id,
+                  tipo: 'ACUMULACION',
+                  puntos: puntosGanados,
+                  montoEquivalente: montoNum - descuentoCanje,
+                  descripcion: `Cobro ${metodo}: ${turno.servicio?.nombre || 'turno'}`,
+                },
+              }),
+              tx.cliente.update({
+                where: { id: cliente.id },
+                data: { puntos: { increment: puntosGanados } },
+              })
+            );
+          }
+          if (puntosACanjear > 0) {
+            operaciones.push(
+              tx.movimientoPuntos.create({
+                data: {
+                  negocioId: negocio.id,
+                  clienteId: cliente.id,
+                  tipo: 'CANJE',
+                  puntos: puntosACanjear,
+                  montoEquivalente: descuentoCanje,
+                  descripcion: `Canje de puntos en cobro de ${turno.servicio?.nombre || 'turno'}`,
+                },
+              }),
+              tx.cliente.update({
+                where: { id: cliente.id },
+                data: { puntos: { decrement: puntosACanjear } },
+              })
+            );
+          }
+        }
 
-    // F21: registrar la venta de productos en la misma transacción (comprobante ligado al turno)
-    let indiceVenta = -1;
-    if (itemsVenta.length > 0) {
-      indiceVenta = operaciones.length;
-      const itemsVentaConPrecio = itemsVenta.map((i) => ({
-        productoId: i.productoId,
-        nombre: i.nombre,
-        cantidad: i.cantidad,
-        precio: i.precio,
-        costo: i.costo,
-      }));
-      operaciones.push(
-        prisma.venta.create({
-          data: {
-            negocioId: negocio.id,
-            turnoId: Number(turnoId),
-            metodo: metodoFinal,
-            items: { create: itemsVentaConPrecio },
-          },
-        }),
-        ...itemsVenta.map((i) =>
-          prisma.movimientoStock.create({
-            data: {
-              negocioId: negocio.id,
-              productoId: i.productoId,
-              tipo: 'VENTA',
-              cantidad: -i.cantidad,
-              stockResultante: i.stockAnterior - i.cantidad,
-              referencia: `Venta en cobro de turno ${turnoId}`,
-            },
-          })
-        )
-        // El descuento de stock en sí ya lo hizo la reserva condicional.
-      );
-    }
+        if (conPase && paseUsado) {
+          operaciones.push(
+            tx.paseUso.create({
+              data: { paseId: paseUsado.id, turnoId: idTurno },
+            }),
+            tx.pase.update({
+              where: { id: paseUsado.id },
+              data: { cantidadUsada: { increment: 1 } },
+            })
+          );
+        }
 
-    const resultadoOperaciones = await prisma.$transaction(operaciones);
+        // F21: registrar la venta de productos en la misma transacción (comprobante ligado al turno)
+        let indiceVenta = -1;
+        if (itemsVenta.length > 0) {
+          indiceVenta = operaciones.length;
+          const itemsVentaConPrecio = itemsVenta.map((i) => ({
+            productoId: i.productoId,
+            nombre: i.nombre,
+            cantidad: i.cantidad,
+            precio: i.precio,
+            costo: i.costo,
+          }));
+          operaciones.push(
+            tx.venta.create({
+              data: {
+                negocioId: negocio.id,
+                turnoId: idTurno,
+                metodo: metodoFinal,
+                items: { create: itemsVentaConPrecio },
+              },
+            }),
+            ...itemsVenta.map((i) =>
+              tx.movimientoStock.create({
+                data: {
+                  negocioId: negocio.id,
+                  productoId: i.productoId,
+                  tipo: 'VENTA',
+                  cantidad: -i.cantidad,
+                  stockResultante: i.stockAnterior - i.cantidad,
+                  referencia: `Venta en cobro de turno ${idTurno}`,
+                },
+              })
+            )
+            // El descuento de stock en sí ya lo hizo la reserva condicional.
+          );
+        }
+
+        // Cada operación se ejecuta al esperarla, dentro de la transacción.
+        const resultados = [];
+        for (const operacion of operaciones) resultados.push(await operacion);
+        return { pago: resultados[0], venta: indiceVenta >= 0 ? resultados[indiceVenta] : null };
+      },
+      { timeout: 15000 }
+    );
     ventaConfirmada = true;
-    const pago = resultadoOperaciones[0];
-    const venta = indiceVenta >= 0 ? resultadoOperaciones[indiceVenta] : null;
 
     // Tarjetas de sellos: sumar un sello en cada tarjeta activa que aplique al servicio
     const sellos = [];
     try {
-      const tarjetas = await prisma.tarjetaSello.findMany({
+      const tarjetas = !pago ? [] : await prisma.tarjetaSello.findMany({
         where: {
           negocioId: negocio.id,
           activa: true,
@@ -460,6 +537,7 @@ export async function PATCH(request) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[cobros]', error);
     return NextResponse.json({ error: 'Error al actualizar cobro' }, { status: 500 });
   }
 }

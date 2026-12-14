@@ -46,7 +46,7 @@ export async function PATCH(request, { params }) {
     data.modulosPermitidos = Array.isArray(body.modulosPermitidos) ? JSON.stringify(body.modulosPermitidos) : null;
     cambios.push('permisos por módulo');
   }
-  if (data.activo === false && target.rol === ROLES.ADMIN && miembroActual?.id === target.id) {
+  if (data.activo === false && target.usuarioId === usuario.id) {
     return NextResponse.json({ error: 'No podés desactivarte a vos mismo' }, { status: 400 });
   }
 

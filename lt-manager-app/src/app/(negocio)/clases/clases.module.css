@@ -51,27 +51,27 @@
 
 .hora {
   font-family: var(--font-display), var(--font);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
 }
 
 .cupo {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
   font-variant-numeric: tabular-nums;
 }
 
 .nombre {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .meta {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
@@ -102,7 +102,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -121,7 +121,7 @@
 }
 
 .vacio {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
@@ -131,7 +131,7 @@
   border-radius: var(--r-md);
   background: var(--c-surface);
   color: var(--c-text);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .form {
@@ -144,7 +144,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -155,7 +155,7 @@
   border-radius: var(--r-md);
   background: var(--c-surface);
   color: var(--c-text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .acciones {
@@ -167,6 +167,6 @@
 
 .aviso {
   padding: var(--sp-6);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
 }

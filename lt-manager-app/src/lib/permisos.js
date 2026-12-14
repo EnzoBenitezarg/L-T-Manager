@@ -16,16 +16,6 @@ export const TIPOS = {
   CLIENTE: 'CLIENTE', // reserva turnos en el portal público
 };
 
-export const TIPO_ETIQUETA = {
-  NEGOCIO: 'Cuenta de negocio',
-  EMPLEADO: 'Trabajador',
-  CLIENTE: 'Cliente',
-};
-
-export function esTipo(usuario, tipo) {
-  return !!usuario && usuario.tipo === tipo;
-}
-
 export const ROL_ETIQUETA = {
   DUENIO: 'Dueño',
   ADMIN: 'Encargado',
@@ -33,7 +23,7 @@ export const ROL_ETIQUETA = {
 };
 
 // Módulos que un EMPLEADO NO ve (finanzas / administración del negocio)
-export const MODULOS_PRIVADOS = ['configuracion', 'gastos', 'panorama', 'compras', 'fidelizacion'];
+export const MODULOS_PRIVADOS = ['configuracion', 'pagina', 'gastos', 'panorama', 'compras', 'fidelizacion'];
 
 export function esAdmin(miembro) {
   return !!miembro && [ROLES.DUENIO, ROLES.ADMIN].includes(miembro.rol);
@@ -60,6 +50,13 @@ export function modulosPermitidos(miembro) {
 export function esAdminDeNegocio(usuario, negocio, miembro) {
   if (usuario && negocio && negocio.usuarioId === usuario.id) return true;
   return esAdmin(miembro);
+}
+
+// ¿Es el dueño? El titular de la cuenta o un miembro con rol DUENIO.
+// Un encargado (ADMIN) no entra: horarios y reglas de reserva son del dueño.
+export function esDuenioDeNegocio(usuario, negocio, miembro) {
+  if (usuario && negocio && negocio.usuarioId === usuario.id) return true;
+  return miembro?.rol === ROLES.DUENIO;
 }
 
 // ¿El miembro puede acceder a ese módulo de la sidebar?

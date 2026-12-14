@@ -1,17 +1,19 @@
+import Marca from '@/components/ui/Marca';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getUsuario, getNegocioActivo } from '@/lib/auth';
 import { TIPOS } from '@/lib/permisos';
-import { puedeEntrarAlPanel } from '@/lib/planes';
+import { debeElegirPlan } from '@/lib/planes';
 import MobileNav from '@/components/landing/MobileNav';
 import Icono from '@/components/ui/Icono';
 import {
   SEGMENTOS,
+  SEGMENTOS_VISIBLES,
   obtenerSegmento,
   segmentoRubros,
   segmentoModulos,
 } from '@/lib/landingRubros';
-import styles from '../../landing.module.css';
+import styles from './pagina.module.css';
 import para from './para.module.css';
 
 // Landing por segmento (M4): un solo template con textos por rubro.
@@ -62,7 +64,7 @@ export default async function PaginaRubro({ params }) {
     if (usuario.tipo === TIPOS.CLIENTE) {
       redirect('/cuenta');
     }
-    if (usuario.tipo === TIPOS.NEGOCIO && !puedeEntrarAlPanel(usuario)) {
+    if (debeElegirPlan(usuario)) {
       redirect('/plan');
     }
     const negocio = await getNegocioActivo();
@@ -73,14 +75,10 @@ export default async function PaginaRubro({ params }) {
   const seg = obtenerSegmento(rubro);
   if (!seg) notFound();
 
-  const otros = SEGMENTOS.filter((s) => s.slug !== seg.slug);
+  const otros = SEGMENTOS_VISIBLES.filter((s) => s.slug !== seg.slug);
   const rubros = segmentoRubros(seg);
   const modulos = segmentoModulos(seg);
   const etiquetasRubros = rubros.map((r) => r.label).join(' y ');
-
-  const idx = seg.titulo.indexOf(seg.acento);
-  const antes = idx > -1 ? seg.titulo.slice(0, idx) : seg.titulo;
-  const despues = idx > -1 ? seg.titulo.slice(idx + seg.acento.length) : '';
 
   return (
     <div className={styles.page}>
@@ -91,7 +89,7 @@ export default async function PaginaRubro({ params }) {
       {/* ─── Navegación ─── */}
       <header className={styles.topnav}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark}>L</span>
+          <span className={styles.brandMark}><Marca /></span>
           <span className={styles.brandName}>B&T Manager</span>
         </Link>
 
@@ -120,11 +118,8 @@ export default async function PaginaRubro({ params }) {
         <section className={styles.hero}>
           <div className={styles.heroInner}>
             <div className={styles.heroText}>
-              <p className={styles.heroTag}>Software para {seg.nombre.toLowerCase()}</p>
               <h1 className={styles.heroTitle}>
-                {antes}
-                {idx > -1 && <span className={styles.heroAccent}>{seg.acento}</span>}
-                {despues}
+                {seg.titulo}
               </h1>
               <p className={styles.heroSub}>{seg.subtitulo}</p>
 
@@ -133,7 +128,7 @@ export default async function PaginaRubro({ params }) {
                   {seg.ctaTexto}
                 </Link>
                 <Link href="/login?demo=1" className={styles.btnText}>
-                  Ver la demo <Icono nombre="arrowRight" size={16} />
+                  Ver la demo
                 </Link>
               </div>
 
@@ -167,15 +162,6 @@ export default async function PaginaRubro({ params }) {
                       ))}
                     </ul>
                   </div>
-
-                  <div className={styles.alertas}>
-                    <span className={styles.alerta}>
-                      <Icono nombre="check" size={14} /> {seg.queOfrece[0]}
-                    </span>
-                    <span className={styles.alerta}>
-                      <Icono nombre="check" size={14} /> {seg.queOfrece[1]}
-                    </span>
-                  </div>
                 </div>
               </figure>
               <p className={styles.panelNota}>Datos de muestra para mostrar el panel.</p>
@@ -187,7 +173,6 @@ export default async function PaginaRubro({ params }) {
         <section className={styles.section}>
           <div className={styles.inner}>
             <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Para tu {seg.nombre.toLowerCase()}</p>
               <h2 className={styles.sectionTitle}>Tres cambios que se notan el primer día</h2>
               <p className={styles.sectionSub}>
                 No cambia cómo trabajás: cambia dónde queda cada cosa.
@@ -197,9 +182,6 @@ export default async function PaginaRubro({ params }) {
             <ul className={para.beneficios}>
               {seg.beneficios.map((b) => (
                 <li key={b.titulo} className={para.beneficio}>
-                  <span className={para.beneficioIcono}>
-                    <Icono nombre={b.icono} size={18} />
-                  </span>
                   <h3 className={para.beneficioTitulo}>{b.titulo}</h3>
                   <p className={para.beneficioTexto}>{b.texto}</p>
                 </li>
@@ -212,7 +194,6 @@ export default async function PaginaRubro({ params }) {
         <section className={`${styles.section} ${styles.sectionAlt}`}>
           <div className={styles.inner}>
             <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>Tu plan</p>
               <h2 className={styles.sectionTitle}>Lo que entra en tu {seg.nombre.toLowerCase()}</h2>
               <p className={styles.sectionSub}>
                 Todo en una sola app y con la misma página de reservas para tus clientes.
@@ -253,7 +234,6 @@ export default async function PaginaRubro({ params }) {
         <section className={styles.section}>
           <div className={styles.inner}>
             <header className={styles.sectionHead}>
-              <p className={styles.eyebrow}>¿Otro rubro?</p>
               <h2 className={styles.sectionTitle}>Explorá las otras familias de rubros</h2>
             </header>
 
@@ -290,7 +270,7 @@ export default async function PaginaRubro({ params }) {
                 {seg.ctaTexto}
               </Link>
               <Link href="/login?demo=1" className={styles.btnTextOnNavy}>
-                Ver la demo primero <Icono nombre="arrowRight" size={16} />
+                Ver la demo primero
               </Link>
             </div>
           </div>
@@ -302,7 +282,7 @@ export default async function PaginaRubro({ params }) {
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>
             <Link href="/" className={styles.brand}>
-              <span className={styles.brandMark}>L</span>
+              <span className={styles.brandMark}><Marca /></span>
               <span className={styles.footerName}>B&T Manager</span>
             </Link>
             <p className={styles.footerText}>

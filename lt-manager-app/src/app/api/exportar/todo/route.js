@@ -94,6 +94,7 @@ export async function GET() {
       }
     );
   } catch (error) {
+    console.error('[exportar/todo]', error);
     return NextResponse.json({ error: 'Error al generar el respaldo' }, { status: 500 });
   }
 }

@@ -1,11 +1,13 @@
 'use client';
 
+import Marca from '@/components/ui/Marca';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Icono from '@/components/ui/Icono';
 import styles from './home.module.css';
 import { RUBROS, rubroIcono } from '@/lib/navegacion';
+import SelectorRubro from '@/components/negocio/SelectorRubro';
 import { TIPOS } from '@/lib/permisos';
 
 export default function ElegirNegocio({ usuario }) {
@@ -71,7 +73,7 @@ export default function ElegirNegocio({ usuario }) {
     <div className={styles.page}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <div className={styles.logoMark}>L</div>
+          <div className={styles.logoMark}><Marca /></div>
           <div>
             <h1 className={styles.title}>Tus negocios</h1>
             <p className={styles.welcome}>Hola, {usuario.nombre.split(' ')[0]}</p>
@@ -116,7 +118,7 @@ export default function ElegirNegocio({ usuario }) {
                   {rubroInfo?.label || n.rubro}
                   {rol && <span className={styles.rolBadge}>{rol === 'EMPLEADO' ? 'Empleado' : 'Encargado'}</span>}
                 </div>
-                <div className={styles.entrar}>Entrar →</div>
+                <div className={styles.entrar}>Entrar</div>
               </button>
             );
           })}
@@ -145,18 +147,7 @@ export default function ElegirNegocio({ usuario }) {
             />
           </label>
           <div className={styles.label}>Rubro</div>
-          <div className={styles.rubros}>
-            {RUBROS.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                className={`${styles.rubroBtn} ${rubro === r.key ? styles.rubroBtnActive : ''}`}
-                onClick={() => setRubro(r.key)}
-              >
-                {r.emoji} {r.label}
-              </button>
-            ))}
-          </div>
+          <SelectorRubro value={rubro} onChange={setRubro} paraAlta />
           {error && <div className={styles.error}>{error}</div>}
           <button type="submit" className={styles.button} disabled={creando}>
             {creando ? 'Creando...' : 'Crear negocio'}

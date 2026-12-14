@@ -7,12 +7,13 @@ import {
   mpFirmaConfigurada,
   MP_METODO,
 } from '@/lib/mercadoPago';
-import { planPorKey } from '@/lib/planes';
+import { planPorKey, DIAS_VENTANA_PLAN } from '@/lib/planes';
 
 // Cuánto tiempo vale una intención de compra: `POST /api/auth/plan` guarda
 // planPendiente y recién ahí manda al checkout. Pasada la ventana, el pago ya
 // no corresponde a algo que el usuario estaba haciendo en ese momento.
-const INTENCION_MAX_EDAD_MS = 2 * 60 * 60 * 1000;
+// Son días y no horas porque transferencias y Rapipago acreditan tarde.
+const INTENCION_MAX_EDAD_MS = DIAS_VENTANA_PLAN * 24 * 60 * 60 * 1000;
 
 // Aplica el pago de un plan. La firma del webhook acredita que el aviso lo
 // mandó MercadoPago; este bind acredita que el aviso es NUESTRO.

@@ -1,6 +1,5 @@
 .page {
-  max-width: 900px;
-  animation: fadeIn 0.3s ease;
+  max-width: 1120px;
 }
 
 @keyframes fadeIn {
@@ -16,12 +15,12 @@
   color: var(--c-text);
   border-radius: var(--r-md);
   padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   margin-bottom: 1rem;
 }
 
 .totalBar strong {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--c-accent);
 }
 
@@ -34,12 +33,12 @@
   border: 1px solid color-mix(in oklab, var(--c-yellow) 40%, transparent);
   border-radius: var(--r-md);
   padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   margin-bottom: 1rem;
 }
 
 .totalPagarBar strong {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   color: var(--c-yellow-solid);
 }
 
@@ -51,13 +50,13 @@
 
 .tab {
   padding: 0.5rem 1rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   border-radius: var(--r-md);
   color: var(--c-text-2);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
 }
 
 .tab:hover {
@@ -101,7 +100,7 @@
 }
 
 .compraProveedor {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
@@ -114,7 +113,7 @@
 }
 
 .estadoChip {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
   border-radius: var(--r-full);
@@ -139,7 +138,7 @@
 }
 
 .saldo {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--c-yellow-ink);
   background: var(--c-yellow-dim);
@@ -148,7 +147,7 @@
 }
 
 .vence {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -160,13 +159,13 @@
 }
 
 .abonoTitulo {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
 
 .abonoChip {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   background: var(--c-bg);
   padding: 0.2rem 0.5rem;
@@ -180,7 +179,7 @@
 }
 
 .compraFecha {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 2px;
 }
@@ -188,7 +187,7 @@
 .compraMonto {
   font-weight: 700;
   color: var(--c-accent);
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   flex-shrink: 0;
 }
 
@@ -199,7 +198,7 @@
 }
 
 .compraItem {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   background: var(--c-bg);
   padding: 0.2rem 0.5rem;
@@ -210,7 +209,7 @@
   text-align: center;
   color: var(--c-text-2);
   padding: 3rem 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .toast {
@@ -222,7 +221,7 @@
   color: var(--c-on-navy);
   padding: 0.65rem 1.25rem;
   border-radius: var(--r-full);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   z-index: 300;
   box-shadow: var(--sh-lg);
@@ -238,7 +237,7 @@
 
 .label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   margin: 0.75rem 0 0.25rem;
   color: var(--c-text);
@@ -263,9 +262,9 @@
   border-radius: var(--r-md);
   background: transparent;
   color: var(--c-red);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
 }
 
 .itemRemove:hover {
@@ -290,14 +289,14 @@
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--c-border);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-text);
 }
 
 .totalLine strong {
   color: var(--c-accent);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
 }
 
 .creditoRow {
@@ -310,7 +309,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
   cursor: pointer;
@@ -336,7 +335,7 @@
 }
 
 .pagoResumenLabel {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   overflow-wrap: anywhere;
 }
@@ -356,14 +355,14 @@
 
 .chipAccion {
   padding: 0.3rem 0.8rem;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   border-radius: var(--r-full);
   border: 1px solid var(--c-border);
   background: var(--c-surface);
   color: var(--c-text-2);
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
 }
 
 .chipAccion:hover {
@@ -391,19 +390,19 @@
 }
 
 .proveedorNombre {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .proveedorDetail {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 2px;
 }
 
 .proveedorCount {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -431,7 +430,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   flex-shrink: 0;
   font-weight: 700;
 }
@@ -458,13 +457,13 @@
 }
 
 .movProducto {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .movRef {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 2px;
 }
@@ -479,7 +478,7 @@
 
 .movCantidad {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .movCantidadNeg {
@@ -491,12 +490,12 @@
 }
 
 .movStock {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
 .movFecha {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   margin-top: 2px;
 }

@@ -4,21 +4,27 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname, useRouter } from 'next/navigation';
 import Mascota from './Mascota';
 import BurbujaChat from './BurbujaChat';
-import { buscarSenuelo, leerSenuelos } from './senuelos';
+import { buscarSenuelo, destinosDelMenu, leerSenuelos } from './senuelos';
 import { elegirDestino, esPregunta, normalizar } from '@/lib/agente/router';
+import { aplicarAcciones } from '@/lib/agente/propuestas';
 import { guiaPara } from '@/lib/agente/guias';
+import { arranquesPara } from '@/lib/agente/arranques';
+import { FLOTANTE, HISTORIAL, charlaDesdeFlotante, guardar, horaActual, leer } from '@/lib/agente/memoria';
 import styles from './agente.module.css';
 
-const TAM = 120;
 const MARGEN = 24;
+const MAX_HILO = 30;
+// Milo está yendo a mostrar algo: el chat se achica y él sale de su rincón.
+const EN_CAMINO = ['caminando', 'señalando', 'tocando'];
 
-const DESTINO = {
-  cliente: 'nav/clientes',
-  producto: 'nav/productos',
-  servicio: 'nav/servicios',
-  gasto: 'nav/gastos',
-  turno: 'nav/turnos',
-};
+// Tiene que coincidir con el tamaño del bicho en agente.module.css.
+function esMovil() {
+  return typeof window !== 'undefined' && window.innerWidth <= 768;
+}
+
+function tamBicho() {
+  return esMovil() ? 60 : 76;
+}
 
 const AgenteCtx = createContext(null);
 
@@ -32,8 +38,10 @@ const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function casaActual() {
   if (typeof window === 'undefined') return { x: 0, y: 0 };
-  const abajo = window.innerWidth <= 768 ? 96 : MARGEN;
-  return { x: window.innerWidth - TAM - MARGEN, y: window.innerHeight - TAM - abajo };
+  const TAM = tamBicho();
+  const abajo = esMovil() ? 72 : MARGEN;
+  const lado = esMovil() ? 8 : MARGEN;
+  return { x: window.innerWidth - TAM - lado, y: window.innerHeight - TAM - abajo };
 }
 
 // El bichito no entra en la franja del menú lateral.
@@ -42,6 +50,13 @@ function limiteIzquierda() {
   if (window.innerWidth <= 768) return 8;
   const valor = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w');
   return (parseFloat(valor) || 0) + 8;
+}
+
+function dentroDePantalla({ x, y }) {
+  return {
+    x: Math.min(Math.max(x, limiteIzquierda()), window.innerWidth - tamBicho() - 8),
+    y: Math.min(Math.max(y, 8), window.innerHeight - tamBicho() - 8),
+  };
 }
 
 function areaSolape(a, b) {
@@ -53,10 +68,11 @@ function areaSolape(a, b) {
 // Busca el mejor lugar alrededor del control: derecha, izquierda, abajo, arriba.
 // Gana el que no lo tapa; si todos tapan, el que menos tapa.
 function colocarCerca(r) {
+  const TAM = tamBicho();
   const hueco = 20;
   const minX = limiteIzquierda();
   const maxX = window.innerWidth - TAM - 8;
-  const maxY = window.innerHeight - TAM - (window.innerWidth <= 768 ? 88 : 8);
+  const maxY = window.innerHeight - TAM - (esMovil() ? 72 : 8);
   const centroX = r.left + r.width / 2 - TAM / 2;
   const centroY = r.top + r.height / 2 - TAM / 2;
 
@@ -85,11 +101,12 @@ function calcularBurbuja(pos, marca) {
   if (typeof window === 'undefined') return undefined;
 
   if (window.innerWidth <= 768) {
-    return { left: 12, right: 12, bottom: 104, top: 'auto', width: 'auto', maxHeight: '62vh' };
+    return undefined;
   }
 
-  const ancho = 360;
-  const alto = Math.min(470, window.innerHeight - 48);
+  const TAM = tamBicho();
+  const ancho = 340;
+  const alto = 190;
 
   // Se abre del lado del bicho que tiene más lugar y no tapa el control marcado.
   const derecha = { left: pos.x + TAM + 12, top: pos.y + TAM / 2 - alto / 2 };
@@ -119,8 +136,22 @@ function calcularBurbuja(pos, marca) {
     right: 'auto',
     bottom: 'auto',
     width: ancho,
-    maxHeight: alto,
   };
+}
+
+// El chat va pegado a Milo, del lado con más lugar, y lo acompaña cuando lo arrastran.
+function calcularChat(pos) {
+  if (typeof window === 'undefined' || esMovil()) return undefined;
+  const ancho = 400;
+  const alto = Math.min(640, window.innerHeight - 24);
+  const izquierda = pos.x - ancho - 12;
+  const derecha = pos.x + tamBicho() + 12;
+  const entraIzq = izquierda >= 12;
+  const entraDer = derecha + ancho <= window.innerWidth - 12;
+  const alCentro = pos.x + tamBicho() / 2 > window.innerWidth / 2;
+  const left = entraIzq && (alCentro || !entraDer) ? izquierda : entraDer ? derecha : Math.max(12, window.innerWidth - ancho - 12);
+  const top = Math.min(Math.max(pos.y + tamBicho() - alto, 12), window.innerHeight - alto - 12);
+  return { left, top, right: 'auto', bottom: 'auto', width: ancho, height: alto };
 }
 
 function destinosDe(senuelos) {
@@ -129,7 +160,7 @@ function destinosDe(senuelos) {
     .map((s) => ({ href: s.id.slice(4), texto: s.texto, id: s.id }));
 }
 
-export default function AgenteProvider({ children }) {
+export default function AgenteProvider({ children, rubro }) {
   const [estado, setEstado] = useState('reposo');
   const [pos, setPos] = useState({ x: 0, y: 0, ms: 0 });
   const [abierto, setAbierto] = useState(false);
@@ -140,7 +171,10 @@ export default function AgenteProvider({ children }) {
   const [esperando, setEsperando] = useState(false);
   const [progreso, setProgreso] = useState({ actual: 0, total: 0 });
   const [oculto, setOculto] = useState(false);
-  const [confirmacion, setConfirmacion] = useState(null);
+  const [ubicado, setUbicado] = useState(false);
+  const [visto, setVisto] = useState(false);
+  // Lo que Milo propone y espera aprobación: { acciones, estado }.
+  const [propuesta, setPropuesta] = useState(null);
   const [deshacer, setDeshacer] = useState(null);
   const [estadoAgente, setEstadoAgente] = useState(null);
 
@@ -149,13 +183,14 @@ export default function AgenteProvider({ children }) {
 
   const posRef = useRef({ x: 0, y: 0, ms: 0 });
   const casaRef = useRef({ x: 0, y: 0 });
+  // Dónde lo dejó la persona, si lo movió de su rincón.
+  const elegida = useRef(null);
   const enCurso = useRef(false);
   const moviendo = useRef(false);
   const montado = useRef(false);
   const actividad = useRef(0);
   const ignorarClick = useRef(false);
   const avanceRef = useRef(null);
-  const confirmarRef = useRef(null);
   const abortar = useRef(false);
   const marcadoRef = useRef(null);
   const arrastre = useRef({ activo: false, movido: false, dx: 0, dy: 0, x0: 0, y0: 0 });
@@ -169,12 +204,13 @@ export default function AgenteProvider({ children }) {
     const casa = casaActual();
     casaRef.current = casa;
     fijarPos({ ...casa, ms: 0 });
+    setUbicado(true);
     montado.current = true;
     actividad.current = Date.now();
 
     const onResize = () => {
       if (moviendo.current) return;
-      const c = casaActual();
+      const c = elegida.current ? dentroDePantalla(elegida.current) : casaActual();
       casaRef.current = c;
       fijarPos({ ...c, ms: 220 });
     };
@@ -185,37 +221,15 @@ export default function AgenteProvider({ children }) {
   useEffect(() => {
     try {
       setOculto(localStorage.getItem('bt-bichito-oculto') === '1');
-      const guardado = localStorage.getItem('bt-agente-hilo');
-      if (guardado) {
-        const hilo = JSON.parse(guardado);
-        if (Array.isArray(hilo)) setMensajes(hilo.slice(-8));
-      }
     } catch {
-      // sin almacenamiento: arranca visible y sin hilo
+      // sin almacenamiento: arranca visible
     }
+    setMensajes(leer(FLOTANTE).slice(-MAX_HILO));
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('bt-agente-hilo', JSON.stringify(mensajes.slice(-8)));
-    } catch {
-      // sin almacenamiento
-    }
+    guardar(FLOTANTE, mensajes);
   }, [mensajes]);
-
-  // Milo se presenta una vez por sesión, sin abrir la burbuja de golpe.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem('bt-milo-saludo')) return undefined;
-      sessionStorage.setItem('bt-milo-saludo', '1');
-    } catch {
-      return undefined;
-    }
-    setMensajes((m) => (m.length ? m : [{ de: 'agente', texto: 'Hola, soy Milo. Te ayudo con el negocio.' }]));
-    setEstado('feliz');
-    const t = setTimeout(() => setEstado('reposo'), 2200);
-    return () => clearTimeout(t);
-  }, []);
 
   // Cuota, pendientes y si el negocio está vacío (para el arranque).
   useEffect(() => {
@@ -234,7 +248,7 @@ export default function AgenteProvider({ children }) {
   // Al cambiar de pantalla vuelve a su rincón, sin arrastrar la animación anterior.
   useEffect(() => {
     if (!montado.current) return;
-    const c = casaActual();
+    const c = elegida.current ? dentroDePantalla(elegida.current) : casaActual();
     casaRef.current = c;
     setEstado('reposo');
     setMarca(null);
@@ -242,7 +256,7 @@ export default function AgenteProvider({ children }) {
     const resolver = avanceRef.current;
     avanceRef.current = null;
     if (resolver) resolver();
-    fijarPos({ ...c, ms: 380 });
+    fijarPos({ ...c, ms: 0 });
   }, [pathname, fijarPos]);
 
   // Se duerme si nadie lo usa.
@@ -259,39 +273,15 @@ export default function AgenteProvider({ children }) {
   // Al abrir el chat se alegra un instante y la burbuja se acomoda a su lado.
   useEffect(() => {
     if (!abierto) return undefined;
-    fijarPos({ ...casaRef.current, ms: 320 });
+    setVisto(true);
     setEstado('feliz');
     const t = setTimeout(() => setEstado('reposo'), 700);
     return () => clearTimeout(t);
-  }, [abierto, fijarPos]);
+  }, [abierto]);
 
-  const decir = useCallback((texto, de = 'agente') => {
-    setMensajes((m) => [...m.slice(-7), { de, texto }]);
+  const decir = useCallback((texto, de = 'agente', extra = null) => {
+    setMensajes((m) => [...m.slice(1 - MAX_HILO), { de, texto, hora: horaActual(), ...extra }]);
   }, []);
-
-  // Asoma la alerta si hay algo urgente cuando llega el estado.
-  useEffect(() => {
-    if (!estadoAgente) return undefined;
-    const p = estadoAgente.pendientes || {};
-    if ((p.stock || 0) > 0 || (p.deudas || 0) > 0) {
-      setEstado('alerta');
-      const t = setTimeout(() => setEstado('reposo'), 3500);
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [estadoAgente]);
-
-  const saludoHecho = useRef(false);
-  useEffect(() => {
-    if (!abierto || saludoHecho.current || !estadoAgente) return;
-    saludoHecho.current = true;
-    const p = estadoAgente.pendientes || {};
-    const partes = [];
-    if (p.turnos) partes.push(`${p.turnos} turnos`);
-    if (p.deudas) partes.push(`${p.deudas} deudas`);
-    if (p.stock) partes.push(`${p.stock} productos con stock bajo`);
-    if (partes.length) decir(`Hoy tenés ${partes.join(', ')}. ¿Qué hacemos?`);
-  }, [abierto, estadoAgente, decir]);
 
   const moverA = useCallback(async (x, y, ms) => {
     fijarPos({ x, y, ms });
@@ -381,6 +371,11 @@ export default function AgenteProvider({ children }) {
   }, []);
 
   const irA = useCallback(async (id) => {
+    // Cambiar de pantalla es instantáneo: no hace falta ver a Milo caminar hasta el menú.
+    if (destinosDelMenu().some((d) => d.id === id)) {
+      router.push(id.slice(3));
+      return true;
+    }
     moviendo.current = true;
     try {
       const el = await acercarseA(id);
@@ -395,51 +390,27 @@ export default function AgenteProvider({ children }) {
     } finally {
       moviendo.current = false;
     }
-  }, [acercarseA]);
+  }, [acercarseA, router]);
 
-  const cargarLote = useCallback(async (entidad, items) => {
-    decir(`Cargando ${items.length}…`);
-    try {
-      const res = await fetch('/api/agente/lote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entidad, items }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        decir(data.error || 'No pude cargar eso.');
-        return null;
-      }
-      if (Array.isArray(data.ids) && data.ids.length) {
-        setDeshacer({ entidad, ids: data.ids });
-      }
-      return data;
-    } catch {
-      decir('Se cortó la conexión mientras cargaba.');
-      return null;
+  const aprobar = useCallback(async () => {
+    if (!propuesta) return;
+    const { acciones } = propuesta;
+    setPropuesta({ acciones, estado: { fase: 'ejecutando' } });
+    const r = await aplicarAcciones(acciones);
+    decir(r.mensaje);
+    setPropuesta(null);
+    if (r.creados.length) setDeshacer(r.creados);
+    if (r.hechas) {
+      setEstado('feliz');
+      setTimeout(() => setEstado('reposo'), 1800);
+      router.refresh();
     }
+  }, [decir, propuesta, router]);
+
+  const rechazar = useCallback(() => {
+    setPropuesta(null);
+    decir('Listo, no cambié nada.');
   }, [decir]);
-
-  const pedirConfirmacion = useCallback((entidad, items) => {
-    setConfirmacion({ entidad, cantidad: items.length });
-    return new Promise((resolver) => {
-      confirmarRef.current = resolver;
-    });
-  }, []);
-
-  const confirmar = useCallback(() => {
-    setConfirmacion(null);
-    const resolver = confirmarRef.current;
-    confirmarRef.current = null;
-    if (resolver) resolver(true);
-  }, []);
-
-  const cancelar = useCallback(() => {
-    setConfirmacion(null);
-    const resolver = confirmarRef.current;
-    confirmarRef.current = null;
-    if (resolver) resolver(false);
-  }, []);
 
   const deshacerUltimo = useCallback(async () => {
     if (!deshacer) return;
@@ -447,11 +418,11 @@ export default function AgenteProvider({ children }) {
       const res = await fetch('/api/agente/lote', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(deshacer),
+        body: JSON.stringify({ creados: deshacer }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        decir(`Deshice la carga: ${data.borrados} registros volvieron atrás.`);
+        decir('Listo, lo deshice.');
         router.refresh();
       } else {
         decir(data.error || 'No pude deshacer.');
@@ -507,37 +478,13 @@ export default function AgenteProvider({ children }) {
         await esperar(650);
         continue;
       }
-      if (paso.tipo === 'crear') {
-        const items = paso.items || [];
-        const grande = items.length >= 5;
-        if (grande) {
-          const aceptado = await pedirConfirmacion(paso.entidad, items);
-          if (!aceptado) {
-            decir('Listo, no cargué nada.');
-            break;
-          }
-        }
-        const data = await cargarLote(paso.entidad, items);
-        if (!data) break;
-        router.refresh();
-        decir(`Listo: ${data.creados} de ${items.length}.`);
-        await esperar(500);
-        const destino = DESTINO[paso.entidad];
-        if (destino) {
-          await irA(destino);
-          await esperar(700);
-        }
-        decir('Acá tenés lo que me pediste.');
-        await volverACasa();
-        continue;
-      }
     }
 
     setEsperando(false);
     setMarca(null);
     setEstado('reposo');
     if (totalMarca > 0) await volverACasa();
-  }, [acercarseA, cargarLote, decir, irA, marcar, pedirAvance, pedirConfirmacion, router, volverACasa]);
+  }, [acercarseA, decir, irA, marcar, pedirAvance, volverACasa]);
 
   const responder = useCallback(async (texto) => {
     const limpio = texto.trim();
@@ -545,6 +492,8 @@ export default function AgenteProvider({ children }) {
 
     actividad.current = Date.now();
     enCurso.current = true;
+    setPropuesta(null);
+    setDeshacer(null);
     decir(limpio, 'usuario');
     setEstado('pensando');
     setPensando(true);
@@ -602,14 +551,14 @@ export default function AgenteProvider({ children }) {
           mensaje: limpio,
           ruta: pathname,
           senuelos: senuelos.map(({ id, texto: t }) => ({ id, texto: t })),
-          historial: mensajes.slice(-4),
+          historial: mensajes.slice(-6).map(({ de, texto: t }) => ({ de, texto: t })),
         }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         const guia = guiaPara(limpio);
-        decir(data.error || 'No pude consultar al asistente.');
+        decir(data.error || 'No pude responderte.', 'agente', { error: true });
         if (guia) {
           await ejecutar(guia.pasos);
         } else {
@@ -620,7 +569,9 @@ export default function AgenteProvider({ children }) {
         return;
       }
 
-      if (data.decir) decir(data.decir);
+      const listos = Array.isArray(data.mensajes) && data.mensajes.length ? { listos: data.mensajes } : null;
+      if (data.decir || listos) decir(data.decir || 'Te dejé los mensajes listos. Ábrelos y envíalos.', 'agente', listos);
+      if (data.acciones?.length) setPropuesta({ acciones: data.acciones, estado: { fase: 'pendiente' } });
 
       if (Array.isArray(data.pasos) && data.pasos.length) {
         await ejecutar(data.pasos);
@@ -654,7 +605,7 @@ export default function AgenteProvider({ children }) {
       }
     } catch {
       const guia = guiaPara(limpio);
-      decir('Me quedé sin conexión con el agente.');
+      decir('Se cortó la conexión.', 'agente', { error: true });
       if (guia) {
         await ejecutar(guia.pasos);
       } else {
@@ -712,9 +663,7 @@ export default function AgenteProvider({ children }) {
     if (!a.movido && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 6) return;
     a.movido = true;
     setArrastrando(true);
-    const x = Math.min(Math.max(e.clientX - a.dx, limiteIzquierda()), window.innerWidth - TAM - 8);
-    const y = Math.min(Math.max(e.clientY - a.dy, 8), window.innerHeight - TAM - 8);
-    fijarPos({ x, y, ms: 0 });
+    fijarPos({ ...dentroDePantalla({ x: e.clientX - a.dx, y: e.clientY - a.dy }), ms: 0 });
   }, [fijarPos]);
 
   const onPointerUp = useCallback(() => {
@@ -724,7 +673,8 @@ export default function AgenteProvider({ children }) {
     setArrastrando(false);
     if (a.movido) {
       ignorarClick.current = true;
-      casaRef.current = { x: posRef.current.x, y: posRef.current.y };
+      elegida.current = { x: posRef.current.x, y: posRef.current.y };
+      casaRef.current = elegida.current;
       actividad.current = Date.now();
     }
   }, []);
@@ -737,33 +687,52 @@ export default function AgenteProvider({ children }) {
     alternar();
   }, [alternar]);
 
-  const sugerencias = useMemo(() => {
-    if (estadoAgente?.esNuevo) {
-      return ['Cargar datos de ejemplo', 'Qué podés hacer', 'Andá a turnos'];
+  // La charla flotante sigue en la pantalla de Milo, con lo que estaba por aprobarse.
+  const agrandar = useCallback(() => {
+    if (mensajes.length) {
+      guardar(HISTORIAL, [charlaDesdeFlotante(mensajes, propuesta?.acciones), ...leer(HISTORIAL)].slice(0, 30));
+      setMensajes([]);
+      setPropuesta(null);
     }
-    if (pathname.includes('/turnos')) return ['Cómo cargo un turno', 'Andá a cobros', 'Qué podés hacer'];
-    if (pathname.includes('/clientes')) return ['Cómo cargo un cliente', 'Andá a cobros', 'Qué podés hacer'];
-    if (pathname.includes('/cobros')) return ['Cómo cobro un turno', 'Andá a turnos', 'Qué podés hacer'];
-    return ['Qué podés hacer', 'Andá a turnos', 'Cargá 5 clientes'];
-  }, [estadoAgente, pathname]);
+    setAbierto(false);
+    router.push('/ia');
+  }, [mensajes, propuesta, router]);
 
-  const estiloBurbuja = calcularBurbuja(pos, marca);
+  const empezarDeNuevo = useCallback(() => {
+    setMensajes([]);
+    setPropuesta(null);
+    setDeshacer(null);
+  }, []);
+
+  const reintentar = useCallback(() => {
+    const ultimo = mensajes.findLast((m) => m.de === 'usuario');
+    if (!ultimo || enCurso.current) return;
+    setMensajes((m) => m.slice(0, m.lastIndexOf(ultimo)));
+    responder(ultimo.texto);
+  }, [mensajes, responder]);
+
+  const arranques = useMemo(() => arranquesPara(rubro), [rubro]);
+  const guiando = esperando || marca !== null || EN_CAMINO.includes(estado);
+  const chatCompleto = abierto && !guiando;
+  const p = estadoAgente?.pendientes || {};
+  const avisos = visto ? 0 : (p.deudas || 0) + (p.stock || 0);
+
+  const estiloBurbuja = guiando ? calcularBurbuja(pos, marca) : calcularChat(pos);
 
   return (
     <AgenteCtx.Provider value={{ estado, mensajes, abierto, alternar, responder, cerrar }}>
       {children}
-      {oculto && (
+      {oculto && !pathname.startsWith('/ia') && (
         <button
           type="button"
           className={styles.restaurar}
           onClick={alternarOculto}
-          aria-label="Mostrar a B&T"
-          title="Mostrar a B&T"
+          title="Mostrar a Milo"
         >
-          B&amp;T
+          Milo
         </button>
       )}
-      {!oculto && (
+      {!oculto && ubicado && !pathname.startsWith('/ia') && (
       <div className={styles.capa} data-agente-capa="1">
         {marca && (
           <div
@@ -775,6 +744,8 @@ export default function AgenteProvider({ children }) {
             }}
           />
         )}
+        {/* En el celular el chat ocupa la pantalla: Milo queda adentro, en la cabecera. */}
+        {!(chatCompleto && esMovil()) && (
         <div
           className={`${styles.bichoWrap} ${arrastrando ? styles.arrastrando : ''}`}
           style={{
@@ -790,13 +761,15 @@ export default function AgenteProvider({ children }) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            aria-label={abierto ? 'Cerrar el chat de Milo' : 'Hablar con Milo'}
+            aria-label={`Hablar con Milo${avisos ? `. ${avisos} cosas para mirar` : ''}`}
             aria-expanded={abierto}
-            title="Tocame o arrastrame"
+            title={abierto ? 'Cerrar el chat. Arrastralo para moverlo.' : 'Hablar con Milo'}
           >
-            <Mascota estado={estado} />
+            <Mascota estado={estado} rubro={rubro} />
+            {avisos > 0 && <span className={styles.avisos}>{avisos}</span>}
           </button>
         </div>
+        )}
         {abierto && (
           <BurbujaChat
             mensajes={mensajes}
@@ -809,12 +782,17 @@ export default function AgenteProvider({ children }) {
             onSiguiente={siguiente}
             onTerminar={terminar}
             onOcultar={alternarOculto}
-            confirmacion={confirmacion}
-            onConfirmar={confirmar}
-            onCancelar={cancelar}
+            propuesta={propuesta}
+            onAprobar={aprobar}
+            onRechazar={rechazar}
             deshacer={!!deshacer}
             onDeshacer={deshacerUltimo}
-            sugerencias={sugerencias}
+            guiando={guiando}
+            onNueva={empezarDeNuevo}
+            onAgrandar={agrandar}
+            onReintentar={reintentar}
+            arranques={arranques}
+            ejemplos={!!estadoAgente?.esNuevo}
             cuota={estadoAgente?.cuota || null}
             pendientes={estadoAgente?.pendientes || null}
             onIr={irA}

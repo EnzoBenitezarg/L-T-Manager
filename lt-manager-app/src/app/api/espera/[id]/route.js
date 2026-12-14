@@ -12,6 +12,7 @@ export async function DELETE(request, { params }) {
     await prisma.listaEspera.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[espera/[id]]', error);
     return NextResponse.json({ error: 'Error al quitar de espera' }, { status: 500 });
   }
 }

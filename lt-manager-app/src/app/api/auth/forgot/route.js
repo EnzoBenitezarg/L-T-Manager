@@ -28,14 +28,14 @@ export async function POST(request) {
         await enviarEmail({
           to: email,
           subject: 'Recuperá tu contraseña de B&T Manager',
-          text: `Hola ${usuario.nombre || ''},\n\nRecibimos un pedido para recuperar la contraseña de tu cuenta.\nAbrí este link para elegir una nueva: ${resetUrl}\n\nSi no fuiste vos, ignorá este mensaje.\n\n— B&T Manager`,
+          text: `Hola ${usuario.nombre || ''},\n\nRecibimos un pedido para recuperar la contraseña de tu cuenta.\nAbrí este link para elegir una nueva: ${resetUrl}\n\nSi no fuiste vos, ignorá este mensaje.\n\nEl equipo de B&T Manager`,
           html: `
             <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px">
               <h2 style="margin:0 0 8px">Hola ${usuario.nombre || ''} 👋</h2>
               <p style="color:#49454f;line-height:1.6;margin:0 0 16px">
                 Recibimos un pedido para recuperar la contraseña de tu cuenta en B&T Manager.
               </p>
-              <a href="${resetUrl}" style="display:inline-block;background:#6d5ae0;color:#fff;padding:12px 20px;border-radius:9999px;font-weight:700;text-decoration:none">
+              <a href="${resetUrl}" style="display:inline-block;background:#0f5b47;color:#fff;padding:12px 20px;border-radius:9999px;font-weight:700;text-decoration:none">
                 Elegir una nueva contraseña
               </a>
               <p style="color:#49454f;font-size:14px;line-height:1.6;margin:20px 0 0">
@@ -52,6 +52,7 @@ export async function POST(request) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[auth/forgot]', error);
     return NextResponse.json({ error: 'Error al generar el link' }, { status: 500 });
   }
 }

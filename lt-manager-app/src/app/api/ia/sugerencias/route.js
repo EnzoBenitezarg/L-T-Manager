@@ -1,6 +1,7 @@
 import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { VENTA_VALIDA } from '@/lib/ingresos';
 
 function inicioDelDia() {
   const d = new Date();
@@ -76,7 +77,6 @@ export async function GET() {
       turnosHoy,
       pagosPrimerQuincena,
       pagosSegundaQuincena,
-      servicios,
       ventas,
       pagosMes,
       turnosSemana,
@@ -117,12 +117,8 @@ export async function GET() {
         where: { negocioId: negocio.id, fecha: { gte: segundaMitadDelMes() } },
         _sum: { monto: true },
       }),
-      prisma.servicio.findMany({
-        where: { negocioId: negocio.id },
-        select: { nombre: true, precio: true, duracion: true },
-      }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id },
+        where: { ...VENTA_VALIDA, negocioId: negocio.id },
         include: { items: true },
       }),
       prisma.pago.aggregate({

@@ -1,6 +1,6 @@
 /* ─── Dashboard de grupo ─── */
 .intro {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   color: var(--c-text-2);
   margin: 0 0 var(--sp-6);
 }
@@ -90,7 +90,7 @@
 }
 
 .cardRubro {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   display: flex;
   align-items: center;
@@ -120,14 +120,14 @@
 }
 
 .statLabel {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--c-text-3);
   line-height: 1.2;
 }
 
 .statValor {
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
@@ -150,7 +150,7 @@
   gap: 0.3rem;
   background: var(--c-yellow-dim);
   color: var(--c-yellow-ink);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.2rem 0.55rem;
   border-radius: var(--r-full);
@@ -168,7 +168,7 @@
   background: var(--c-accent-dim);
   color: var(--c-accent-ink);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--t-fast), color var(--t-fast);

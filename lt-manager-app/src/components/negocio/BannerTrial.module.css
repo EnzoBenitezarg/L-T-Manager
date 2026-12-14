@@ -4,12 +4,12 @@
   gap: var(--sp-2);
   width: 100%;
   margin-bottom: var(--sp-4);
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--c-accent-soft-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);
+  border: 0;
   border-radius: var(--r-md);
   background: var(--c-accent-dim);
   color: var(--c-accent-ink);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .texto {
@@ -19,14 +19,17 @@
 
 .cta {
   flex-shrink: 0;
-  padding: 0.3rem 0.7rem;
-  border-radius: var(--r-sm);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-full);
   background: var(--c-accent);
   color: var(--c-on-accent);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   transition: background 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .cta:hover {

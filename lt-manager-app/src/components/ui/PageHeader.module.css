@@ -1,72 +1,56 @@
+/* Título de pantalla: grande, como el rótulo de la pantalla. */
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--sp-4);
   margin-bottom: var(--sp-6);
-  flex-wrap: wrap;
 }
 
 .title {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 2.125rem;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--c-text);
-  letter-spacing: -0.025em;
-  line-height: 1.2;
 }
 
 .subtitle {
-  font-size: 0.875rem;
-  color: var(--c-text-2);
-  margin-top: var(--sp-1);
+  margin-top: var(--sp-2);
+  max-width: 60ch;
+  font-size: 0.9375rem;
   line-height: 1.4;
+  color: var(--c-text-2);
 }
 
+.subtitle::first-letter { text-transform: uppercase; }
+
 .action {
-  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  gap: var(--sp-3);
   flex-wrap: wrap;
-}
-
-@media (max-width: 520px) {
-  .header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--sp-4);
-  }
-  .action {
-    width: 100%;
-  }
-  .action > * {
-    flex: 1;
-  }
-}
-
-
-/* El header queda a la vista mientras se scrollea */
-.header {
-  position: sticky;
-  top: calc(var(--header-h) * -1);
-  z-index: 20;
-  margin: 0 0 var(--sp-5);
-  padding: var(--sp-4) 0 var(--sp-3);
-  background: var(--c-bg);
-}
-
-.title {
-  font-size: 1.35rem;
-}
-
-.action {
   align-items: center;
+  gap: var(--sp-2);
+}
+
+.action > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 @media (max-width: 768px) {
-  .header {
-    position: static;
-    padding-top: 0;
+  .header { gap: var(--sp-4); margin-bottom: var(--sp-5); }
+  .title { font-size: 1.875rem; }
+  .action { width: 100%; }
+  .action > * { flex: 1 1 auto; }
+
+  .action > div {
+    width: 100%;
+  }
+
+  .action > div > * {
+    flex: 1 1 auto;
   }
 }

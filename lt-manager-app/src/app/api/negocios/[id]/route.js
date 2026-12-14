@@ -4,6 +4,7 @@ import { getUsuario, setNegocioActivo, getMiembroActivo, negociosDelUsuario } fr
 import { esAdminDeNegocio } from '@/lib/permisos';
 import { parseConfig, serializarConfig } from '@/lib/negocioConfig';
 import { planPermiteReservas } from '@/lib/planes';
+import { rubroValido } from '@/lib/rubros';
 
 // ¿El usuario tiene acceso al negocio (como dueño o como miembro del equipo)?
 function accede(usuario, negocioId) {
@@ -47,7 +48,7 @@ export async function PATCH(request, { params }) {
     const { nombre, rubro, modulos, publico, config } = body;
     const data = {};
     if (typeof nombre === 'string' && nombre.trim()) data.nombre = nombre.trim();
-    if (typeof rubro === 'string') data.rubro = rubro;
+    if (rubroValido(rubro)) data.rubro = rubro;
     if (modulos != null) data.modulos = JSON.stringify(modulos);
     if (publico != null) data.publico = Boolean(publico);
 
@@ -60,7 +61,7 @@ export async function PATCH(request, { params }) {
       if (!planPermiteReservas(duenio?.plan)) {
         return NextResponse.json(
           {
-            error: 'Las reservas online están disponibles desde el plan Pro.',
+            error: 'Las reservas online están disponibles desde el plan Pyme.',
             codigo: 'PLAN_RESERVAS',
           },
           { status: 403 }
@@ -84,6 +85,7 @@ export async function PATCH(request, { params }) {
     });
     return NextResponse.json(negocioActualizado);
   } catch (error) {
+    console.error('[negocios/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar negocio' }, { status: 500 });
   }
 }
@@ -99,6 +101,7 @@ export async function DELETE(request, { params }) {
     await prisma.negocio.delete({ where: { id: Number(id) } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[negocios/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar negocio' }, { status: 500 });
   }
 }

@@ -40,7 +40,7 @@ export default function TurnoCard({ turno, verReagendar = false }) {
         </span>
         {cancelable && <CancelarReserva turnoId={turno.id} />}
         {verReagendar && linkReagendar && (
-          <Link href={linkReagendar} className={styles.reagendar}>Reservar de nuevo →</Link>
+          <Link href={linkReagendar} className={styles.reagendar}>Reservar de nuevo</Link>
         )}
       </div>
     </article>

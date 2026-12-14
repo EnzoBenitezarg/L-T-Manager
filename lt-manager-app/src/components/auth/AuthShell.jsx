@@ -1,51 +1,30 @@
 import Link from 'next/link';
-import Icono from '@/components/ui/Icono';
+import Marca from '@/components/ui/Marca';
 import ToggleTema from '@/components/landing/ToggleTema';
+import { MAIL_SOPORTE } from '@/lib/contacto';
 import styles from './AuthShell.module.css';
 
-const PUNTOS = ['11 rubros listos para usar', 'Reservas online desde el link', 'Cambiás de plan cuando quieras'];
-
-// Marco de las pantallas de cuenta. Desktop: marca a la izquierda, formulario a
-// la derecha. Mobile: marca fina arriba y el formulario ocupando la pantalla.
-export default function AuthShell({ kicker, titulo, texto, children }) {
+// Marco de las pantallas de cuenta: una sola columna centrada, sin publicidad.
+// La persona vino a hacer una cosa (entrar o crear la cuenta) y nada la distrae.
+export default function AuthShell({ children, ancho = 'normal' }) {
   return (
-    <div className={styles.split}>
-      <aside className={styles.marca}>
-        <Link href="/" className={styles.marcaTop}>
+    <div className={styles.marco}>
+      <header className={styles.barra}>
+        <Link href="/" className={styles.marca} aria-label="B&T Manager, volver al inicio">
+          <Marca size={32} className={styles.cara} />
           B&amp;T Manager
         </Link>
+        <ToggleTema />
+      </header>
 
-        <div className={styles.marcaCuerpo}>
-          <p className={styles.kicker}>{kicker}</p>
-          <p className={styles.marcaTitulo}>{titulo}</p>
-          <p className={styles.marcaTexto}>{texto}</p>
-          <ul className={styles.marcaLista}>
-            {PUNTOS.map((p) => (
-              <li key={p}>
-                <Icono nombre="check" size={16} />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
+      <main className={`${styles.columna} ${ancho === 'ancho' ? styles.columnaAncha : ''}`}>{children}</main>
 
-        <p className={styles.marcaPie}>Hecho para negocios chicos de Argentina.</p>
-      </aside>
-
-      <div className={styles.panel}>
-        <header className={styles.barra}>
-          <Link href="/" className={styles.marcaMobile}>
-            B&amp;T Manager
-          </Link>
-          <ToggleTema />
-        </header>
-
-        <div className={styles.panelInner}>{children}</div>
-
-        <p className={styles.volver}>
-          <Link href="/">Volver al inicio</Link>
-        </p>
-      </div>
+      <footer className={styles.pie}>
+        <Link href="/">Volver al inicio</Link>
+        <a href={`mailto:${MAIL_SOPORTE}`}>Ayuda</a>
+        <Link href="/legal/terminos">Términos</Link>
+        <Link href="/legal/privacidad">Privacidad</Link>
+      </footer>
     </div>
   );
 }

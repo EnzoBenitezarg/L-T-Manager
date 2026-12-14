@@ -1,89 +1,102 @@
-/* Las fuentes se cargan con next/font/google en src/app/layout.js y exponen
-   las variables --font-inter / --font-jakarta / --font-baloo. */
+/* Fuentes: next/font en src/app/layout.js expone --font-titulo (Red Hat Display)
+   y --font-texto (Red Hat Text). Se dibujaron juntas: una para títulos, otra para leer. */
 
-/* ─── Design Tokens ─────────────────────────────────────────── */
-/* Misma paleta que la landing y el login: papel cálido, tinta casi negra y un
-   violeta profundo. Sin sombras: la jerarquía se hace con tono y espacio. */
+/* ─── Tokens ────────────────────────────────────────────────────
+   Blanco, verde bosque y un solo toque cálido: Milo, en amarillo.
+   El verde es lo que se toca. El amarillo es de Milo y de nadie más. */
 :root {
-  --c-bg:         #fbfaf6;
-  --c-surface:    #ffffff;
-  --c-surface-2:  #f1efe9;
-  --c-surface-3:  #e8e5db;
+  /* Fondos */
+  --c-bg: #f6f9f7;
+  --c-surface: #ffffff;
+  --c-surface-2: #eff4f1;
+  --c-surface-3: #e1eae5;
+  --c-surface-hover: #f1f7f4;
+  --c-surface-glass: rgba(246, 249, 247, 0.95);
+  --c-bg-radial: var(--c-bg);
 
-  --c-text:       #17160f;
-  --c-text-2:     #5c5a52;
-  --c-text-3:     #7d7a70;
+  /* Tinta */
+  --c-text: #14241f;
+  --c-text-2: #48594f;
+  --c-text-3: #596a61;
 
-  --c-border:     #e4e1d7;
-  --c-border-2:   #efece3;
-  --c-border-strong: #cfcabb;
-  --c-surface-hover:  #f0ede4;
+  /* Bordes */
+  --c-border: #dbe5df;
+  --c-border-2: #e8efeb;
+  --c-border-strong: #b0c1b8;
 
-  --c-accent:     #3a1f86;
-  --c-accent-dim: #e9e2fb;
-  --c-accent-hover: #2f186d;
-  --c-accent-ink:   #3a1f86;
-  --c-accent-soft:  rgba(58, 31, 134, 0.10);
-  --c-accent-soft-2: rgba(58, 31, 134, 0.18);
-  --c-accent-glow:  rgba(58, 31, 134, 0.20);
-  --c-accent-rgb:   58, 31, 134;
+  /* Verde bosque: botones y enlaces */
+  --c-accent: #0f5b47;
+  --c-accent-hover: #0a4536;
+  --c-accent-ink: #0d513f;
+  --c-accent-dim: #dcefe6;
+  --c-accent-soft: rgba(15, 91, 71, 0.08);
+  --c-accent-soft-2: rgba(15, 91, 71, 0.18);
+  --c-accent-glow: rgba(15, 91, 71, 0.16);
+  --c-accent-rgb: 15, 91, 71;
+  --c-on-accent: #ffffff;
 
-  --c-navy:       #17160f;
-  --c-navy-2:     #23221b;
-  --c-navy-dim:   rgba(23, 22, 15, 0.08);
+  /* Verde suave y Milo */
+  --c-suave: #e5f1eb;
+  --c-suave-2: #f1f7f4;
+  --c-suave-3: #cde1d7;
+  --c-suave-tinta: #3c574c;
+  --c-milo: #ffd45e;
 
-  --c-on-accent:  #ffffff;
-  --c-on-navy:    #f4f2ec;
-  --c-on-navy-mild: #c2bdad;
-  --c-on-navy-faint: #948f80;
-  --c-navy-border:  rgba(255, 255, 255, 0.10);
-  --c-surface-glass: rgba(251, 250, 246, 0.86);
+  /* Bloques oscuros con letra blanca */
+  --c-tapa: #0f3a30;
+  --c-tapa-2: #1a4d40;
+  --c-tapa-3: #2a6353;
+  --c-tapa-ink: #ffffff;
+  --c-tapa-mild: #b9d6ca;
 
-  --c-green:      #1f7a4d;
-  --c-green-dim:  #e2f3ea;
-  --c-green-hover: #196240;
-  --c-green-ink:  #14563a;
-  --c-red:        #a8322a;
-  --c-red-dim:    #fbe9e6;
-  --c-red-ink:    #8a271f;
-  --c-yellow:     #8a5d10;
-  --c-yellow-dim: #fbf0d9;
-  --c-yellow-ink: #6f4a0c;
+  --c-navy: #14241f;
+  --c-navy-2: #21362f;
+  --c-navy-dim: rgba(20, 36, 31, 0.08);
+  --c-navy-border: rgba(255, 255, 255, 0.12);
+  --c-on-navy: #f2f8f5;
+  --c-on-navy-mild: #b9ccc3;
+  --c-on-navy-faint: #8fa69b;
 
-  --c-green-solid:  #1f7a4d;
-  --c-red-solid:    #a8322a;
-  --c-yellow-solid: #8a5d10;
+  /* Estados: verde cobrado, rojo falta, amarillo mirar */
+  --c-green: #1b7a3f;
+  --c-green-dim: #ddf3e3;
+  --c-green-hover: #145f30;
+  --c-green-ink: #125a2d;
+  --c-red: #b0173a;
+  --c-red-dim: #fde4e9;
+  --c-red-ink: #8d102d;
+  --c-yellow: #8a5a06;
+  --c-yellow-dim: #ffeebf;
+  --c-yellow-ink: #694403;
+  --c-green-solid: #1b7a3f;
+  --c-red-solid: #b0173a;
+  --c-yellow-solid: #8a5a06;
 
-  --c-wa:         #25d366;
-  --c-wa-hover:   #1db959;
-  --c-wa-ink:     #083c27;
+  --c-wa: #25d366;
+  --c-wa-hover: #1db959;
+  --c-wa-ink: #05301d;
 
-  --c-overlay:    rgba(23, 22, 15, 0.5);
-  --c-bg-radial:  var(--c-bg);
+  --c-overlay: rgba(10, 28, 22, 0.5);
 
-  --focus-ring-error: 0 0 0 3px var(--c-red-dim);
+  /* Display para títulos y plata, Text para leer. */
+  --font: var(--font-texto), system-ui, sans-serif;
+  --font-display: var(--font-titulo), var(--font-texto), system-ui, sans-serif;
+  --font-brand: var(--font-display);
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  /* Tipografía: cuerpo en Jakarta, títulos en Baloo (redondeada). */
-  --font:     var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-baloo), var(--font-jakarta), system-ui, sans-serif;
-  --font-brand:   var(--font-baloo), var(--font-jakarta), system-ui, sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', monospace;
+  /* Nada por debajo de 13 px: se lee a un brazo de distancia. */
+  --t-xxs: 0.8125rem;
+  --t-xs: 0.875rem;
+  --t-sm: 0.9375rem;
+  --t-base: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.3125rem;
 
-  /* Escala tipográfica — base 14 px para UI densa de panel. */
-  --t-xxs:  0.6875rem;
-  --t-xs:   0.75rem;
-  --t-sm:   0.8125rem;
-  --t-base: 0.875rem;
-  --t-lg:   1rem;
-  --t-xl:   1.125rem;
-
-  /* Layout */
+  /* Medidas */
   --header-h: 60px;
-  --sidebar-w: 224px;
-  --sidebar-w-collapsed: 68px;
-  --tabbar-h: 60px;
+  --sidebar-w: 268px;
+  --tabbar-h: 64px;
 
-  /* Spacing scale */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
@@ -94,91 +107,105 @@
   --sp-10: 2.5rem;
   --sp-12: 3rem;
 
-  /* Filas: mismo alto en tablas y listas para que nada quede apretado. */
-  --fila-y: 0.75rem;
-  --fila-y-compacta: 0.5rem;
+  --fila-y: 0.875rem;
+  --fila-y-compacta: 0.625rem;
 
-  /* Radios */
-  --r-sm:   8px;
-  --r-md:   12px;
-  --r-lg:   16px;
-  --r-xl:   20px;
+  /* Radios: chico adentro, grande afuera */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
   --r-full: 9999px;
 
-  /* Sin sombras en reposo: solo el overlay de modales lleva elevación. */
   --sh-xs: none;
   --sh-sm: none;
-  --sh-md: none;
-  --sh-lg: none;
-  --sh-overlay: 0 18px 48px rgba(23, 22, 15, 0.18);
+  --sh-md: 0 4px 14px rgba(15, 45, 36, 0.1);
+  --sh-lg: 0 2px 6px rgba(15, 45, 36, 0.08), 0 12px 32px rgba(15, 45, 36, 0.16);
+  --sh-overlay: 0 24px 64px rgba(10, 28, 22, 0.24);
 
-  --focus-ring: 0 0 0 3px var(--c-accent-soft);
+  --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent);
+  --focus-ring-error: 0 0 0 3px var(--c-red-dim);
 
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --t-fast:   120ms var(--ease);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-fast: 140ms var(--ease);
   --t-normal: 220ms var(--ease);
-  --t-slow:   350ms var(--ease);
+  --t-slow: 350ms var(--ease);
 
   --z-modal: 1000;
   --z-toast: 9999;
 }
 
-/* ─── Reset & Base ───────────────────────────────────────────── */
+/* ─── Base ──────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { font-size: 16px; }
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   font-family: var(--font);
   background: var(--c-bg);
   color: var(--c-text);
-  line-height: 1.55;
+  font-weight: 450;
+  line-height: 1.5;
+  caret-color: var(--c-accent);
+  accent-color: var(--c-accent);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
-a { color: inherit; text-decoration: none; }
-button { font-family: inherit; border: none; background: none; cursor: pointer; }
-input, select, textarea { font-family: inherit; }
+::selection { background: var(--c-accent); color: var(--c-on-accent); }
 
-/* Prevenir auto-zoom de iOS al enfocar campos */
-input, select, textarea { font-size: 16px; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+a, [role="button"], summary { touch-action: manipulation; }
+img { display: block; max-width: 100%; }
+
+/* 16 px evita el zoom automático del iPhone al tocar un campo. */
+input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+input::placeholder, textarea::placeholder { color: var(--c-text-3); opacity: 1; }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* ─── Accesibilidad ──────────────────────────────── */
+p { text-wrap: pretty; }
+
+/* ─── Foco y toque ──────────────────────────────────────────── */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: var(--r-sm);
-}
-
-@media (hover: none) {
-  button:active, [role="button"]:active, a:active { opacity: 0.72; }
-}
-
-@media (max-width: 768px) {
-  :root { --c-text-2: #55524a; --c-text-3: #6b6860; }
-
-  button:not([class*="compact"]):not([class*="dateBtn"]):not([class*="close"]):not([class*="hamburguesa"]):not([class*="stripChip"]):not([class*="tab"]),
-  [role="button"]:not([class*="compact"]):not([class*="chip"]):not([class*="badge"]),
-  input:not([type="checkbox"]):not([type="radio"]),
-  select, textarea {
-    min-height: 44px;
-  }
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: var(--r-sm);
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+  box-shadow: none;
 }
-img { display: block; max-width: 100%; }
+
+@media (hover: none) {
+  button:active:not(:disabled), [role="button"]:active { opacity: 0.75; }
+}
+
+/* En el celular todo lo que se toca mide 44 px como mínimo. */
+@media (max-width: 768px) {
+  button:not([class*="chip"]):not([class*="badge"]):not([class*="switch"]):not([class*="toggle"]),
+  [role="button"]:not([class*="chip"]):not([class*="badge"]),
+  [role="tab"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  select, textarea {
+    min-height: 44px;
+  }
+
+  input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -189,66 +216,71 @@ img { display: block; max-width: 100%; }
   }
 }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: var(--r-full); }
-::-webkit-scrollbar-thumb:hover { background: var(--c-text-3); }
+* { scrollbar-width: thin; scrollbar-color: var(--c-border-strong) transparent; }
 
-/* ─── Modo oscuro ───────────────────────────────────────────── */
+/* ─── De noche: el mismo verde, apagado ─────────── */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg:         #08080b;
-  --c-surface:    #0d0d12;
-  --c-surface-2:  #111116;
-  --c-surface-3:  #18181f;
+  --c-bg: #131414;
+  --c-surface: #1c1d1d;
+  --c-surface-2: #262727;
+  --c-surface-3: #343535;
+  --c-surface-hover: #222323;
+  --c-surface-glass: rgba(19, 20, 20, 0.95);
 
-  --c-text:       #f3f1ec;
-  --c-text-2:     #a5a29a;
-  --c-text-3:     #8a877f;
+  --c-text: #f2f2f1;
+  --c-text-2: #bcbebd;
+  --c-text-3: #9a9d9b;
 
-  --c-border:     #23232c;
-  --c-border-2:   #1b1b22;
-  --c-border-strong: #34343f;
-  --c-surface-hover:  #17171e;
+  --c-border: #323434;
+  --c-border-2: #292a2a;
+  --c-border-strong: #5c5f5e;
 
-  --c-accent:       #c4b0ff;
-  --c-accent-dim:   #221a3d;
-  --c-accent-hover: #b39cff;
-  --c-accent-ink:   #c4b0ff;
-  --c-accent-soft:  rgba(196, 176, 255, 0.14);
-  --c-accent-soft-2: rgba(196, 176, 255, 0.22);
-  --c-accent-glow:  rgba(0, 0, 0, 0.45);
-  --c-accent-rgb:   196, 176, 255;
+  --c-accent: #7fd6b3;
+  --c-accent-hover: #9fe4c8;
+  --c-accent-ink: #94dfc0;
+  --c-accent-dim: #25332d;
+  --c-accent-soft: rgba(127, 214, 179, 0.13);
+  --c-accent-soft-2: rgba(127, 214, 179, 0.26);
+  --c-accent-glow: rgba(0, 0, 0, 0.45);
+  --c-accent-rgb: 127, 214, 179;
+  --c-on-accent: #06281d;
 
-  --c-navy:         #0b0b0f;
-  --c-navy-2:       #17171c;
-  --c-navy-dim:     rgba(255, 255, 255, 0.08);
-  --c-navy-border:  rgba(255, 255, 255, 0.10);
-  --c-on-navy:      #f3f1ec;
-  --c-on-navy-mild: #b3b0a6;
-  --c-on-navy-faint: #8a877f;
-  --c-surface-glass: rgba(8, 8, 11, 0.86);
+  --c-tapa: #262828;
+  --c-tapa-2: #333535;
+  --c-tapa-3: #454747;
 
-  --c-on-accent:    #0b0b10;
+  --c-suave: #1f2020;
+  --c-suave-2: #262727;
+  --c-suave-3: #343535;
+  --c-suave-tinta: #bcbebd;
 
-  --c-green:        #6fe0a0;
-  --c-green-dim:    rgba(111, 224, 160, 0.14);
-  --c-green-hover:  #57c98a;
-  --c-green-ink:    #9be8bd;
-  --c-red:          #ff9d94;
-  --c-red-dim:      rgba(255, 157, 148, 0.14);
-  --c-red-ink:      #ffc4bd;
-  --c-yellow:       #f0b429;
-  --c-yellow-dim:   rgba(240, 180, 41, 0.16);
-  --c-yellow-ink:   #f7d488;
+  --c-tapa-mild: #bcbebd;
+  --c-on-navy-mild: #bcbebd;
+  --c-on-navy-faint: #9a9d9b;
 
-  --c-green-solid:  #1f7a4d;
-  --c-red-solid:    #a8322a;
-  --c-yellow-solid: #8a5d10;
+  --c-navy: #0d0e0e;
+  --c-navy-2: #171818;
+  --c-navy-dim: rgba(255, 255, 255, 0.08);
 
-  --c-overlay:      rgba(0, 0, 0, 0.66);
-  --c-bg-radial:    var(--c-bg);
+  --c-green: #6fdda3;
+  --c-green-dim: rgba(111, 221, 163, 0.16);
+  --c-green-hover: #57c98a;
+  --c-green-ink: #9be8bd;
+  --c-red: #ff9d94;
+  --c-red-dim: rgba(255, 157, 148, 0.16);
+  --c-red-ink: #ffc4bd;
+  --c-yellow: #f4bd45;
+  --c-yellow-dim: rgba(244, 189, 69, 0.16);
+  --c-yellow-ink: #f9da95;
+  --c-green-solid: #6fdda3;
+  --c-red-solid: #ff9d94;
+  --c-yellow-solid: #f4bd45;
 
-  --sh-overlay: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --c-overlay: rgba(0, 0, 0, 0.68);
+
+  --sh-md: 0 4px 14px rgba(0, 0, 0, 0.3);
+  --sh-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --sh-overlay: 0 24px 64px rgba(0, 0, 0, 0.6);
 }

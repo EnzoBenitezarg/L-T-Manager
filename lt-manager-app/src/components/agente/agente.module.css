@@ -9,8 +9,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 120px;
-  height: 120px;
+  width: 76px;
+  height: 76px;
   transition-property: transform;
   transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   will-change: transform;
@@ -32,9 +32,8 @@
   border-radius: var(--r-full);
   background: var(--c-surface);
   color: var(--c-accent);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   box-shadow: var(--sh-md);
 }
 
@@ -44,7 +43,7 @@
 
 @media (max-width: 768px) {
   .restaurar {
-    bottom: 76px;
+    bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
   }
 }
 
@@ -73,8 +72,8 @@
 .bichoBoton {
   display: grid;
   place-items: center;
-  width: 120px;
-  height: 120px;
+  width: 76px;
+  height: 76px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -84,6 +83,9 @@
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Cuántas cosas hay para mirar. */
+.avisos { position: absolute; top: 0; left: 4px; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid var(--c-bg); border-radius: 12px; background: var(--c-accent); color: var(--c-on-accent); font-size: 0.8125rem; font-weight: 700; line-height: 20px; text-align: center; }
 
 .arrastrando .bichoBoton {
   cursor: grabbing;
@@ -113,8 +115,8 @@
 @media (max-width: 768px) {
   .bichoWrap,
   .bichoBoton {
-    width: 104px;
-    height: 104px;
+    width: 60px;
+    height: 60px;
   }
 }
 
@@ -125,5 +127,16 @@
 
   .bicho {
     transition: none;
+  }
+}
+
+/* Si la pantalla tiene una barra de acciones fija, Milo se para arriba de ella. */
+:global(body:has([data-barra-fija])) .bichoWrap {
+  margin-top: -76px;
+}
+
+@media (max-width: 768px) {
+  :global(body:has([data-barra-fija])) .bichoWrap {
+    margin-top: -92px;
   }
 }

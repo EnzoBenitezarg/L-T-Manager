@@ -1,3 +1,4 @@
+import Marca from '@/components/ui/Marca';
 import { redirect } from 'next/navigation';
 import { getUsuario } from '@/lib/auth';
 import { PLANES, puedeEntrarAlPanel } from '@/lib/planes';
@@ -25,7 +26,7 @@ export default async function PlanPage({ searchParams }) {
   return (
     <div className={styles.page}>
       <div className={styles.logo}>
-        <div className={styles.logoMark}>L</div>
+        <div className={styles.logoMark}><Marca /></div>
         <h1 className={styles.title}>Elegí tu plan</h1>
         <p className={styles.subtitle}>
           Último paso para entrar a <strong>B&T Manager</strong>. Elegís un plan, lo pagás y el

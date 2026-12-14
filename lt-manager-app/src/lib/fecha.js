@@ -65,11 +65,6 @@ export function fechaLegible(fecha) {
   return format(new Date(fecha), 'EEEE d \'de\' MMMM', esLocale);
 }
 
-// Fecha + hora legible: "jueves 17 de septiembre, 14:30"
-export function fechaHoraLegible(fecha) {
-  return format(new Date(fecha), 'EEEE d \'de\' MMMM, HH:mm', esLocale);
-}
-
 // Marca "hace X" relativa (ej: "hace 3 días"). Devuelve '' si está en el futuro.
 export function hace(fecha) {
   const f = new Date(fecha);

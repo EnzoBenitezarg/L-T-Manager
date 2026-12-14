@@ -5,15 +5,13 @@ import { estadoMembresia } from '@/lib/membresia';
 import { esRubroRetail } from '@/lib/navegacion';
 import { diasEntre, ultimosNDias, serieVentas30, statsSerie, topServicios, topProductos } from '@/lib/reportes';
 import { toDateString } from '@/lib/fecha';
+import { VENTA_VALIDA, redondear, totalPago, totalVenta } from '@/lib/ingresos';
 
 // Total de ingresos de un set de pagos + ventas
 function ingresosDe(pagos, ventas) {
-  const pagosTotal = pagos.reduce((s, p) => s + (Number(p.monto) || 0) + (Number(p.propina) || 0), 0);
-  const ventasTotal = ventas.reduce(
-    (s, v) => s + (v.items || []).reduce((a, it) => a + (Number(it.cantidad) || 0) * (Number(it.precio) || 0), 0),
-    0
+  return redondear(
+    pagos.reduce((s, p) => s + totalPago(p), 0) + ventas.reduce((s, v) => s + totalVenta(v), 0)
   );
-  return Math.round((pagosTotal + ventasTotal) * 100) / 100;
 }
 
 // Variación porcentual entre un período y el anterior (evita dividir por cero)
@@ -87,11 +85,11 @@ export async function GET(request) {
           }));
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: hoy, lte: finHoy } },
+        where: { ...VENTA_VALIDA, negocioId: negocio.id, fecha: { gte: hoy, lte: finHoy } },
         include: { items: true },
       }).then((vs) => ({
         cantidad: vs.length,
-        total: vs.reduce((sum, v) => sum + v.items.reduce((s, i) => s + i.precio * i.cantidad, 0), 0),
+        total: redondear(vs.reduce((suma, v) => suma + totalVenta(v), 0)),
       })),
       prisma.gasto.aggregate({
         where: { negocioId: negocio.id, fecha: { gte: hoy, lte: finHoy } },
@@ -103,7 +101,7 @@ export async function GET(request) {
         orderBy: { fecha: 'asc' },
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: inicioRango } },
+        where: { ...VENTA_VALIDA, negocioId: negocio.id, fecha: { gte: inicioRango } },
         include: { items: true },
         orderBy: { fecha: 'asc' },
       }),
@@ -124,7 +122,7 @@ export async function GET(request) {
         include: { turno: { include: { servicio: true } } },
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: inicioMesAnterior, lt: inicioMes } },
+        where: { ...VENTA_VALIDA, negocioId: negocio.id, fecha: { gte: inicioMesAnterior, lt: inicioMes } },
         include: { items: true },
       }),
     ]).then(([pA, vA]) => { mesAntPagos.push(...pA); mesAntVentas.push(...vA); });
@@ -149,7 +147,7 @@ export async function GET(request) {
         include: { turno: { include: { servicio: true } } },
       }),
       prisma.venta.findMany({
-        where: { negocioId: negocio.id, fecha: { gte: inicioRangoAnterior, lt: finRangoAnterior } },
+        where: { ...VENTA_VALIDA, negocioId: negocio.id, fecha: { gte: inicioRangoAnterior, lt: finRangoAnterior } },
         include: { items: true },
       }),
     ]);
@@ -294,6 +292,7 @@ export async function GET(request) {
       presupuestosPendientes,
     });
   } catch (error) {
+    console.error('[dashboard]', error);
     return NextResponse.json({ error: 'Error al obtener estadísticas' }, { status: 500 });
   }
 }

@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getUsuario, getMiembroActivo } from '@/lib/auth';
+import { getMiembroActivo } from '@/lib/auth';
 import { exigirModulo } from '@/lib/apiSegura';
 
 // GET /api/mizona — agenda y comisiones del miembro activo (todo el negocio si es dueño/admin)
 export async function GET() {
   const ctxGuard = await exigirModulo('mizona');
   if (ctxGuard instanceof Response) return ctxGuard;
-  const { usuario, negocio } = ctxGuard;
+  const { negocio } = ctxGuard;
   try {
     const miembro = await getMiembroActivo(negocio.id);
 
@@ -39,6 +39,7 @@ export async function GET() {
       comisiones,
     });
   } catch (error) {
+    console.error('[mizona]', error);
     return NextResponse.json({ error: 'Error al obtener tu zona' }, { status: 500 });
   }
 }

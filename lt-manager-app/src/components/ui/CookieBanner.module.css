@@ -4,40 +4,44 @@
   z-index: 60;
   display: flex;
   justify-content: center;
-  padding: var(--sp-4);
+  padding: 10px clamp(12px, 3vw, 32px) 14px;
   pointer-events: none;
 }
 
+/* Barra compacta: en una landing no puede tapar el héroe ni el precio. */
 .card {
   pointer-events: auto;
   width: 100%;
-  max-width: 42rem;
+  max-width: 60rem;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5);
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 12px 18px;
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
   background: var(--c-surface);
-  box-shadow: var(--sh-lg, 0 12px 40px rgba(0, 0, 0, 0.18));
 }
 
 .cabecera {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  flex: 1 1 460px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
 }
 
 .titulo {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--c-text);
 }
 
 .texto {
   margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.45;
   color: var(--c-text-2);
 }
 
@@ -53,7 +57,8 @@
 
 .opciones {
   display: flex;
-  flex-direction: column;
+  flex-basis: 100%;
+  flex-direction: row;
   gap: var(--sp-2);
 }
 
@@ -85,12 +90,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text);
 }
 
 .opcion small {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -99,28 +104,37 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
   justify-content: flex-end;
+  margin-left: auto;
 }
 
 .version {
-  font-size: 0.68rem;
-  color: var(--c-text-3);
-  align-self: flex-end;
+  display: none;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
   .wrap {
-    padding: var(--sp-3);
+    padding: 8px 12px 10px;
   }
 
   .card {
-    padding: var(--sp-4);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .cabecera {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 
   .acciones {
-    flex-direction: column-reverse;
+    margin-left: 0;
   }
 
-  .acciones > * {
-    width: 100%;
+  .opciones {
+    flex-direction: column;
   }
 }

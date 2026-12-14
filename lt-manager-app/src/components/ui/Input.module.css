@@ -1,50 +1,21 @@
-.wrapper { display: flex; flex-direction: column; gap: 0.3rem; }
+.wrapper { display: flex; flex-direction: column; gap: 0.375rem; }
 
-.label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--c-text-2);
-  letter-spacing: 0.01em;
-}
+.label { font-size: 0.875rem; font-weight: 600; color: var(--c-text); }
 
 .input {
-  padding: 0.5625rem 0.75rem;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  font-size: 1rem;
-  color: var(--c-text);
-  background: var(--c-surface);
-  outline: none;
-  transition: border-color var(--t-fast), box-shadow var(--t-fast);
   width: 100%;
+  min-height: 46px;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 1rem;
+  transition: border-color var(--t-fast);
 }
 
-.input:focus-visible {
-  border-color: var(--c-accent);
-  box-shadow: var(--focus-ring);
-}
-
-.input::placeholder { color: var(--c-text-3); }
+@media (hover: hover) { .input:hover { border-color: var(--c-accent); } }
 
 .input.inputError { border-color: var(--c-red); }
-.input.inputError:focus { box-shadow: var(--focus-ring-error); }
-
-.errorText { font-size: 0.75rem; color: var(--c-red-ink); }
-
-/* Estilo B&T: campo alto, radio suave, foco con anillo */
-.input {
-  min-height: 44px;
-  padding: 0.625rem 0.875rem;
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-}
-
-.label {
-  font-weight: 600;
-  color: var(--c-text-2);
-  font-size: 0.8rem;
-}
-
-.input:hover {
-  border-color: var(--c-border-strong);
-}
+.input.inputError:focus { outline-color: var(--c-red); }
+.errorText { font-size: 0.875rem; font-weight: 500; color: var(--c-red-ink); }

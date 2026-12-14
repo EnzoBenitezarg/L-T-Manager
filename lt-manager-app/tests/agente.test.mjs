@@ -3,9 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validarPasos,
-  sanitizarItems,
+  validarAcciones,
+  dicePreparado,
   extraerJson,
+  rescatarDecir,
   MAX_PASOS,
+  MAX_ACCIONES,
 } from '../src/lib/agente/pasos.js';
 import { elegirDestino, esPregunta } from '../src/lib/agente/router.js';
 
@@ -32,42 +35,29 @@ test('validarPasos acota la espera a tres segundos', () => {
   assert.equal(pasos[0].ms, 3000);
 });
 
-test('validarPasos descarta un lote sin datos mínimos', () => {
-  const pasos = validarPasos([{ tipo: 'crear', entidad: 'cliente', items: [{ nombre: 'A' }] }], ids);
+test('validarPasos ignora el viejo paso de carga: cargar se hace con acciones', () => {
+  const pasos = validarPasos([{ tipo: 'crear', entidad: 'cliente', items: [{ nombre: 'Ana' }] }], ids);
   assert.deepEqual(pasos, []);
 });
 
-test('validarPasos acepta un lote válido de productos', () => {
-  const pasos = validarPasos(
-    [{ tipo: 'crear', entidad: 'producto', items: [{ nombre: 'Shampoo', precio: 100 }] }],
-    ids
-  );
-  assert.equal(pasos.length, 1);
-  assert.equal(pasos[0].items[0].precio, 100);
-});
-
-test('sanitizarItems: cliente exige nombre de dos letras', () => {
-  assert.equal(sanitizarItems('cliente', [{ nombre: 'A' }]).length, 0);
-  assert.equal(sanitizarItems('cliente', [{ nombre: 'Ana' }]).length, 1);
-});
-
-test('sanitizarItems: gasto exige monto positivo', () => {
-  assert.equal(sanitizarItems('gasto', [{ concepto: 'Luz', monto: 0 }]).length, 0);
-  assert.equal(sanitizarItems('gasto', [{ concepto: 'Luz', monto: 500 }]).length, 1);
-});
-
-test('sanitizarItems: turno exige fecha completa', () => {
-  const malo = sanitizarItems('turno', [{ cliente: 'Ana', servicio: 'Corte', fecha: '2026' }]);
-  assert.equal(malo.length, 0);
-  const bueno = sanitizarItems('turno', [
-    { cliente: 'Ana', servicio: 'Corte', fecha: '2026-11-08', hora: '10:30' },
+test('validarAcciones descarta lo que no tiene forma de acción', () => {
+  assert.deepEqual(validarAcciones('nada'), []);
+  assert.deepEqual(validarAcciones([null, {}, { tool: 'x' }, { tool: 'x', args: [] }]), []);
+  assert.deepEqual(validarAcciones([{ tool: 'crear_gasto', args: { monto: 1 }, extra: 1 }]), [
+    { tool: 'crear_gasto', args: { monto: 1 } },
   ]);
-  assert.equal(bueno.length, 1);
 });
 
-test('sanitizarItems recorta a treinta items', () => {
-  const muchos = Array.from({ length: 50 }, (_, i) => ({ nombre: `Cliente ${i}` }));
-  assert.equal(sanitizarItems('cliente', muchos).length, 30);
+test('dicePreparado distingue una promesa de una explicación', () => {
+  assert.equal(dicePreparado('Preparé el gasto de luz.'), true);
+  assert.equal(dicePreparado('Prepare el gasto de luz.'), true);
+  assert.equal(dicePreparado('Para preparar un pedido, ve a Compras.'), false);
+  assert.equal(dicePreparado('Preparé'), true);
+});
+
+test('validarAcciones tiene tope', () => {
+  const muchas = Array.from({ length: 50 }, () => ({ tool: 'crear_cliente', args: {} }));
+  assert.equal(validarAcciones(muchas).length, MAX_ACCIONES);
 });
 
 test('extraerJson tolera texto alrededor del objeto', () => {
@@ -106,4 +96,21 @@ test('router tolera un error de tipeo corto', () => {
 
 test('router devuelve null si no hay coincidencia', () => {
   assert.equal(elegirDestino('quiero un café', destinos), null);
+});
+
+test('router: un pedido de carga no se confunde con navegar', () => {
+  const destinos = [
+    { href: '/clientes', texto: 'Clientes', id: 'nav/clientes' },
+    { href: '/turnos', texto: 'Turnos', id: 'nav/turnos' },
+  ];
+  assert.equal(elegirDestino('Cargá 5 clientes', destinos), null);
+  assert.equal(elegirDestino('anotame un turno para Ana', destinos), null);
+  assert.equal(elegirDestino('Andá a clientes', destinos)?.id, 'nav/clientes');
+  assert.equal(elegirDestino('agenda', destinos)?.id, 'nav/turnos');
+});
+
+test('rescatarDecir recupera la frase de un JSON cortado', () => {
+  assert.equal(rescatarDecir('{"decir":"Voy a Cobros.","pasos":[{"tipo":"ir"'), 'Voy a Cobros.');
+  assert.equal(rescatarDecir('{"decir":"Voy a Cob'), 'Voy a Cob');
+  assert.equal(rescatarDecir('hola'), null);
 });

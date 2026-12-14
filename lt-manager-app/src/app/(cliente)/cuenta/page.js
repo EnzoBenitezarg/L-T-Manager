@@ -1,3 +1,4 @@
+import Icono from '@/components/ui/Icono';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
@@ -48,7 +49,7 @@ export default async function CuentaPage() {
   return (
     <div>
       <div className={styles.welcome}>
-        <h1>Hola, {usuario.nombre.split(' ')[0]} 👋</h1>
+        <h1>Hola, {usuario.nombre.split(' ')[0]}</h1>
         <p>Acá vas a ver tus próximas citas y podés cancelar si algo cambió.</p>
       </div>
 
@@ -59,7 +60,7 @@ export default async function CuentaPage() {
 
       {turnos.length === 0 && (
         <div className={styles.empty}>
-          <span className={styles.emptyEmoji}>📅</span>
+          <span className={styles.emptyEmoji}><Icono nombre="calendar" size={36} /></span>
           <h2>Todavía no tenés reservas</h2>
           <p>
             Explorá los negocios que ya están conectados y reservá tu turno online en menos de un minuto.
@@ -72,7 +73,7 @@ export default async function CuentaPage() {
         <>
           <div className={styles.sectionTitle}>
             <h2>Próximas citas</h2>
-            <Link href="/cuenta/reservas" className={styles.verTodas}>Ver todas →</Link>
+            <Link href="/cuenta/reservas" className={styles.verTodas}>Ver todas</Link>
           </div>
 
           {proximos.length === 0 ? (

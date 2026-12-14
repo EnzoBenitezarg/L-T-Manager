@@ -17,6 +17,7 @@ export async function GET() {
     });
     return NextResponse.json(tarjetas);
   } catch (error) {
+    console.error('[sellos]', error);
     return NextResponse.json({ error: 'Error al obtener las tarjetas' }, { status: 500 });
   }
 }
@@ -48,6 +49,7 @@ export async function POST(request) {
     });
     return NextResponse.json(tarjeta, { status: 201 });
   } catch (error) {
+    console.error('[sellos]', error);
     return NextResponse.json({ error: 'Error al crear la tarjeta' }, { status: 500 });
   }
 }
@@ -75,6 +77,7 @@ export async function PATCH(request) {
     if (res.count === 0) return NextResponse.json({ error: 'Tarjeta no encontrada' }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[sellos]', error);
     return NextResponse.json({ error: 'Error al actualizar la tarjeta' }, { status: 500 });
   }
 }
@@ -91,6 +94,7 @@ export async function DELETE(request) {
     await prisma.tarjetaSello.deleteMany({ where: { id, negocioId: ctx.negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[sellos]', error);
     return NextResponse.json({ error: 'Error al eliminar la tarjeta' }, { status: 500 });
   }
 }

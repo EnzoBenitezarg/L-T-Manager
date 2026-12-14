@@ -2,7 +2,7 @@
 //
 // Un negocio es reservable si:
 //   1. tiene `publico: true`, y
-//   2. su plan incluye reservas online (desde Pro; el trial las habilita).
+//   2. su plan incluye reservas online (todos los planes; el trial también).
 //
 // Devuelve `null` en cualquier caso que no corresponda, para que las rutas
 // públicas respondan 404 sin filtrar datos de facturación al cliente final.
@@ -22,5 +22,5 @@ export async function negocioPublico(id) {
   });
   if (!planPermiteReservas(duenio?.plan)) return null;
 
-  return negocio;
+  return { ...negocio, planDuenio: duenio?.plan };
 }

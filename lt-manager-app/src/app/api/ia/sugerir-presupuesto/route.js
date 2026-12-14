@@ -1,28 +1,10 @@
 import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { pedirJson, proveedorActivo } from '@/lib/agente/proveedores';
 import { limiteDeNegocio } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
-
-const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
-const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
-const CLOUDFLARE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-
-function extraerJson(respuesta) {
-  const limpio = (respuesta || '')
-    .replace(/```json/gi, '')
-    .replace(/```/g, '')
-    .trim();
-  const inicio = limpio.indexOf('{');
-  const fin = limpio.lastIndexOf('}');
-  if (inicio === -1 || fin <= inicio) return null;
-  try {
-    return JSON.parse(limpio.slice(inicio, fin + 1));
-  } catch {
-    return null;
-  }
-}
 
 // POST /api/ia/sugerir-presupuesto
 // El dueño describe lo que quiere cotizar (ej: "corte + barba + una pomada")
@@ -40,8 +22,8 @@ export async function POST(request) {
     );
   }
 
-  if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ACCOUNT_ID) {
-    return NextResponse.json({ error: 'El asistente no está configurado. Faltan las credenciales de Cloudflare en el .env.' }, { status: 500 });
+  if (!proveedorActivo()) {
+    return NextResponse.json({ error: 'El asistente no está configurado. Falta una clave de IA.' }, { status: 500 });
   }
 
   let body;
@@ -81,39 +63,13 @@ Reglas:
   "notas": "condiciones resumidas o null"
 }`;
 
-  let respuesta = '';
+  let sugerido;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${CLOUDFLARE_MODEL}`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: sistema },
-            { role: 'user', content: pedido },
-          ],
-          max_tokens: 600,
-          temperature: 0.3,
-          stream: false,
-        }),
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timeout);
-    if (!res.ok) return NextResponse.json({ error: 'La IA no pudo generar el presupuesto ahora. Probá de nuevo.' }, { status: 502 });
-    const data = await res.json();
-    respuesta = data?.result?.response || data?.result?.text || '';
-  } catch {
+    sugerido = await pedirJson({ sistema, peticion: pedido });
+  } catch (error) {
+    console.error('[ia/sugerir-presupuesto]', error);
     return NextResponse.json({ error: 'No se pudo conectar con el servicio de IA.' }, { status: 503 });
   }
-
-  const sugerido = extraerJson(respuesta);
   if (!sugerido) return NextResponse.json({ error: 'La IA no devolvió un presupuesto interpretable. Reformulá la descripción.' }, { status: 422 });
 
   const items = Array.isArray(sugerido.items)

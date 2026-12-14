@@ -1,4 +1,4 @@
-/* Skeleton.module.css — LT Manager */
+/* Skeleton.module.css — B&T Manager */
 
 /* ─── Shimmer (modo por defecto) ─────────────────────────────── */
 .shimmer {
@@ -30,7 +30,7 @@
   align-items: center;
   gap: var(--sp-2);
   color: var(--c-text-2);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .spinnerLabel {

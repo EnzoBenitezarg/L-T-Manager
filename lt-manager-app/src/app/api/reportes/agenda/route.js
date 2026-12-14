@@ -40,7 +40,8 @@ export async function GET(request) {
       clv: getCLV(turnos),
       heatmap: getHeatmap(turnos),
     });
-  } catch {
+  } catch (error) {
+    console.error('[reportes/agenda]', error);
     return NextResponse.json({ error: 'Error al obtener la analítica de agenda' }, { status: 500 });
   }
 }

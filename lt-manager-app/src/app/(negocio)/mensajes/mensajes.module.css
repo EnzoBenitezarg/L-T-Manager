@@ -1,17 +1,11 @@
 .page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding-bottom: 6rem;
-  animation: fadeIn 0.3s ease;
+  max-width: 1120px;
+  margin: 0;
+  padding-bottom: 4rem;
 }
 
 .tabBar {
   margin-bottom: 1rem;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 .historial {
@@ -23,7 +17,7 @@
   color: var(--c-text);
   border-radius: var(--r-md);
   padding: 0.6rem 0.9rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   margin-bottom: 1rem;
 }
 
@@ -32,7 +26,7 @@
   border: none;
   color: var(--c-accent);
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   cursor: pointer;
   padding: 0.25rem 0.5rem;
   border-radius: var(--r-sm);
@@ -42,13 +36,13 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
 .section {
-  padding: 1rem;
+  padding: var(--sp-4) var(--sp-5);
   margin-bottom: 1rem;
 }
 
@@ -56,10 +50,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.95rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   margin-bottom: 0.6rem;
+  font-family: var(--font-display);
 }
 
 /* Ayuda de prefijos (compacta y plegable) */
@@ -72,7 +67,7 @@
 }
 
 .ayudaIntro {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-bottom: 0.4rem;
 }
@@ -87,7 +82,7 @@
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   min-width: 0;
 }
 
@@ -98,7 +93,7 @@
   padding: 0.1rem 0.3rem;
   border-radius: var(--r-sm);
   flex-shrink: 0;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
 }
 
 .prefijoNom {
@@ -117,33 +112,36 @@
 }
 
 .chip {
-  padding: 0.4rem 0.7rem;
-  font-size: 0.78rem;
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   border-radius: var(--r-full);
   border: 1px solid var(--c-border);
-  background: var(--c-surface);
+  background: var(--c-surface-2);
   color: var(--c-text-2);
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
+  min-height: 40px;
+  border-color: transparent;
 }
 .chip:hover { border-color: var(--c-accent); color: var(--c-accent); }
 
 .chipOn {
   background: var(--c-accent);
-  border-color: var(--c-accent);
+  border-color: transparent;
   color: var(--c-on-accent);
 }
 
 .chipAdd {
-  padding: 0.4rem 0.7rem;
-  font-size: 0.78rem;
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   border-radius: var(--r-full);
   border: 1px dashed var(--c-accent);
   background: transparent;
   color: var(--c-accent);
   cursor: pointer;
+  min-height: 40px;
 }
 .chipAdd:hover { background: var(--c-accent-dim); }
 
@@ -153,12 +151,13 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   padding: 0.75rem 0.9rem;
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--c-text);
   resize: vertical;
   background: var(--c-surface);
   font-family: var(--font);
   line-height: 1.45;
+  border-color: var(--c-border-strong);
 }
 .textarea:focus {
   outline: none;
@@ -178,15 +177,16 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.75rem;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  border-radius: var(--r-md);
-  border: 1px solid var(--c-border);
-  background: var(--c-bg);
+  border-radius: var(--r-full);
+  border: 0;
+  background: var(--c-surface-2);
   color: var(--c-text-2);
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
+  min-height: 40px;
 }
 .varBtn:hover { border-color: var(--c-accent-ink); color: var(--c-accent-ink); background: var(--c-accent-soft); }
 
@@ -206,10 +206,13 @@
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text);
   background: var(--c-surface);
   font-family: var(--font);
+  min-width: 0;
+  min-height: 44px;
+  border-color: var(--c-border-strong);
 }
 
 /* Lista */
@@ -237,12 +240,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.count { font-size: 0.78rem; color: var(--c-text-2); }
+.count { font-size: 0.875rem; color: var(--c-text-2); }
 
 .clienteRow {
   display: flex;
@@ -269,10 +272,10 @@
   flex-shrink: 0;
 }
 
-.clienteName { font-size: 0.88rem; font-weight: 600; color: var(--c-text); }
+.clienteName { font-size: 0.9375rem; font-weight: 600; color: var(--c-text); }
 
 .clienteTag {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   color: var(--c-accent-ink);
   background: var(--c-accent-soft);
   padding: 0.1rem 0.35rem;
@@ -282,7 +285,7 @@
 
 .sendOne {
   flex-shrink: 0;
-  width: 40px;
+  width: 44px;
   height: 44px;
   margin-right: 0.4rem;
   border: none;
@@ -301,7 +304,7 @@
 }
 
 .label {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--c-text);
   margin-bottom: 0.5rem;
@@ -321,14 +324,14 @@
 }
 
 .previewTitle {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--c-accent);
   margin-bottom: 0.2rem;
 }
 
 .previewText {
-  font-size: 0.83rem;
+  font-size: 0.875rem;
   color: var(--c-text);
   white-space: pre-wrap;
   line-height: 1.4;
@@ -339,7 +342,7 @@
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.75rem;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   cursor: pointer;
 }
@@ -348,7 +351,7 @@
   text-align: center;
   color: var(--c-text-2);
   padding: 1.2rem 0.8rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 /* Barra de acciones fija */
@@ -369,7 +372,7 @@
 }
 
 .totalCount {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -410,7 +413,7 @@
 }
 
 .envioProgreso {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-bottom: 0.6rem;
 }
@@ -436,20 +439,57 @@
   gap: 0.75rem;
 }
 
+.left {
+  min-width: 0;
+}
+
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .compose { position: static; }
 }
 
 @media (max-width: 768px) {
-  .actionsBar { margin-left: 0; }
+  .actionsBar { margin-left: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: var(--sp-2) var(--sp-4); flex-direction: column; align-items: stretch; gap: var(--sp-1); }
+  .actions > *:not(:last-child) { display: none; }
   .prefijosGrid { grid-template-columns: repeat(2, 1fr); }
+
+  .actions > * {
+    white-space: nowrap;
+    flex: 1 1 auto;
+    padding-inline: var(--sp-2);
+  }
+
+  .chip {
+    min-height: 44px;
+  }
+
+  .chipAdd {
+    min-height: 44px;
+  }
+
+  .page {
+    padding-bottom: 9rem;
+  }
 }
 
 @media (max-width: 480px) {
-  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; -webkit-overflow-scrolling: touch; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .chip, .chipAdd { flex: 0 0 auto; }
   .prefijosGrid { grid-template-columns: 1fr; }
-  .actionsBar { padding: 0.6rem 0.85rem calc(0.6rem + env(safe-area-inset-bottom)); }
+  .actionsBar { padding: var(--sp-2) var(--sp-4); }
   .actions { gap: 0.35rem; }
+
+  .section {
+    padding: var(--sp-4);
+  }
+
+  .vars {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .varBtn {
+    flex: none;
+  }
 }

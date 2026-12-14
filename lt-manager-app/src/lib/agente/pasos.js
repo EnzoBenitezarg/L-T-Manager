@@ -2,16 +2,10 @@
 // Vive acá para poder testearlo y para que la ruta quede delgada.
 
 export const MAX_PASOS = 8;
-export const MAX_ITEMS = 30;
-export const ENTIDADES = ['cliente', 'producto', 'servicio', 'gasto', 'turno'];
+export const MAX_ACCIONES = 20;
 
 export function limpiarTexto(valor, max = 80) {
   return String(valor || '').trim().slice(0, max);
-}
-
-export function limpiarNumero(valor) {
-  const n = Number(valor);
-  return Number.isFinite(n) ? n : null;
 }
 
 export function extraerJson(texto) {
@@ -26,59 +20,34 @@ export function extraerJson(texto) {
   }
 }
 
-// Normaliza los items de un lote según la entidad. Descarta lo que no tiene
-// los datos mínimos para guardarse.
-export function sanitizarItems(entidad, items) {
-  const lista = Array.isArray(items) ? items.slice(0, MAX_ITEMS) : [];
+// Rescata el campo "decir" de un JSON que llegó cortado o mal formado, para no
+// mostrarle al usuario el objeto crudo.
+export function rescatarDecir(texto) {
+  const m = /"decir"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(String(texto || ''));
+  if (!m) return null;
+  const limpio = m[1].replace(/\\$/, '').replace(/\\n/g, ' ').replace(/\\(["\\/])/g, '$1').trim();
+  return limpio || null;
+}
 
-  return lista
-    .map((item) => {
-      if (entidad === 'cliente') {
-        return { nombre: limpiarTexto(item?.nombre), telefono: limpiarTexto(item?.telefono, 30) };
-      }
-      if (entidad === 'producto') {
-        return {
-          nombre: limpiarTexto(item?.nombre),
-          precio: limpiarNumero(item?.precio),
-          stock: limpiarNumero(item?.stock) ?? 0,
-        };
-      }
-      if (entidad === 'servicio') {
-        return {
-          nombre: limpiarTexto(item?.nombre),
-          precio: limpiarNumero(item?.precio),
-          duracion: limpiarNumero(item?.duracion) ?? 30,
-        };
-      }
-      if (entidad === 'gasto') {
-        return {
-          concepto: limpiarTexto(item?.concepto),
-          monto: limpiarNumero(item?.monto),
-          categoria: limpiarTexto(item?.categoria, 40),
-        };
-      }
-      if (entidad === 'turno') {
-        return {
-          cliente: limpiarTexto(item?.cliente),
-          servicio: limpiarTexto(item?.servicio),
-          fecha: limpiarTexto(item?.fecha, 10),
-          hora: limpiarTexto(item?.hora, 5),
-        };
-      }
-      return null;
-    })
-    .filter((item) => {
-      if (!item) return false;
-      if (entidad === 'cliente') return item.nombre.length >= 2;
-      if (entidad === 'producto' || entidad === 'servicio') {
-        return item.nombre.length >= 2 && item.precio !== null;
-      }
-      if (entidad === 'gasto') return item.concepto.length >= 2 && item.monto > 0;
-      if (entidad === 'turno') {
-        return item.cliente.length >= 2 && item.servicio.length >= 2 && item.fecha.length === 10;
-      }
-      return false;
-    });
+// Forma de las acciones que propone el modelo: { tool, args }. Si el contenido
+// es válido lo decide iaHerramientas contra la base; acá solo se descarta basura.
+export function validarAcciones(acciones) {
+  if (!Array.isArray(acciones)) return [];
+  return acciones
+    .filter(
+      (a) =>
+        a && typeof a.tool === 'string' && a.args && typeof a.args === 'object' && !Array.isArray(a.args)
+    )
+    .slice(0, MAX_ACCIONES)
+    .map(({ tool, args }) => ({ tool, args }));
+}
+
+// ¿El texto da por preparado algo? Sirve para no dejar esa frase en pantalla
+// cuando no hay ninguna tarjeta para aprobar.
+export function dicePreparado(texto) {
+  return /^(ya )?(prepar[eé]|dej[eé] (listo|lista|prepar)|anot[eé]|cargu[eé]|agend[eé]|cobr[eé]|vend[ií])(?![\p{L}])/iu.test(
+    String(texto || '').trim()
+  );
 }
 
 // Filtra los pasos contra el catálogo de señuelos de la pantalla.
@@ -108,12 +77,6 @@ export function validarPasos(pasos, ids) {
       const limpio = { tipo, senuelo };
       if (paso.decir) limpio.decir = limpiarTexto(paso.decir, 220);
       limpios.push(limpio);
-      continue;
-    }
-
-    if (tipo === 'crear' && ENTIDADES.includes(paso.entidad)) {
-      const items = sanitizarItems(paso.entidad, paso.items);
-      if (items.length) limpios.push({ tipo: 'crear', entidad: paso.entidad, items });
     }
   }
 

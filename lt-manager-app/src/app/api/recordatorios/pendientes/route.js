@@ -2,10 +2,9 @@ import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { parseConfig } from '@/lib/negocioConfig';
+import { BASE_URL } from '@/lib/url';
 import { horaCorta } from '@/lib/fecha';
 import { limpiarTelefono, telefonoValido } from '@/lib/telefonos';
-
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 
 function inicioDelDia(offsetDias = 0) {
   const d = new Date();
@@ -138,6 +137,7 @@ export async function GET(request) {
     });
     return NextResponse.json({ turnos, horasAntes });
   } catch (error) {
+    console.error('[recordatorios/pendientes]', error);
     return NextResponse.json({ error: 'Error al obtener recordatorios' }, { status: 500 });
   }
 }

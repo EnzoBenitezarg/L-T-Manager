@@ -2,12 +2,12 @@ import prisma from './prisma';
 import { parseConfig, serializarConfig } from './negocioConfig';
 import { toDateString } from './fecha';
 import { formatearMonto } from './formato';
+import { BASE_URL } from './url';
+import { VENTA_VALIDA, netoPago, totalVenta, efectivoEnCajon } from './ingresos';
 
 // La app NUNCA envía mensajes por WhatsApp (filosofía del proyecto):
 // prepara el mensaje y arma el link wa.me para que el dueño lo mande con un clic.
 // Cada job es idempotente: corre una vez por día/negocio y no duplica mensajes.
-
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 
 function inicioDelDia(offsetDias = 0) {
   const d = new Date();
@@ -44,37 +44,41 @@ function linkWhatsApp(tel, cuerpo) {
 // Reutiliza la misma lógica del GET /api/caja.
 export async function resumenDelDia(negocioId, fecha) {
   const dia = toDateString(fecha);
-  const [pagos, ventas, gastos, cajaRow] = await Promise.all([
-    prisma.pago.findMany({ where: { negocioId } }),
-    prisma.venta.findMany({ where: { negocioId }, include: { items: true } }),
-    prisma.gasto.findMany({ where: { negocioId } }),
-    prisma.caja.findMany({ where: { negocioId }, orderBy: { fecha: 'desc' } }),
+  const rango = { gte: new Date(`${dia}T00:00:00`), lte: new Date(`${dia}T23:59:59.999`) };
+  const [pagos, ventas, gastos, cajaDelDia, abonos] = await Promise.all([
+    prisma.pago.findMany({ where: { negocioId, fecha: rango } }),
+    prisma.venta.findMany({ where: { negocioId, fecha: rango, ...VENTA_VALIDA }, include: { items: true } }),
+    prisma.gasto.findMany({ where: { negocioId, fecha: rango } }),
+    prisma.caja.findFirst({ where: { negocioId, fecha: rango }, orderBy: { fecha: 'desc' } }),
+    prisma.deudaAbono.findMany({ where: { negocioId, fecha: rango } }),
   ]);
 
   const ingresosPorMetodo = { EFECTIVO: 0, TRANSFERENCIA: 0, TARJETA: 0 };
   let propinas = 0;
   for (const p of pagos) {
-    if (toDateString(p.fecha) !== dia) continue;
     const metodo = p.metodo || 'EFECTIVO';
-    ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + Number(p.monto);
+    ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + netoPago(p);
     propinas += Number(p.propina) || 0;
   }
   for (const v of ventas) {
-    if (toDateString(v.fecha) !== dia) continue;
     const metodo = v.metodo || 'EFECTIVO';
-    const total = (v.items || []).reduce((acc, it) => acc + Number(it.cantidad) * Number(it.precio), 0);
-    ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + total;
+    ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + totalVenta(v);
+  }
+  // Los abonos de fiado son plata que entró, igual que en /api/caja.
+  for (const a of abonos) {
+    const metodo = a.metodo || 'EFECTIVO';
+    ingresosPorMetodo[metodo] = (ingresosPorMetodo[metodo] || 0) + Number(a.monto);
   }
 
   let totalGastos = 0;
   for (const g of gastos) {
-    if (toDateString(g.fecha) === dia) totalGastos += Number(g.monto);
+    totalGastos += Number(g.monto);
   }
 
-  const apertura = cajaRow.find((c) => toDateString(c.fecha) === dia)?.apertura || 0;
+  const apertura = cajaDelDia?.apertura || 0;
   const totalIngresos = Object.values(ingresosPorMetodo).reduce((a, b) => a + b, 0) + propinas;
-  const conteoReal = cajaRow.find((c) => toDateString(c.fecha) === dia)?.conteoReal ?? null;
-  const esperado = apertura + totalIngresos - totalGastos;
+  const conteoReal = cajaDelDia?.conteoReal ?? null;
+  const esperado = efectivoEnCajon({ apertura, pagos, ventas, abonos, gastos });
 
   return {
     apertura,
@@ -202,9 +206,11 @@ export async function jobParteDiario(negocio, config, forzar = false) {
     where: { negocioId: negocio.id, estado: 'PENDIENTE', fecha: { gte: inicioDelDia(1), lte: finDelDia(1) } },
   });
   const deudores = await prisma.turno.count({ where: { negocioId: negocio.id, estado: 'FALTA_PAGAR' } });
-  const stockBajo = await prisma.producto.count({
+  const conMinimo = await prisma.producto.findMany({
     where: { negocioId: negocio.id, stockMinimo: { gt: 0 } },
+    select: { stock: true, stockMinimo: true },
   });
+  const stockBajo = conMinimo.filter((p) => p.stock <= p.stockMinimo).length;
 
   const metodo = (k) => {
     const v = r.ingresosPorMetodo[k] || 0;
@@ -212,11 +218,11 @@ export async function jobParteDiario(negocio, config, forzar = false) {
   };
   const metodos = [metodo('EFECTIVO'), metodo('TRANSFERENCIA'), metodo('TARJETA')].filter(Boolean).join('\n');
 
-  let cuerpo = `📊 Parte diario de ${negocio.nombre} (${hoy.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })})\n\nIngresos de hoy: **${formatearMonto(r.totalIngresos)}**\n${metodos || 'Sin ingresos registrados'}\nPropinas: ${formatearMonto(r.propinas)}\nGastos: ${formatearMonto(r.gastos)}`;
-  if (r.conteoReal != null) cuerpo += `\nCaja esperada: ${formatearMonto(r.esperado)} · Real: ${formatearMonto(r.conteoReal)}`;
-  cuerpo += `\n\n📅 Turnos de mañana: ${turnosManana}\n⚠️ Deudores: ${deudores} · Productos a reponer: ${stockBajo}`;
+  let cuerpo = `Parte diario de ${negocio.nombre} (${hoy.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })})\n\nIngresos de hoy: **${formatearMonto(r.totalIngresos)}**\n${metodos || 'Sin ingresos registrados'}\nPropinas: ${formatearMonto(r.propinas)}\nGastos: ${formatearMonto(r.gastos)}`;
+  if (r.conteoReal != null) cuerpo += `\nCaja esperada: ${formatearMonto(r.esperado)} \nCaja real: ${formatearMonto(r.conteoReal)}`;
+  cuerpo += `\n\nTurnos de mañana: ${turnosManana}\nDeudores: ${deudores}\nProductos a reponer: ${stockBajo}`;
 
-await prisma.mensajeProgramado.create({
+  await prisma.mensajeProgramado.create({
       data: {
         negocioId: negocio.id,
         tipo: 'PARTE_DIARIO',
@@ -237,19 +243,17 @@ export async function jobCierreCaja(negocio, config, forzar = false) {
   if (!forzar && config.ultimosJobs?.cierreCaja === toDateString(new Date())) return { generados: 0 };
 
   const hoy = new Date();
-  const dia = toDateString(hoy);
-  const existente = await prisma.caja.findFirst({ where: { negocioId: negocio.id } });
-  const cajaDeHoy = await prisma.caja.findMany({ where: { negocioId: negocio.id } }).then(
-    (todas) => todas.find((c) => toDateString(c.fecha) === dia)
-  );
+  const cajaDeHoy = await prisma.caja.findFirst({
+    where: { negocioId: negocio.id, fecha: { gte: inicioDelDia(), lte: finDelDia() } },
+  });
 
-  if (!cajaDeHoy && !existente) {
-    await prisma.caja.create({ data: { fecha: hoy, apertura: 0, negocioId: negocio.id } });
+  if (!cajaDeHoy) {
+    await prisma.caja.create({ data: { fecha: new Date(`${toDateString(hoy)}T12:00:00`), apertura: 0, negocioId: negocio.id } });
   }
 
   const r = await resumenDelDia(negocio.id, hoy);
   if (telefono) {
-    let cuerpo = `🔒 Cierre de caja — ${negocio.nombre} (${hoy.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })})\n\nApertura: ${formatearMonto(r.apertura)}\nIngresos: ${formatearMonto(r.totalIngresos)}\nGastos: ${formatearMonto(r.gastos)}\nCaja esperada: ${formatearMonto(r.esperado)}\n\nContá la caja y guardá el conteo real en la app.`;
+    let cuerpo = `Cierre de caja de ${negocio.nombre} (${hoy.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })})\n\nApertura: ${formatearMonto(r.apertura)}\nIngresos: ${formatearMonto(r.totalIngresos)}\nGastos: ${formatearMonto(r.gastos)}\nCaja esperada: ${formatearMonto(r.esperado)}\n\nContá la caja y guardá el conteo real en la app.`;
     await prisma.mensajeProgramado.create({
       data: {
         negocioId: negocio.id,

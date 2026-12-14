@@ -1,3 +1,4 @@
+import Marca from '@/components/ui/Marca';
 import Link from 'next/link';
 import styles from './layout.module.css';
 
@@ -11,9 +12,9 @@ export default function LegalLayout({ children }) {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandMark}>L</span> B&T Manager
+          <span className={styles.brandMark}><Marca /></span> B&T Manager
         </Link>
-        <Link href="/" className={styles.volver}>← Volver al inicio</Link>
+        <Link href="/" className={styles.volver}>Volver al inicio</Link>
       </header>
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>

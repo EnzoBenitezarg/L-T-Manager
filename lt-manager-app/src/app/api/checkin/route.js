@@ -19,7 +19,8 @@ export async function GET(request) {
       include: { cliente: { select: { id: true, nombre: true } } },
     });
     return NextResponse.json(checkIns);
-  } catch {
+  } catch (error) {
+    console.error('[checkin]', error);
     return NextResponse.json({ error: 'Error al obtener los check-ins' }, { status: 500 });
   }
 }
@@ -49,7 +50,8 @@ export async function POST(request) {
       data: { negocioId: negocio.id, clienteId, registradoPor: ctx.usuario?.id ?? null },
     });
     return NextResponse.json(checkIn, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error('[checkin]', error);
     return NextResponse.json({ error: 'Error al registrar el check-in' }, { status: 500 });
   }
 }

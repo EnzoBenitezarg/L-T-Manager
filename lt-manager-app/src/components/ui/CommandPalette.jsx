@@ -3,14 +3,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Icono from './Icono';
+import { abrirCobro } from '@/lib/cobroRapido';
 import styles from './CommandPalette.module.css';
 
 const LISTA_ID = 'lt-busqueda-lista';
 
 const SECCIONES_RAPIDAS = [
+  { id: 'accion-cobrar', title: 'Cobrar un turno', subtitle: 'Se abre el cobro sin cambiar de pantalla', cobrar: true, icono: 'cash' },
   { id: 'nav-turnos', title: 'Turnos y Agenda', subtitle: 'Ver calendario y citas', path: '/turnos', icono: 'calendarRange' },
   { id: 'nav-clientes', title: 'Clientes', subtitle: 'Directorio y fichas de clientes', path: '/clientes', icono: 'users' },
-  { id: 'nav-cobros', title: 'Cobros y Caja', subtitle: 'Registrar cobro o ver caja', path: '/cobros', icono: 'cash' },
+  { id: 'nav-cobros', title: 'Cobros y Caja', subtitle: 'Por cobrar, fiado y lo cobrado', path: '/cobros', icono: 'cash' },
   { id: 'nav-servicios', title: 'Servicios', subtitle: 'Lista de servicios y precios', path: '/servicios', icono: 'tag' },
   { id: 'nav-productos', title: 'Productos / Stock', subtitle: 'Inventario y productos', path: '/productos', icono: 'package' },
   { id: 'nav-config', title: 'Configuración', subtitle: 'Ajustes del negocio y apariencia', path: '/configuracion', icono: 'settings' },
@@ -172,8 +174,9 @@ export default function CommandPalette() {
         ...item,
         flecha: true,
         onSelect: () => {
-          router.push(item.path);
           setIsOpen(false);
+          if (item.cobrar) abrirCobro();
+          else router.push(item.path);
         },
       });
     });
@@ -201,7 +204,7 @@ export default function CommandPalette() {
       });
       flatItems.push({
         id: `turno-${t.id}`,
-        title: `${t.cliente?.nombre || 'Cliente'} — ${t.servicio?.nombre || 'Servicio'}`,
+        title: `${t.cliente?.nombre || 'Cliente'}: ${t.servicio?.nombre || 'Servicio'}`,
         subtitle: `${fechaFmt} hs`,
         meta: t.estado,
         icono: ICONO_CATEGORIA.Turnos,
@@ -231,7 +234,7 @@ export default function CommandPalette() {
         id: `prod-${p.id}`,
         title: p.nombre,
         subtitle: `Stock: ${p.stock}`,
-        meta: `$${p.precioVenta}`,
+        meta: `$${p.precio}`,
         icono: ICONO_CATEGORIA.Productos,
         onSelect: () => {
           router.push('/productos');

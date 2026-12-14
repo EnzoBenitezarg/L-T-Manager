@@ -23,6 +23,7 @@ export async function GET(request) {
     });
     return NextResponse.json(movimientos);
   } catch (error) {
+    console.error('[puntos]', error);
     return NextResponse.json({ error: 'Error al obtener movimientos de puntos' }, { status: 500 });
   }
 }

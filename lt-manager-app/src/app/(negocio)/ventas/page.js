@@ -77,14 +77,9 @@ export default function VentasPage() {
   const [tab, setTab] = useState('historial');
   const [tabInicial, setTabInicial] = useState(false);
   const [metodo, setMetodo] = useState('EFECTIVO');
-  const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cobrandoId, setCobrandoId] = useState(null);
-  const [productoRapidoId, setProductoRapidoId] = useState('');
-  const [cantidad, setCantidad] = useState(1);
   const [carrito, setCarrito] = useState([]);
-  const [metodoCarrito, setMetodoCarrito] = useState('EFECTIVO');
-  const [vendedorId, setVendedorId] = useState('');
   const [vendedorCarritoId, setVendedorCarritoId] = useState('');
   const [recibido, setRecibido] = useState('');
   const [ultimaVenta, setUltimaVenta] = useState([]);
@@ -166,7 +161,6 @@ export default function VentasPage() {
     } catch {}
   };
 
-  const productoRapido = productos.find((p) => p.id === Number(productoRapidoId));
   const esMayoristaCliente = !!clienteSeleccionado?.esMayorista;
 
   // F4: factor de descuento por ítem (%) -> 0..1
@@ -192,11 +186,6 @@ export default function VentasPage() {
     },
     [clienteSeleccionado]
   );
-
-  const totalRapido = productoRapido ? precioPara(productoRapido) * cantidad : 0;
-  const ivaRapido = productoRapido
-    ? precioPara(productoRapido) * cantidad * ((Number(productoRapido.iva) || 0) / 100)
-    : 0;
 
   const totalCarrito = carrito.reduce((acc, i) => acc + subtotalItem(i), 0);
   const descuentoCarrito = carrito.reduce(
@@ -260,12 +249,13 @@ export default function VentasPage() {
   );
 
   const hoy = new Date().toDateString();
-  const ventasHoy = ventas.filter((v) => new Date(v.fecha).toDateString() === hoy);
+  const ventasValidas = ventas.filter((v) => !v.anulado);
+  const ventasHoy = ventasValidas.filter((v) => new Date(v.fecha).toDateString() === hoy);
   const pagosHoy = pagos.filter((p) => new Date(p.fecha).toDateString() === hoy);
   const vendidoHoy = ventasHoy.reduce((acc, v) => acc + netoVenta(v), 0);
   const cobradoHoy = pagosHoy.reduce((acc, p) => acc + Number(p.monto || 0), 0);
   const stockBajo = productos.filter((p) => p.stock <= 3);
-  const totalHistorial = historial.reduce((acc, h) => acc + h.monto, 0);
+  const totalHistorial = historial.reduce((acc, h) => acc + (h.anulado ? 0 : h.monto), 0);
   const totalPorCobrar = turnosSinCobrar.reduce(
     (acc, t) => acc + Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0)),
     0
@@ -300,18 +290,18 @@ export default function VentasPage() {
       sub:
         stockBajo.length === 0
           ? 'Todo con stock suficiente'
-          : `${stockBajo.length === 1 ? 'Queda' : 'Quedan'} 3 o menos unidades`,
+          : 'Productos con 3 unidades o menos',
       tono: stockBajo.length > 0 ? 'aviso' : '',
     });
   }
   if (tieneProductos) {
-    const margen = margenBruto(ventas);
+    const margen = margenBruto(ventasValidas);
     kpis.push({
-      label: 'Margen bruto del período',
+      label: 'Ganancia de productos',
       valor: formatearMonto(margen.total),
       sub:
         margen.totalVenta > 0
-          ? `${margen.pct}% sobre ${formatearMonto(margen.totalVenta)} vendidos`
+          ? `Te queda el ${margen.pct}% de lo vendido`
           : 'Sin ventas de productos todavía',
       tono: '',
     });
@@ -378,39 +368,21 @@ export default function VentasPage() {
     });
   };
 
-  const cerrarModal = () => {
-    setShowModal(false);
-    setCarrito([]);
+  const setCantidadLinea = (productoId, valor, tope) => {
+    const n = Math.floor(Number(valor)) || 1;
+    const cantidad = Math.min(Math.max(1, n), Math.max(1, tope));
+    setCarrito((prev) => prev.map((i) => (i.productoId === productoId ? { ...i, cantidad } : i)));
   };
 
-  const venderRapido = async () => {
-    if (!productoRapido) return;
-    setSaving(true);
-    try {
-      const res = await fetch('/api/ventas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [{ productoId: productoRapido.id, cantidad }],
-          metodo,
-          miembroId: vendedorId || undefined,
-          clienteId: clienteSeleccionado?.id || undefined,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
-      guardarUltimaVenta([{ productoId: productoRapido.id, cantidad }]);
-      toast.success(`Vendido: ${cantidad}× ${productoRapido.nombre} por ${formatearMonto(totalRapido)}.`);
-      await fetchData();
-      setProductoRapidoId('');
-      setCantidad(1);
-      setRecibido('');
-    } catch (error) {
-      toast.error(error.message);
-    } finally {
-      setSaving(false);
-    }
+  const vaciarVenta = () => {
+    setCarrito([]);
+    setRecibido('');
+    setClienteSeleccionado(null);
   };
+
+  const catalogo = productos.filter((p) =>
+    p.nombre.toLowerCase().includes(filtroCatalogo.trim().toLowerCase())
+  );
 
   const venderCarrito = async () => {
     if (carrito.length === 0) return;
@@ -425,7 +397,7 @@ export default function VentasPage() {
             cantidad: i.cantidad,
             descuento: Number(i.descuento) || 0,
           })),
-          metodo: metodoCarrito,
+          metodo,
           miembroId: vendedorCarritoId || undefined,
           clienteId: clienteSeleccionado?.id || undefined,
         }),
@@ -435,8 +407,7 @@ export default function VentasPage() {
       guardarUltimaVenta(carrito.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })));
       toast.success(`Venta registrada por ${formatearMonto(totalCarrito)}.`);
       await fetchData();
-      setCarrito([]);
-      setShowModal(false);
+      vaciarVenta();
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -459,7 +430,6 @@ export default function VentasPage() {
       return;
     }
     setCarrito(items);
-    setShowModal(true);
   };
 
   const abrirAnulacion = (m) => {
@@ -514,32 +484,26 @@ export default function VentasPage() {
 
   const segmentos = [
     ...(tieneProductos
-      ? [{ id: 'productos', label: 'Productos', count: productos.length }]
+      ? [{ id: 'productos', label: 'Vender' }]
       : []),
-    ...(combos.length > 0 ? [{ id: 'combos', label: 'Combos', count: combos.length }] : []),
-    { id: 'historial', label: 'Historial', count: historial.length },
+    ...(combos.length > 0 ? [{ id: 'combos', label: 'Combos' }] : []),
+    { id: 'historial', label: 'Movimientos' },
   ];
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Ventas"
-        subtitle="Vendé productos y combos del mostrador; el stock y el historial se actualizan solos."
         action={
-          tieneProductos ? (
-            <div className={styles.headerActions}>
-              {ultimaVenta.length > 0 && (
-                <Button variant="secondary" onClick={repetirUltimaVenta}>
-                  <Icono nombre="refresh" size={16} /> Repetir última venta
-                </Button>
-              )}
-              <Button onClick={() => setShowModal(true)}>Venta con carrito</Button>
-            </div>
+          tieneProductos && tab === 'productos' && ultimaVenta.length > 0 ? (
+            <Button variant="secondary" onClick={repetirUltimaVenta}>
+              <Icono nombre="refresh" size={18} /> Repetir la última
+            </Button>
           ) : null
         }
       />
 
-      {usaTurnos && turnosSinCobrar.length > 0 && (
+      {tab === 'historial' && usaTurnos && turnosSinCobrar.length > 0 && (
         <div className={styles.aviso}>
           <span className={styles.avisoIcono}>
             <Icono nombre="clock" size={18} />
@@ -553,40 +517,8 @@ export default function VentasPage() {
             </span>
           </div>
           <Link href="/cobros" className={styles.avisoLink}>
-            Cobrar en Cobros
+            Ver turnos
           </Link>
-        </div>
-      )}
-
-      {loading ? (
-        <div className={styles.kpis} aria-hidden="true">
-          {Array.from({ length: tieneProductos ? 4 : 3 }).map((_, i) => (
-            <div key={i} className={styles.kpi}>
-              <Skeleton width="90px" height="13px" />
-              <div style={{ marginTop: 'var(--sp-2)' }}>
-                <Skeleton width="120px" height="26px" />
-              </div>
-              <div style={{ marginTop: 'var(--sp-2)' }}>
-                <Skeleton width="110px" height="12px" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className={styles.kpis}>
-          {kpis.map((k) => (
-            <div key={k.label} className={styles.kpi}>
-              <span className={styles.kpiLabel}>{k.label}</span>
-              <span
-                className={`${styles.kpiValor} ${
-                  k.tono === 'ok' ? styles.kpiValorOk : k.tono === 'aviso' ? styles.kpiValorAviso : ''
-                }`}
-              >
-                {k.valor}
-              </span>
-              <span className={styles.kpiSub}>{k.sub}</span>
-            </div>
-          ))}
         </div>
       )}
 
@@ -600,7 +532,6 @@ export default function VentasPage() {
             onClick={() => setTab(s.id)}
           >
             {s.label}
-            <span className={styles.segmentoCount}>{s.count}</span>
           </button>
         ))}
       </div>
@@ -609,109 +540,194 @@ export default function VentasPage() {
         <FilasEsqueleto />
       ) : (
         <>
-          {tab !== 'historial' && (
-            <MetodoBar
-              value={metodo}
-              onChange={(m) => {
-                setMetodo(m);
-                if (m !== 'EFECTIVO') setRecibido('');
-              }}
-            />
+          {tab === 'combos' && <MetodoBar value={metodo} onChange={setMetodo} />}
+
+          {tab === 'productos' && productos.length === 0 && (
+            <div className={styles.vacio}>
+              <EmptyState
+                icono="package"
+                titulo="Todavía no cargaste productos"
+                detalle="Cargalos una vez y después los vendés desde acá: el stock se descuenta solo."
+              >
+                <Link href="/productos" className={styles.enlace}>
+                  Ir a Productos
+                </Link>
+              </EmptyState>
+            </div>
           )}
 
-          {tab === 'productos' && (
-            <div>
-              {productos.length === 0 ? (
-                <div className={styles.vacio}>
-                  <EmptyState
-                    icono="package"
-                    titulo="Todavía no cargaste productos"
-                    detalle="Agregalos en Productos para venderlos desde acá, con el stock descontándose solo."
-                  >
-                    <Link href="/productos" className={styles.enlace}>
-                      Ir a Productos
-                    </Link>
-                  </EmptyState>
+          {tab === 'productos' && productos.length > 0 && (
+            <div className={styles.venta}>
+              <section className={styles.catalogo} aria-label="Productos">
+                <div className={styles.catalogoFiltro}>
+                  <Icono nombre="search" size={20} />
+                  <input
+                    type="search"
+                    value={filtroCatalogo}
+                    onChange={(e) => setFiltroCatalogo(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      const primero = catalogo.find((p) => p.stock > 0);
+                      if (!primero) return;
+                      addProducto(primero);
+                      setFiltroCatalogo('');
+                    }}
+                    placeholder="Buscar un producto"
+                    aria-label="Buscar un producto"
+                  />
                 </div>
-              ) : (
-                <div className={styles.ventaRapida}>
-                  <div className={styles.campo}>
-                    <label className={styles.label} htmlFor="productoRapido">
-                      Producto
-                    </label>
-                    <select
-                      id="productoRapido"
-                      className={styles.select}
-                      value={productoRapidoId}
-                      onChange={(e) => {
-                        setProductoRapidoId(e.target.value);
-                        setCantidad(1);
-                      }}
-                    >
-                      <option value="">Elegir producto...</option>
-                      {productos.map((p) => (
-                        <option key={p.id} value={p.id} disabled={p.stock === 0}>
-                          {p.nombre} · {formatearMonto(precioPara(p))}
-                          {esMayoristaCliente && Number(p.precioMayorista) > 0 && Number(p.precioMayorista) !== Number(p.precio)
-                            ? ' · mayorista'
-                            : ''}{' '}
-                          (stock {p.stock})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className={styles.campo}>
-                    <span className={styles.label}>Cantidad</span>
-                    <div className={styles.qty}>
+                <div className={styles.catalogoLista}>
+                  {catalogo.map((p) => {
+                    const enCarrito = carrito.find((i) => i.productoId === p.id)?.cantidad || 0;
+                    const agotado = p.stock <= 0;
+                    return (
                       <button
+                        key={p.id}
                         type="button"
-                        className={styles.qtyBtn}
-                        onClick={() => setCantidad((c) => Math.max(1, c - 1))}
-                        disabled={!productoRapido || saving}
-                        aria-label="Quitar una unidad"
+                        className={`${styles.catItem} ${enCarrito ? styles.catElegido : ''}`}
+                        onClick={() => addProducto(p)}
+                        disabled={agotado || enCarrito >= p.stock}
                       >
-                        −
+                        <span className={styles.catNombre}>{p.nombre}</span>
+                        <span className={styles.catPrecio}>{formatearMonto(precioPara(p))}</span>
+                        <span className={`${styles.catStock} ${p.stock <= 3 ? styles.catPoco : ''}`}>
+                          {agotado ? 'Sin stock' : `${p.stock === 1 ? 'Queda' : 'Quedan'} ${p.stock}`}
+                        </span>
+                        {enCarrito > 0 && <span className={styles.catCantidad}>{enCarrito}</span>}
                       </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min="1"
-                        max={productoRapido?.stock ?? 1}
-                        value={cantidad}
-                        onChange={(e) => {
-                          const pedido = Number(e.target.value);
-                          const tope = productoRapido?.stock ?? 1;
-                          setCantidad(
-                            Number.isNaN(pedido) ? 1 : Math.min(Math.max(1, pedido), Math.max(1, tope))
-                          );
-                        }}
-                        className={styles.qtyInput}
-                        disabled={!productoRapido || saving}
-                        aria-label="Cantidad a vender"
-                      />
-                      <button
-                        type="button"
-                        className={styles.qtyBtn}
-                        onClick={() => setCantidad((c) => Math.min(productoRapido?.stock ?? c, c + 1))}
-                        disabled={!productoRapido || saving}
-                        aria-label="Agregar una unidad"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
+                    );
+                  })}
+                  {catalogo.length === 0 && (
+                    <p className={styles.carritoVacio}>No hay ningún producto con “{filtroCatalogo}”.</p>
+                  )}
+                </div>
+              </section>
 
+              <section className={styles.carrito} aria-label="Esta venta">
+                <div className={styles.carritoHead}>
+                  <h2 className={styles.carritoTitulo}>Esta venta</h2>
+                  {carrito.length > 0 && (
+                    <button type="button" className={styles.carritoLimpiar} onClick={vaciarVenta}>
+                      Vaciar
+                    </button>
+                  )}
+                </div>
+
+                {carrito.length === 0 ? (
+                  <p className={styles.carritoVacio}>Tocá un producto para empezar.</p>
+                ) : (
+                  <ul className={styles.carritoLista}>
+                    {carrito.map((i) => {
+                      const tope = productos.find((p) => p.id === i.productoId)?.stock ?? i.cantidad;
+                      return (
+                        <li key={i.productoId} className={styles.carritoItem}>
+                          <span className={styles.carritoNombre}>{i.nombre}</span>
+                          <span className={styles.carritoSubtotal}>{formatearMonto(subtotalItem(i))}</span>
+                          <div className={styles.qty}>
+                            <button
+                              type="button"
+                              className={styles.qtyBtn}
+                              onClick={() => (i.cantidad > 1 ? setCantidadLinea(i.productoId, i.cantidad - 1, tope) : quitarProducto(i.productoId))}
+                              aria-label={i.cantidad > 1 ? `Quitar una unidad de ${i.nombre}` : `Sacar ${i.nombre}`}
+                            >
+                              <Icono nombre={i.cantidad > 1 ? 'minus' : 'trash'} size={17} />
+                            </button>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="1"
+                              max={tope}
+                              value={i.cantidad}
+                              onChange={(e) => setCantidadLinea(i.productoId, e.target.value, tope)}
+                              onFocus={(e) => e.target.select()}
+                              className={styles.qtyInput}
+                              aria-label={`Cantidad de ${i.nombre}`}
+                            />
+                            <button
+                              type="button"
+                              className={styles.qtyBtn}
+                              onClick={() => setCantidadLinea(i.productoId, i.cantidad + 1, tope)}
+                              disabled={i.cantidad >= tope}
+                              aria-label={`Agregar una unidad de ${i.nombre}`}
+                            >
+                              <Icono nombre="plus" size={17} />
+                            </button>
+                          </div>
+                          <label className={styles.descWrap}>
+                            Descuento
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              max="100"
+                              step="1"
+                              value={i.descuento}
+                              onChange={(e) => setDescuentoLinea(i.productoId, e.target.value)}
+                              onFocus={(e) => e.target.select()}
+                              className={styles.descInput}
+                              aria-label={`Descuento en % para ${i.nombre}`}
+                            />
+                            %
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <MetodoBar
+                  value={metodo}
+                  onChange={(m) => {
+                    setMetodo(m);
+                    if (m !== 'EFECTIVO') setRecibido('');
+                  }}
+                />
+
+                {metodo === 'EFECTIVO' && carrito.length > 0 && (
+                  <div className={styles.recibido}>
+                    <label htmlFor="recibido">Paga con</label>
+                    <input
+                      id="recibido"
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      step="0.01"
+                      value={recibido}
+                      onChange={(e) => setRecibido(e.target.value)}
+                      placeholder="$"
+                    />
+                    {Number(recibido) > 0 && (
+                      <span className={`${styles.vuelto} ${Number(recibido) < totalCarrito ? styles.falta : ''}`}>
+                        {Number(recibido) < totalCarrito ? 'Faltan ' : 'Vuelto '}
+                        {formatearMonto(Math.abs(Number(recibido) - totalCarrito))}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <details className={styles.mas}>
+                  <summary>
+                    Cliente{vendedores.length > 0 && ' y vendedor'}
+                    {clienteSeleccionado && `: ${clienteSeleccionado.nombre}`}
+                    <Icono nombre="chevronDown" size={18} />
+                  </summary>
+                  <BuscadorCliente
+                    clientes={clientes}
+                    seleccionado={clienteSeleccionado}
+                    onSeleccionar={onSeleccionarCliente}
+                    placeholder="Nombre o teléfono"
+                    idBase="cliente-carrito"
+                  />
                   {vendedores.length > 0 && (
-                    <div className={`${styles.campo} ${styles.campoFull}`}>
-                      <label className={styles.label} htmlFor="vendedorRapido">
+                    <div className={styles.campo}>
+                      <label className={styles.label} htmlFor="vendedorCarrito">
                         Vendedor
                       </label>
                       <select
-                        id="vendedorRapido"
+                        id="vendedorCarrito"
                         className={styles.select}
-                        value={vendedorId}
-                        onChange={(e) => setVendedorId(e.target.value)}
+                        value={vendedorCarritoId}
+                        onChange={(e) => setVendedorCarritoId(e.target.value)}
                       >
                         <option value="">Sin vendedor</option>
                         {vendedores.map((m) => (
@@ -722,68 +738,32 @@ export default function VentasPage() {
                       </select>
                     </div>
                   )}
+                </details>
 
-                  <div className={styles.campoFull}>
-                    <BuscadorCliente
-                      clientes={clientes}
-                      seleccionado={clienteSeleccionado}
-                      onSeleccionar={onSeleccionarCliente}
-                      etiquetaLabel="Cliente (para precios mayoristas)"
-                      idBase="cliente-rapido"
-                    />
-                  </div>
-
-                  <div className={styles.ventaTotal}>
-                    <span className={styles.ventaTotalLabel}>Total</span>
-                    <span className={styles.ventaTotalValor}>{formatearMonto(totalRapido)}</span>
-                    <span className={styles.ventaTotalNota}>
-                      {productoRapido
-                        ? `${cantidad} × ${productoRapido.nombre} · stock ${productoRapido.stock} → ${Math.max(0, productoRapido.stock - cantidad)}`
-                        : 'Elegí un producto para ver el total'}
-                    </span>
-                    {esMayoristaCliente && productoRapido?.precioMayorista > 0 && (
-                      <span className={styles.ventaTotalNota}>Precio mayorista aplicado</span>
-                    )}
-                    {ivaRapido > 0 && (
-                      <span className={styles.ventaTotalNota}>IVA aprox: {formatearMonto(ivaRapido)}</span>
-                    )}
-                    {metodo === 'EFECTIVO' && productoRapido && (
-                      <div className={styles.recibido}>
-                        <label className={styles.label} htmlFor="recibido">
-                          Recibí ($)
-                        </label>
-                        <input
-                          id="recibido"
-                          className={styles.select}
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          step="0.01"
-                          value={recibido}
-                          onChange={(e) => setRecibido(e.target.value)}
-                          placeholder="Monto entregado"
-                        />
-                        {recibido !== '' && !Number.isNaN(Number(recibido)) && (
-                          <span className={styles.vuelto}>
-                            Vuelto: {formatearMonto(Math.max(0, Number(recibido) - totalRapido))}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <Button onClick={venderRapido} disabled={!productoRapido || saving}>
-                    {saving ? (
-                      'Registrando...'
-                    ) : (
-                      <>
-                        Vender
-                        <span className={styles.btnMetodo}> · {METODO_NOMBRE[metodo]}</span>
-                      </>
-                    )}
-                  </Button>
+                <div className={styles.carritoTotal}>
+                  <span>Total</span>
+                  <span className={styles.totalValor}>{formatearMonto(totalCarrito)}</span>
                 </div>
-              )}
+                {(esMayoristaCliente || descuentoCarrito > 0 || ivaCarrito > 0) && (
+                  <p className={styles.carritoTotalNota}>
+                    {[
+                      esMayoristaCliente && 'Con precios mayoristas.',
+                      descuentoCarrito > 0 && `Con ${formatearMonto(descuentoCarrito)} de descuento.`,
+                      ivaCarrito > 0 && `IVA aproximado: ${formatearMonto(ivaCarrito)}.`,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  </p>
+                )}
+                <Button size="lg" onClick={venderCarrito} disabled={carrito.length === 0 || saving}>
+                  {saving ? 'Guardando…' : 'Cobrar'}
+                </Button>
+                {carrito.length > 0 && (
+                  <Button variant="ghost" onClick={() => setTiquetCarrito(true)} disabled={saving} type="button">
+                    <Icono nombre="print" size={18} /> Imprimir tique
+                  </Button>
+                )}
+              </section>
             </div>
           )}
 
@@ -819,7 +799,22 @@ export default function VentasPage() {
           )}
 
           {tab === 'historial' && (
-            <div>
+            <div className={styles.historial}>
+              <div className={styles.kpis}>
+                {kpis.map((k) => (
+                  <div key={k.label} className={styles.kpi}>
+                    <span className={styles.kpiLabel}>{k.label}</span>
+                    <span
+                      className={`${styles.kpiValor} ${
+                        k.tono === 'ok' ? styles.kpiValorOk : k.tono === 'aviso' ? styles.kpiValorAviso : ''
+                      }`}
+                    >
+                      {k.valor}
+                    </span>
+                    <span className={styles.kpiSub}>{k.sub}</span>
+                  </div>
+                ))}
+              </div>
               {historial.length === 0 ? (
                 <div className={styles.vacio}>
                   <EmptyState
@@ -899,183 +894,6 @@ export default function VentasPage() {
         </>
       )}
 
-      {showModal && (
-        <Modal title="Venta con carrito" size="lg" onClose={cerrarModal}>
-          <div className={styles.venta}>
-            <div className={styles.catalogo}>
-              {productos.length === 0 ? (
-                <EmptyState
-                  icono="package"
-                  titulo="No hay productos cargados"
-                  detalle="Agregalos desde la sección Productos para venderlos acá."
-                />
-              ) : (
-                <>
-                  <div className={styles.catalogoFiltro}>
-                    <span className={styles.catalogoFiltroIcono}>
-                      <Icono nombre="search" size={15} />
-                    </span>
-                    <input
-                      type="search"
-                      value={filtroCatalogo}
-                      onChange={(e) => setFiltroCatalogo(e.target.value)}
-                      placeholder="Buscar producto por nombre..."
-                      className={styles.catalogoFiltroInput}
-                      aria-label="Buscar producto por nombre"
-                    />
-                  </div>
-                  {productos
-                    .filter(
-                      (p) =>
-                        !filtroCatalogo.trim() ||
-                        p.nombre.toLowerCase().includes(filtroCatalogo.trim().toLowerCase())
-                    )
-                    .map((p) => {
-                      const enCarrito = carrito.find((i) => i.productoId === p.id)?.cantidad || 0;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          className={styles.catItem}
-                          onClick={() => addProducto(p)}
-                          disabled={p.stock === 0 || enCarrito >= p.stock}
-                        >
-                          <span className={styles.catNombre}>{p.nombre}</span>
-                          <span className={styles.catMeta}>
-                            {formatearMonto(precioPara(p))}
-                            {esMayoristaCliente &&
-                            Number(p.precioMayorista) > 0 &&
-                            Number(p.precioMayorista) !== Number(p.precio)
-                              ? ' · mayorista'
-                              : ''}{' '}
-                            · stock {p.stock}
-                          </span>
-                          <span className={styles.catAgregar}>
-                            <Icono nombre="plus" size={16} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                </>
-              )}
-            </div>
-
-            <div className={styles.carrito}>
-              <BuscadorCliente
-                clientes={clientes}
-                seleccionado={clienteSeleccionado}
-                onSeleccionar={onSeleccionarCliente}
-                etiquetaLabel="Cliente (para precios mayoristas)"
-                placeholder="Buscar cliente..."
-                idBase="cliente-carrito"
-              />
-
-              <div className={styles.carritoHead}>
-                <span className={styles.carritoTitulo}>Carrito</span>
-                {carrito.length > 0 && (
-                  <button type="button" className={styles.carritoLimpiar} onClick={() => setCarrito([])}>
-                    Vaciar
-                  </button>
-                )}
-              </div>
-
-              {carrito.length === 0 ? (
-                <p className={styles.carritoVacio}>Tocá un producto para agregarlo.</p>
-              ) : (
-                <ul className={styles.carritoLista}>
-                  {carrito.map((i) => (
-                    <li key={i.productoId} className={styles.carritoItem}>
-                      <span className={styles.carritoCantidad}>{i.cantidad}×</span>
-                      <span className={styles.carritoNombre}>{i.nombre}</span>
-                      <label className={styles.descWrap}>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value={i.descuento}
-                          onChange={(e) => setDescuentoLinea(i.productoId, e.target.value)}
-                          className={styles.descInput}
-                          aria-label={`Descuento en % para ${i.nombre}`}
-                        />
-                        <span className={styles.descPct}>%</span>
-                      </label>
-                      <span className={styles.carritoSubtotal}>{formatearMonto(subtotalItem(i))}</span>
-                      <button
-                        type="button"
-                        className={styles.carritoQuitar}
-                        onClick={() => quitarProducto(i.productoId)}
-                        aria-label={`Quitar ${i.nombre}`}
-                      >
-                        <Icono nombre="trash" size={15} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <div className={styles.carritoTotal}>
-                <span>Total</span>
-                <span className={styles.montoValor}>{formatearMonto(totalCarrito)}</span>
-              </div>
-              {esMayoristaCliente && descuentoCarrito > 0 ? (
-                <span className={styles.carritoTotalNota}>
-                  Precios mayoristas y descuentos aplicados.
-                </span>
-              ) : esMayoristaCliente ? (
-                <span className={styles.carritoTotalNota}>Precios mayoristas aplicados.</span>
-              ) : descuentoCarrito > 0 ? (
-                <span className={styles.carritoTotalNota}>
-                  Descuentos aplicados: -{formatearMonto(descuentoCarrito)}
-                </span>
-              ) : null}
-              {ivaCarrito > 0 && (
-                <span className={styles.carritoTotalIva}>IVA aprox: {formatearMonto(ivaCarrito)}</span>
-              )}
-
-              {vendedores.length > 0 && (
-                <div className={styles.campo}>
-                  <label className={styles.label} htmlFor="vendedorCarrito">
-                    Vendedor
-                  </label>
-                  <select
-                    id="vendedorCarrito"
-                    className={styles.select}
-                    value={vendedorCarritoId}
-                    onChange={(e) => setVendedorCarritoId(e.target.value)}
-                  >
-                    <option value="">Sin vendedor</option>
-                    {vendedores.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <MetodoBar value={metodoCarrito} onChange={setMetodoCarrito} />
-
-              <div className={styles.carritoAcciones}>
-                <Button
-                  variant="secondary"
-                  onClick={() => setTiquetCarrito(true)}
-                  disabled={carrito.length === 0 || saving}
-                  type="button"
-                >
-                  <Icono nombre="print" size={15} />
-                  Tique 80mm
-                </Button>
-                <Button onClick={venderCarrito} disabled={carrito.length === 0 || saving}>
-                  {saving ? 'Registrando...' : `Registrar venta · ${formatearMonto(totalCarrito)}`}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </Modal>
-      )}
-
       {tiquetCarrito && (
         <TiquetImprimir
           negocioNombre={negocioNombre}
@@ -1083,7 +901,7 @@ export default function VentasPage() {
           fecha={new Date().toISOString()}
           cliente={clienteSeleccionado}
           vendedor={vendedores.find((m) => m.id === Number(vendedorCarritoId))?.nombre || ''}
-          metodo={metodoCarrito}
+          metodo={metodo}
           items={carrito.map((i) => ({
             nombre: i.nombre,
             cantidad: i.cantidad,

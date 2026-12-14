@@ -35,7 +35,7 @@ export async function POST(request) {
     const body = await request.json();
     const plan = body.plan;
 
-    // Prueba gratis de 7 días sin tarjeta (N6): una sola vez por cuenta.
+    // Prueba gratis (DIAS_TRIAL) sin tarjeta (N6): una sola vez por cuenta.
     if (plan === 'TRIAL') {
       if (!puedeIniciarTrial(usuario)) {
         return NextResponse.json(

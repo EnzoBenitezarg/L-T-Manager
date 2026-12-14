@@ -48,6 +48,7 @@ export async function PATCH(request, { params }) {
     await prisma.receso.update({ where: { id: target.id }, data });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[recesos/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar el receso' }, { status: 500 });
   }
 }
@@ -64,6 +65,7 @@ export async function DELETE(request, { params }) {
     await prisma.receso.delete({ where: { id: target.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[recesos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar el receso' }, { status: 500 });
   }
 }

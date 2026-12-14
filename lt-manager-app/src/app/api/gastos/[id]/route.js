@@ -44,6 +44,7 @@ export async function PUT(request, { params }) {
     });
     return NextResponse.json({ ok: true, gasto: actualizado });
   } catch (error) {
+    console.error('[gastos/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar gasto' }, { status: 500 });
   }
 }
@@ -57,6 +58,7 @@ export async function DELETE(request, { params }) {
     await prisma.gasto.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[gastos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar gasto' }, { status: 500 });
   }
 }

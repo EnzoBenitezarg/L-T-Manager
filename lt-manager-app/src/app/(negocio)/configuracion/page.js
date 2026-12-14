@@ -1,5 +1,7 @@
 'use client';
 
+import { planPorKey } from '@/lib/planes';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/ui/PageHeader';
@@ -7,29 +9,23 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Icono from '@/components/ui/Icono';
+import { toast } from '@/lib/toast';
 import styles from './configuracion.module.css';
-import { MODULOS_FIJOS, RUBRO_DESC } from '@/lib/navegacion';
+import { MODULOS_FIJOS } from '@/lib/navegacion';
+import SelectorRubro from '@/components/negocio/SelectorRubro';
 import { parseConfig } from '@/lib/negocioConfig';
 import EquipoPanel from '@/components/negocio/EquipoPanel';
-import QRReserva from '@/components/negocio/QRReserva';
+import HorariosReservas from '@/components/negocio/HorariosReservas';
 import { getTema, alternarTema } from '@/lib/tema';
 import FormularioPanel from '@/components/negocio/FormularioPanel';
 import FeedbackBtn from '@/components/negocio/FeedbackBtn';
-
-const DIAS_EDIT = [
-  { label: 'Lunes', dia: 1 },
-  { label: 'Martes', dia: 2 },
-  { label: 'Miércoles', dia: 3 },
-  { label: 'Jueves', dia: 4 },
-  { label: 'Viernes', dia: 5 },
-  { label: 'Sábado', dia: 6 },
-  { label: 'Domingo', dia: 0 },
-];
 
 const ACCIONES_AUDITORIA = {
   ALTA_MIEMBRO: 'Alta de miembro',
   BAJA_MIEMBRO: 'Baja de miembro',
   CAMBIO_PERMISOS: 'Cambio de permisos',
+  CAMBIO_PAGINA: 'Cambio de la página pública',
+  CAMBIO_HORARIOS: 'Cambio de horarios y reservas',
 };
 
 export default function ConfiguracionPage() {
@@ -37,23 +33,22 @@ export default function ConfiguracionPage() {
   const [data, setData] = useState(null);
   const [nombre, setNombre] = useState('');
   const [rubro, setRubro] = useState('BARBERIA');
-  const [publico, setPublico] = useState(false);
-  const [copiado, setCopiado] = useState(false);
   const [modulos, setModulos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
-  const [horarios, setHorarios] = useState(null);
-  const [horariosLoading, setHorariosLoading] = useState(true);
-  const [horariosSaving, setHorariosSaving] = useState(false);
-  const [horariosMsg, setHorariosMsg] = useState('');
-  const [horariosError, setHorariosError] = useState('');
-  const [tab, setTab] = useState('negocio');
+  // ?tab=horarios abre directo en esa pestaña (el botón de Turnos manda acá).
+  const [tab, setTab] = useState(() => {
+    if (typeof window === 'undefined') return 'negocio';
+    return new URLSearchParams(window.location.search).get('tab') || 'negocio';
+  });
+  // "Tu página" ahora es una sección del menú: los links viejos llevan ahí.
+  useEffect(() => {
+    if (tab === 'pagina') router.replace('/tu-pagina');
+  }, [tab, router]);
   const [auditoria, setAuditoria] = useState([]);
   const [auditoriaLoading, setAuditoriaLoading] = useState(false);
-  const [colorMarca, setColorMarca] = useState('#7c5cff');
-  const [zona, setZona] = useState('');
-  const [sobreTexto, setSobreTexto] = useState('');
+  const [colorMarca, setColorMarca] = useState('#0f5b47');
   const [recordatorioHoras, setRecordatorioHoras] = useState(24);
   const [tema, setTema] = useState(() => getTema());
   const [fidelizacionActiva, setFidelizacionActiva] = useState(true);
@@ -76,15 +71,15 @@ export default function ConfiguracionPage() {
 
   const TABS = [
     { key: 'negocio', label: 'Negocio', icon: 'store' },
-    { key: 'horarios', label: 'Horarios', icon: 'clock' },
+    { key: 'horarios', label: 'Horarios y reservas', icon: 'clock' },
     { key: 'equipo', label: 'Equipo', icon: 'users' },
-    { key: 'fidelizacion', label: 'Fidelización', icon: 'crown' },
-    { key: 'fiados', label: 'Fiados', icon: 'wallet' },
+    { key: 'fidelizacion', label: 'Premios', icon: 'crown' },
+    { key: 'fiados', label: 'Fiado', icon: 'wallet' },
     { key: 'cancelaciones', label: 'Cancelaciones', icon: 'alert' },
-    { key: 'formulario', label: 'Formulario', icon: 'fileText' },
-    { key: 'secciones', label: 'Secciones', icon: 'settings' },
-    { key: 'auditoria', label: 'Auditoría', icon: 'receipt' },
-    { key: 'datos', label: 'Datos', icon: 'save' },
+    { key: 'formulario', label: 'Preguntas al reservar', icon: 'fileText' },
+    { key: 'secciones', label: 'Menú', icon: 'settings' },
+    { key: 'auditoria', label: 'Quién hizo qué', icon: 'receipt' },
+    { key: 'datos', label: 'Copias de seguridad', icon: 'save' },
     { key: 'ayuda', label: 'Ayuda', icon: 'info' },
     { key: 'apariencia', label: 'Apariencia', icon: 'moon' },
   ];
@@ -96,13 +91,10 @@ export default function ConfiguracionPage() {
       setData(d);
       setNombre(d.negocio.nombre);
       setRubro(d.negocio.rubro);
-      setPublico(!!d.negocio.publico);
       setModulos(d.negocio.modulos || []);
       const configNegocio = parseConfig(d.negocio.config);
       const branding = configNegocio.branding;
       setColorMarca(branding.color);
-      setZona(branding.zona);
-      setSobreTexto(branding.sobreTexto);
       setRecordatorioHoras(configNegocio.recordatorioHorasAntes);
       setFidelizacionActiva(configNegocio.fidelizacionActiva);
       setPuntosPorPeso(configNegocio.puntosPorPeso);
@@ -142,7 +134,7 @@ export default function ConfiguracionPage() {
 
   async function crearSello() {
     if (!selloForm.nombre.trim() || !selloForm.recompensa.trim()) {
-      setSelloMsg('❌ Completá nombre y recompensa');
+      toast.error('Completá nombre y recompensa');
       return;
     }
     setSelloSaving(true);
@@ -159,14 +151,14 @@ export default function ConfiguracionPage() {
       });
       const d = await res.json();
       if (!res.ok) {
-        setSelloMsg('❌ ' + (d.error || 'No se pudo crear'));
+        toast.error(d.error || 'No se pudo crear la tarjeta');
       } else {
-        setSelloMsg('✅ Tarjeta creada');
+        toast.success('Tarjeta creada');
         setSelloForm({ nombre: '', servicioId: '', cantidadSellos: 8, recompensa: '' });
         await recargarSellos();
       }
     } catch {
-      setSelloMsg('❌ Error de conexión');
+      toast.error('Error de conexión. Probá de nuevo.');
     } finally {
       setSelloSaving(false);
     }
@@ -182,7 +174,7 @@ export default function ConfiguracionPage() {
   }
 
   async function eliminarSello(t) {
-    if (!confirm(`¿Eliminar la tarjeta "${t.nombre}"? Se pierde el progreso de los clientes.`)) return;
+    if (!(await confirmar(`¿Eliminar la tarjeta "${t.nombre}"?`, { detalle: 'Se pierde el progreso de los clientes.' }))) return;
     await fetch(`/api/sellos?id=${t.id}`, { method: 'DELETE' });
     await recargarSellos();
   }
@@ -203,90 +195,10 @@ export default function ConfiguracionPage() {
       .catch(() => setAuditoriaLoading(false));
   }, [tab]);
 
-  useEffect(() => {
-    fetch('/api/horarios')
-      .then((r) => r.json())
-      .then((rows) => {
-        if (!Array.isArray(rows)) return;
-        setHorarios(
-          DIAS_EDIT.map((d) => {
-            const encontrado = rows.find((h) => h.diaSemana === d.dia);
-            return encontrado
-              ? {
-                  diaSemana: d.dia,
-                  abierto: encontrado.abierto,
-                  apertura: encontrado.apertura || '09:00',
-                  cierre: encontrado.cierre || '20:00',
-                }
-              : { diaSemana: d.dia, abierto: true, apertura: '09:00', cierre: '20:00' };
-          })
-        );
-      })
-      .finally(() => setHorariosLoading(false));
-  }, []);
-
-  function setHorario(dia, nuevo) {
-    setHorarios((prev) => (prev || []).map((h) => (h.diaSemana === dia ? nuevo : h)));
-  }
-
   function toggleModulo(key) {
     setModulos((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     );
-  }
-
-  async function saveHorarios() {
-    if (!horarios) return;
-    const editable = horarios.filter((h) => h.abierto);
-    const invalido = editable.find((h) => !h.apertura || !h.cierre || h.cierre <= h.apertura);
-    if (invalido) {
-      const d = DIAS_EDIT.find((x) => x.dia === invalido.diaSemana);
-      setHorariosError(`Revisá el horario de ${d?.label || 'ese día'}`);
-      return;
-    }
-    setHorariosSaving(true);
-    setHorariosMsg('');
-    setHorariosError('');
-    try {
-      const res = await fetch('/api/horarios', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(horarios),
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        setHorariosError(d.error || 'No se pudo guardar los horarios');
-        setHorariosSaving(false);
-        return;
-      }
-      setHorariosMsg('✅ Horarios guardados');
-      setHorariosSaving(false);
-      setTimeout(() => setHorariosMsg(''), 2500);
-    } catch {
-      setHorariosError('Error de conexión');
-      setHorariosSaving(false);
-    }
-  }
-
-  async function limpiarHorarios() {
-    if (!confirm('¿Quitar todos los horarios? El negocio quedará marcado como abierto todo el día.')) return;
-    setHorariosSaving(true);
-    setHorariosMsg('');
-    setHorariosError('');
-    try {
-      await fetch('/api/horarios', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify([]),
-      });
-      setHorarios(DIAS_EDIT.map((d) => ({ diaSemana: d.dia, abierto: true, apertura: '09:00', cierre: '20:00' })));
-      setHorariosMsg('✅ Horarios quitados (abierto todo el día)');
-      setHorariosSaving(false);
-      setTimeout(() => setHorariosMsg(''), 3000);
-    } catch {
-      setHorariosError('Error de conexión');
-      setHorariosSaving(false);
-    }
   }
 
   async function guardarCambios() {
@@ -301,9 +213,8 @@ export default function ConfiguracionPage() {
           nombre,
           rubro,
           modulos,
-          publico,
           config: {
-            branding: { color: colorMarca, zona, sobreTexto },
+            branding: { color: colorMarca },
             recordatorioHorasAntes: Number(recordatorioHoras),
             fidelizacionActiva,
             puntosPorPeso: Number(puntosPorPeso) || 100,
@@ -418,87 +329,22 @@ export default function ConfiguracionPage() {
                   <span className={styles.colorPreview}>{colorMarca}</span>
                 </div>
 
-                <span className={styles.fieldLabel}>Zona / barrio</span>
-                <input
-                  className={styles.textInput}
-                  value={zona}
-                  onChange={(e) => setZona(e.target.value)}
-                  placeholder="Ej: Palermo, Recoleta, Villa Crespo"
-                />
-
-                <span className={styles.fieldLabel}>Presentación pública (página de reservas)</span>
-                <textarea
-                  className={styles.textarea}
-                  value={sobreTexto}
-                  onChange={(e) => setSobreTexto(e.target.value)}
-                  rows={3}
-                  placeholder="Una breve presentación que ven tus clientes al reservar."
-                />
+                <p className={styles.hint}>
+                  La presentación, las fotos, la zona y los datos de contacto se cargan en{' '}
+                  <a className={styles.linkInline} href="/tu-pagina">Tu página</a>, en el menú.
+                </p>
 
                 <span className={styles.fieldLabel}>Rubro</span>
-                <div className={styles.rubros}>
-                  {data.rubros.map((r) => (
-                    <button
-                      key={r.key}
-                      type="button"
-                      className={`${styles.rubroBtn} ${rubro === r.key ? styles.rubroBtnActive : ''}`}
-                      onClick={() => setRubro(r.key)}
-                    >
-                      <span className={styles.rubroEmoji}>{r.emoji}</span>
-                      <span className={styles.rubroText}>
-                        <span className={styles.rubroLabel}>{r.label}</span>
-                        <span className={styles.rubroDesc}>{RUBRO_DESC[r.key]}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                <SelectorRubro value={rubro} onChange={setRubro} conDescripcion />
                 <p className={styles.hint}>El rubro cambia cómo se muestran los servicios y el flujo de ventas.</p>
               </Card>
 
               <Card className={styles.seccion}>
-                <h2 className={styles.seccionTitle}>Reservas online</h2>
-                <div className={styles.publicoRow}>
-                  <div className={styles.publicoInfo}>
-                    <span className={styles.publicoLabel}>Activar página pública</span>
-                    <span className={styles.publicoDesc}>
-                      Redirigí a tus clientes a un link donde reservan turnos solos, sin cuenta.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={publico}
-                    className={`${styles.switch} ${publico ? styles.switchOn : ''}`}
-                    onClick={() => setPublico(!publico)}
-                  >
-                    <span className={styles.switchKnob} />
-                  </button>
-                </div>
-
-                {publico && (
-                  <div className={styles.publicoLinkBox}>
-                    <span className={styles.publicoDesc}>Compartí este link con tus clientes:</span>
-                    <div className={styles.publicoLinkRow}>
-                      <code className={styles.publicoLink}>
-                        /reservar/{data.negocio.id}
-                      </code>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          const url = `${window.location.origin}/reservar/${data.negocio.id}`;
-                          navigator.clipboard.writeText(url);
-                          setCopiado(true);
-                          setTimeout(() => setCopiado(false), 1800);
-                        }}
-                      >
-                        {copiado ? '✓ Copiado' : 'Copiar'}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
+                <h2 className={styles.seccionTitle}>Recordatorios</h2>
+                <p className={styles.hint}>
+                  Los horarios, el link de reservas y el QR están en{' '}
+                  <button type="button" className={styles.linkInline} onClick={() => setTab('horarios')}>Horarios y reservas</button>.
+                </p>
                 <div className={styles.recordatorioRow}>
                   <div className={styles.publicoInfo}>
                     <span className={styles.publicoLabel}>Recordatorio automático</span>
@@ -526,20 +372,6 @@ export default function ConfiguracionPage() {
                 </div>
               </Card>
 
-              <Card className={styles.seccion}>
-                <h2 className={styles.seccionTitle}>QR para reservar</h2>
-                <p className={styles.hint}>
-                  Pegalo en el local o compartilo para que tus clientes reserven solos desde el celular.
-                </p>
-                {publico ? (
-                  <QRReserva />
-                ) : (
-                  <div className={styles.hint}>
-                    Activá la página pública (arriba) para generar el QR de reservas.
-                  </div>
-                )}
-              </Card>
-
               <div className={styles.actions}>
                 <Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</Button>
               </div>
@@ -548,68 +380,7 @@ export default function ConfiguracionPage() {
             </form>
           )}
 
-          {tab === 'horarios' && (
-            <Card className={styles.seccion}>
-              <h2 className={styles.seccionTitle}>Horarios de atención</h2>
-              <p className={styles.hint}>
-                Los turnos nuevos se validan contra este horario. Si no configurás nada, tu negocio figura
-                &quot;abierto todo el día&quot;.
-              </p>
-              {horariosLoading ? (
-                <div className={styles.hint}>Cargando horarios...</div>
-              ) : (
-                <div className={styles.horarios}>
-                  {horarios.map((h) => {
-                    const d = DIAS_EDIT.find((x) => x.dia === h.diaSemana);
-                    return (
-                      <div key={h.diaSemana} className={styles.horarioRow}>
-                        <span className={styles.horarioDia}>{d.label}</span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={h.abierto}
-                          className={`${styles.switch} ${h.abierto ? styles.switchOn : ''}`}
-                          onClick={() => setHorario(h.diaSemana, { ...h, abierto: !h.abierto })}
-                        >
-                          <span className={styles.switchKnob} />
-                        </button>
-                        <span className={`${styles.horarioEstado} ${h.abierto ? styles.horarioEstadoOn : styles.horarioEstadoOff}`}>
-                          {h.abierto ? 'Abierto' : 'Cerrado'}
-                        </span>
-                        {h.abierto && (
-                          <div className={styles.horarioTimes}>
-                            <input
-                              type="time"
-                              className={styles.horarioTime}
-                              value={h.apertura}
-                              onChange={(e) => setHorario(h.diaSemana, { ...h, apertura: e.target.value })}
-                            />
-                            <span className={styles.horarioSep}>a</span>
-                            <input
-                              type="time"
-                              className={styles.horarioTime}
-                              value={h.cierre}
-                              onChange={(e) => setHorario(h.diaSemana, { ...h, cierre: e.target.value })}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {horariosError && <div className={styles.error}>{horariosError}</div>}
-              {horariosMsg && <div className={styles.msg}>{horariosMsg}</div>}
-              <div className={styles.horarioActions}>
-                <Button type="button" size="sm" variant="ghost" onClick={limpiarHorarios} disabled={horariosSaving || horariosLoading}>
-                  Quitar todos
-                </Button>
-                <Button type="button" size="sm" onClick={saveHorarios} disabled={horariosSaving || horariosLoading}>
-                  {horariosSaving ? 'Guardando...' : 'Guardar horarios'}
-                </Button>
-              </div>
-            </Card>
-          )}
+          {tab === 'horarios' && <HorariosReservas />}
 
           {tab === 'equipo' && (
             <Card className={styles.seccion}>
@@ -810,7 +581,7 @@ export default function ConfiguracionPage() {
                   step="0.01"
                   value={fiadosTope}
                   onChange={(e) => setFiadosTope(e.target.value)}
-                  placeholder="Ej: 5000 — vacío = sin límite"
+                  placeholder="Ej: 5000. Vacío es sin límite"
                 />
                 <p className={styles.hint}>
                   Aplica a los clientes nuevos. Después podés ajustar el tope de cada cliente desde su ficha.
@@ -911,13 +682,13 @@ export default function ConfiguracionPage() {
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Qué secciones mostrar</h2>
               <p className={styles.hint}>
-                Activá o desactivá las secciones de la barra lateral. Por ejemplo, un gimnasio que vende creatina puede
+                Activá o desactivá las secciones del menú. Por ejemplo, un gimnasio que vende creatina puede
                 habilitar &quot;Productos&quot;.
               </p>
               <div className={styles.modulos}>
                 {data.todosLosModulos.map((m) => {
                   const fijo = MODULOS_FIJOS.includes(m.key);
-                  const activo = modulos.includes(m.key);
+                  const activo = fijo || modulos.includes(m.key);
                   return (
                     <button
                       key={m.key}
@@ -1059,7 +830,7 @@ export default function ConfiguracionPage() {
             <h2 className={styles.seccionTitle}>Tu cuenta</h2>
             <div className={styles.planRow}>
               <span className={styles.planLabel}>Plan</span>
-              <span className={styles.planValue}>{data.usuario.plan}</span>
+              <span className={styles.planValue}>{planPorKey(data.usuario.plan)?.nombre || (data.usuario.plan === 'TRIAL' ? 'Prueba gratis' : data.usuario.plan)}</span>
             </div>
             <div className={styles.planRow}>
               <span className={styles.planLabel}>Email</span>
@@ -1067,7 +838,7 @@ export default function ConfiguracionPage() {
             </div>
             <div className={styles.planRow}>
               <span className={styles.planLabel}>Rubro</span>
-              <span className={styles.planValue}>{rubroInfo?.emoji} {rubroInfo?.label}</span>
+              <span className={styles.planValue}>{rubroInfo?.label}</span>
             </div>
             <a className={styles.planCta} href="/plan?cambiar=1">
               Cambiar mi plan

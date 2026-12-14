@@ -13,7 +13,8 @@ export async function GET() {
       include: { proveedor: true, items: true, abonos: { orderBy: { fecha: 'desc' } } },
     });
     return NextResponse.json(compras);
-  } catch {
+  } catch (error) {
+    console.error('[compras]', error);
     return NextResponse.json({ error: 'Error al obtener compras' }, { status: 500 });
   }
 }

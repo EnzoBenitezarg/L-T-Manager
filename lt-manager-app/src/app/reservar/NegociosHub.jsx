@@ -84,7 +84,7 @@ export default function NegociosHub({ negocios, rubroInicial = '' }) {
                     {n.zona ? ` · ${n.zona}` : ''}
                   </div>
                 </div>
-                <span className={styles.cardCta}>Elegir día y hora →</span>
+                <span className={styles.cardCta}>Elegir día y hora</span>
               </Link>
             );
           })}

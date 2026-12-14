@@ -38,9 +38,20 @@ function enCapa(el) {
   return !!el.closest('[data-agente-capa]');
 }
 
+export function destinosDelMenu() {
+  try {
+    return JSON.parse(document.querySelector('[data-agente-destinos]')?.dataset.agenteDestinos || '[]');
+  } catch {
+    return [];
+  }
+}
+
 export function leerSenuelos() {
   if (typeof document === 'undefined') return [];
   const mapa = new Map();
+
+  // Todas las pantallas del menú, también las que quedan dentro de una sección.
+  for (const { id, texto } of destinosDelMenu()) mapa.set(id, { id, texto, peligro: false });
 
   for (const el of document.querySelectorAll('[data-agente]')) {
     if (enCapa(el) || !visible(el)) continue;

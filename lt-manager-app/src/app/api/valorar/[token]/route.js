@@ -33,6 +33,7 @@ export async function GET(request, { params }) {
       comentario: encuesta?.comentario || '',
     });
   } catch (error) {
+    console.error('[valorar/[token]]', error);
     return NextResponse.json({ error: 'Error al obtener la valoración' }, { status: 500 });
   }
 }
@@ -83,6 +84,7 @@ export async function POST(request, { params }) {
     }
     return NextResponse.json({ ok: true, valoracion, comentario });
   } catch (error) {
+    console.error('[valorar/[token]]', error);
     return NextResponse.json({ error: 'Error al guardar la valoración' }, { status: 500 });
   }
 }

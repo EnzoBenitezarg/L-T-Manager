@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMiembroActivo, hashPassword } from '@/lib/auth';
 import { exigirNegocio, exigirAdmin } from '@/lib/apiSegura';
-import { esAdmin, esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
+import { esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
 import { limiteUsuarios } from '@/lib/planes';
 import { puedeAgregarMiembro, textoLimiteUsuarios } from '@/lib/limites';
 
@@ -34,6 +34,7 @@ export async function GET() {
       }))
     );
   } catch (error) {
+    console.error('[miembros]', error);
     return NextResponse.json({ error: 'Error al obtener el equipo' }, { status: 500 });
   }
 }
@@ -139,6 +140,7 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    console.error('[miembros]', error);
     return NextResponse.json({ error: 'Error al agregar al equipo' }, { status: 500 });
   }
 }

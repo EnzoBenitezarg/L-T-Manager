@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { hashPassword, crearSesion } from '@/lib/auth';
 import { rubroModulos } from '@/lib/navegacion';
+import { rubroParaAlta } from '@/lib/rubros';
 import { TIPOS } from '@/lib/permisos';
 import { VERSION_TERMINOS } from '@/lib/legalTextos';
 import { ipDe, claveDe, excedido, respuestaLimite } from '@/lib/rateLimit';
@@ -55,13 +56,13 @@ export async function POST(request) {
     };
 
     if (tipoCuenta === TIPOS.NEGOCIO) {
-      // Cuenta de negocio: arranca la prueba gratis de 14 días sin tarjeta (N6).
+      // Cuenta de negocio: arranca la prueba gratis (DIAS_TRIAL) sin tarjeta (N6).
       Object.assign(data, datosAltaTrial());
       data.negocios = {
         create: {
           nombre: (negocioNombre || 'Mi negocio').trim(),
-          rubro: rubro || 'BARBERIA',
-          modulos: JSON.stringify(rubroModulos(rubro || 'BARBERIA')),
+          rubro: rubroParaAlta(rubro),
+          modulos: JSON.stringify(rubroModulos(rubroParaAlta(rubro))),
         },
       };
     }

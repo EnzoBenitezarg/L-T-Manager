@@ -1,6 +1,7 @@
 import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { esAdminDeNegocio } from '@/lib/permisos';
 import { estadoMembresia } from '@/lib/membresia';
 
 // GET /api/clientes — listar los del negocio activo.
@@ -47,19 +48,42 @@ export async function GET(request) {
                 select: { pago: { select: { fecha: true, monto: true } }, servicio: { select: { nombre: true, duracion: true, id: true } } },
               },
             }
-          : {}),
+          : {
+              // La última vez que vino, para la lista.
+              turnos: {
+                where: { fecha: { lte: new Date() }, estado: { notIn: ['CANCELADO', 'NO_SHOW'] } },
+                orderBy: { fecha: 'desc' },
+                take: 1,
+                select: { fecha: true },
+              },
+            }),
       },
     });
+
+    // Cuánto debe cada uno: solo lo ve quien administra la plata.
+    const deudas = esAdminDeNegocio(ctxGuard.usuario, negocio, ctxGuard.miembro)
+      ? await prisma.deuda.groupBy({
+          by: ['clienteId'],
+          where: { negocioId: negocio.id, estado: 'ABIERTA' },
+          _sum: { saldo: true },
+        })
+      : [];
+    const deudaDe = new Map(deudas.map((d) => [d.clienteId, d._sum.saldo || 0]));
 
     const resultado = esGim
       ? clientes.map((c) => {
           const { turnos, ...resto } = c;
-          return { ...resto, membresia: estadoMembresia(turnos) };
+          return { ...resto, deuda: deudaDe.get(c.id) || 0, membresia: estadoMembresia(turnos) };
         })
-      : clientes;
+      : clientes.map(({ turnos, ...resto }) => ({
+          ...resto,
+          deuda: deudaDe.get(resto.id) || 0,
+          ultimaVisita: turnos[0]?.fecha || null,
+        }));
 
     return NextResponse.json(resultado);
   } catch (error) {
+    console.error('[clientes]', error);
     return NextResponse.json({ error: 'Error al obtener clientes' }, { status: 500 });
   }
 }
@@ -104,6 +128,7 @@ export async function POST(request) {
     });
     return NextResponse.json(cliente, { status: 201 });
   } catch (error) {
+    console.error('[clientes]', error);
     return NextResponse.json({ error: 'Error al crear cliente' }, { status: 500 });
   }
 }

@@ -53,6 +53,7 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json(actualizada);
   } catch (error) {
+    console.error('[compras/[id]]', error);
     return NextResponse.json({ error: 'Error al registrar el abono' }, { status: 500 });
   }
 }

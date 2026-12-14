@@ -12,6 +12,7 @@ export async function DELETE(request, { params }) {
     await prisma.bloqueo.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[bloqueos/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar bloqueo' }, { status: 500 });
   }
 }

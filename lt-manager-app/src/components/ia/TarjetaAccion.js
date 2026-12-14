@@ -10,11 +10,15 @@ const ICONO_POR_OBJETIVO = {
   producto: 'package',
   turno: 'calendar',
   gasto: 'receipt',
+  cobro: 'cash',
+  venta: 'cash',
+  fiado: 'cash',
+  caja: 'cash',
 };
 
 const ETIQUETA_NIVEL = {
-  CONFIRMAR: 'Revisá y aplicá',
-  CONFIRMAR_FUERTE: 'Cambio sensible',
+  CONFIRMAR: 'Falta tu OK',
+  CONFIRMAR_FUERTE: 'Revisalo bien',
 };
 
 function valorLegible(valor) {
@@ -30,7 +34,6 @@ function valorLegible(valor) {
  */
 export default function TarjetaAccion({ propuesta, estado, onAprobar, onRechazar }) {
   const [confirmando, setConfirmando] = useState(false);
-  const [desplegado, setDesplegado] = useState(true);
 
   const fase = estado?.fase || 'pendiente';
   const fuerte = propuesta.nivel === 'CONFIRMAR_FUERTE';
@@ -62,7 +65,7 @@ export default function TarjetaAccion({ propuesta, estado, onAprobar, onRechazar
     <section className={clases} aria-label={`Propuesta: ${propuesta.verbo}`}>
       <header className={styles.cabecera}>
         <span className={styles.icono}>
-          <Icono nombre={ICONO_POR_OBJETIVO[propuesta.objetivo] || 'zap'} size={15} />
+          <Icono nombre={ICONO_POR_OBJETIVO[propuesta.objetivo] || 'zap'} size={20} />
         </span>
         <div className={styles.titulos}>
           <span className={styles.verbo}>{propuesta.verbo}</span>
@@ -70,28 +73,16 @@ export default function TarjetaAccion({ propuesta, estado, onAprobar, onRechazar
         </div>
         {esperando && (
           <span className={fuerte ? styles.badgeFuerte : styles.badgeNormal}>
-            <Icono nombre={fuerte ? 'alert' : 'check'} size={11} />
+            <Icono nombre={fuerte ? 'alert' : 'check'} size={14} />
             {ETIQUETA_NIVEL[propuesta.nivel] || 'Revisá'}
           </span>
         )}
       </header>
 
       {!cerrado && filas.length > 0 && (
-        <>
-          <button
-            type="button"
-            className={styles.desplegar}
-            onClick={() => setDesplegado((v) => !v)}
-            aria-expanded={desplegado}
-          >
-            {desplegado ? 'Ocultar detalle' : `Ver ${filas.length} ${filas.length === 1 ? 'cambio' : 'cambios'}`}
-            <Icono nombre={desplegado ? 'chevronDown' : 'chevronRight'} size={13} />
-          </button>
-
-          {desplegado && (
             <dl className={styles.filas}>
-              {filas.map((f) => (
-                <div className={styles.fila} key={f.etiqueta}>
+              {filas.map((f, i) => (
+                <div className={styles.fila} key={`${f.etiqueta}-${i}`}>
                   <dt className={styles.etiqueta}>{f.etiqueta}</dt>
                   <dd className={styles.valores}>
                     {f.antes !== null && f.antes !== undefined && (
@@ -105,16 +96,14 @@ export default function TarjetaAccion({ propuesta, estado, onAprobar, onRechazar
                 </div>
               ))}
             </dl>
-          )}
-        </>
       )}
 
-      {estado?.mensaje && <p className={styles.mensaje}>{estado.mensaje}</p>}
+      {estado?.mensaje && !cerrado && <p className={styles.mensaje}>{estado.mensaje}</p>}
 
       {esperando ? (
         <div className={styles.acciones}>
           <button type="button" className={styles.btnRechazar} onClick={alRechazar} disabled={fase === 'ejecutando'}>
-            Descartar
+            No, gracias
           </button>
           <button
             type="button"
@@ -124,22 +113,22 @@ export default function TarjetaAccion({ propuesta, estado, onAprobar, onRechazar
           >
             <Icono nombre={fase === 'ejecutando' ? 'refresh' : 'check'} size={14} />
             {fase === 'ejecutando'
-              ? 'Aplicando…'
+              ? 'Guardando…'
               : fuerte && confirmando
-                ? 'Sí, aplicar el cambio'
+                ? 'Sí, estoy seguro'
                 : fuerte
-                  ? 'Revisar y aplicar'
-                  : 'Aplicar'}
+                  ? 'Aprobar'
+                  : 'Aprobar'}
           </button>
         </div>
       ) : (
         <p className={`${styles.cierre} ${styles[`cierre_${fase}`] || ''}`}>
           <Icono nombre={fase === 'aplicada' ? 'check' : fase === 'rechazada' ? 'x' : 'alert'} size={13} />
           {fase === 'aplicada'
-            ? 'Listo, ya está aplicado.'
+            ? 'Listo, quedó guardado.'
             : fase === 'rechazada'
-              ? 'Descartado. No se hizo ningún cambio.'
-              : estado?.mensaje || 'No se pudo aplicar.'}
+              ? 'No se cambió nada.'
+              : estado?.mensaje || 'No se pudo guardar.'}
         </p>
       )}
     </section>

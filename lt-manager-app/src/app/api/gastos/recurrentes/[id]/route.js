@@ -17,6 +17,7 @@ export async function DELETE(request, { params }) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error('[gastos/recurrentes/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar el recurrente' }, { status: 500 });
   }
 }

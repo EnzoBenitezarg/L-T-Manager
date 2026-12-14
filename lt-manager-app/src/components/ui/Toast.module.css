@@ -1,4 +1,4 @@
-/* ─── Toast.module.css — LT Manager ─────────────────────────── */
+/* ─── Toast.module.css — B&T Manager ─────────────────────────── */
 
 /* Contenedor: fixed bottom-right, apila toasts */
 .contenedor {
@@ -29,7 +29,7 @@
   min-width: 240px;
   max-width: 100%;
   overflow: hidden;             /* para la barra de progreso */
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.4;
   color: var(--c-text);
@@ -164,8 +164,8 @@
 @media (max-width: 768px) {
   .contenedor {
     top: calc(var(--sp-3) + env(safe-area-inset-top, 0px));
-    bottom: auto;
-    right: var(--sp-3);
+    bottom: calc(var(--tabbar-h) + var(--sp-3) + env(safe-area-inset-bottom));
+    right: var(--sp-4);
     left: var(--sp-3);
     max-width: none;
     align-items: stretch;

@@ -1,0 +1,93 @@
+/* Tonos de la página pública. Solo cambian el color de acento: fondos, textos
+   y bordes siguen siendo los del panel, así la página nunca queda "disfrazada".
+   Cada tono tiene un par claro/oscuro con contraste AA del texto sobre el botón.
+   "verde" no redefine nada: usa los tokens de globals.css tal cual. */
+
+.tono {
+  /* --focus-ring se arma en :root con el acento de ese momento: se rehace acá
+     para que el anillo de foco tome el tono elegido. */
+  --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent);
+  --c-accent-soft: color-mix(in oklab, var(--c-accent) 9%, transparent);
+  --c-accent-soft-2: color-mix(in oklab, var(--c-accent) 20%, transparent);
+}
+.tono[data-tono='verde'] {
+  --c-accent-soft: rgba(15, 91, 71, 0.08);
+  --c-accent-soft-2: rgba(15, 91, 71, 0.18);
+}
+
+.tono[data-tono='petroleo'] {
+  --c-accent: #0e5a6b;
+  --c-accent-hover: #0a4552;
+  --c-accent-ink: #0b4d5c;
+  --c-accent-dim: #dceef2;
+  --c-on-accent: #ffffff;
+}
+.tono[data-tono='bordo'] {
+  --c-accent: #7a1f33;
+  --c-accent-hover: #5f1727;
+  --c-accent-ink: #6d1b2e;
+  --c-accent-dim: #f4e0e4;
+  --c-on-accent: #ffffff;
+}
+.tono[data-tono='ocre'] {
+  --c-accent: #835410;
+  --c-accent-hover: #6a440d;
+  --c-accent-ink: #74490e;
+  --c-accent-dim: #f5ead6;
+  --c-on-accent: #ffffff;
+}
+.tono[data-tono='grafito'] {
+  --c-accent: #2b3237;
+  --c-accent-hover: #1b2024;
+  --c-accent-ink: #2b3237;
+  --c-accent-dim: #e6e9eb;
+  --c-on-accent: #ffffff;
+}
+
+/* Modo oscuro: el acento se aclara para leerse sobre gris; el texto del botón
+   pasa a oscuro. Mismo criterio que el verde del panel (#7fd6b3). */
+:global([data-theme='dark']) .tono[data-tono='petroleo'] {
+  --c-accent: #7cc8d8;
+  --c-accent-hover: #9ad6e3;
+  --c-accent-ink: #8fd0de;
+  --c-accent-dim: #213238;
+  --c-on-accent: #062229;
+}
+:global([data-theme='dark']) .tono[data-tono='bordo'] {
+  --c-accent: #e8a1b1;
+  --c-accent-hover: #f0b8c4;
+  --c-accent-ink: #edb0be;
+  --c-accent-dim: #3a2529;
+  --c-on-accent: #2a0c13;
+}
+:global([data-theme='dark']) .tono[data-tono='ocre'] {
+  --c-accent: #e7bd6e;
+  --c-accent-hover: #efcd8d;
+  --c-accent-ink: #eccb88;
+  --c-accent-dim: #3a3122;
+  --c-on-accent: #261903;
+}
+:global([data-theme='dark']) .tono[data-tono='grafito'] {
+  --c-accent: #d6dadc;
+  --c-accent-hover: #eceeef;
+  --c-accent-ink: #e2e5e6;
+  --c-accent-dim: #2d3032;
+  --c-on-accent: #16191b;
+}
+
+/* "Mi color de marca": el color que el dueño eligió en el panel. Se mezcla con
+   blanco en oscuro para que no quede apagado sobre el fondo gris. */
+.tono[data-tono='marca'] {
+  --c-accent: var(--marca);
+  --c-accent-hover: color-mix(in oklab, var(--marca) 85%, black);
+  --c-accent-ink: color-mix(in oklab, var(--marca) 75%, var(--c-text));
+  --c-accent-dim: color-mix(in oklab, var(--marca) 14%, var(--c-surface));
+  --c-on-accent: var(--marca-tinta);
+}
+:global([data-theme='dark']) .tono[data-tono='marca'] {
+  --c-accent: color-mix(in oklab, var(--marca) 55%, white);
+  --c-accent-hover: color-mix(in oklab, var(--marca) 45%, white);
+  --c-accent-ink: color-mix(in oklab, var(--marca) 45%, white);
+  --c-accent-dim: color-mix(in oklab, var(--marca) 22%, var(--c-surface));
+  --c-on-accent: #111414;
+}

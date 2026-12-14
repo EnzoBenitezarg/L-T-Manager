@@ -19,3 +19,6 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Error al correr las automatizaciones' }, { status: 500 });
   }
 }
+
+// Los cron de Vercel llaman con GET.
+export const GET = POST;

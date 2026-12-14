@@ -23,7 +23,8 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: 'Proveedor no encontrado' }, { status: 404 });
     }
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    console.error('[proveedores/[id]]', error);
     return NextResponse.json({ error: 'Error al actualizar proveedor' }, { status: 500 });
   }
 }
@@ -36,7 +37,8 @@ export async function DELETE(request, { params }) {
     const { id } = await params;
     await prisma.proveedor.deleteMany({ where: { id: Number(id), negocioId: negocio.id } });
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    console.error('[proveedores/[id]]', error);
     return NextResponse.json({ error: 'Error al eliminar proveedor' }, { status: 500 });
   }
 }

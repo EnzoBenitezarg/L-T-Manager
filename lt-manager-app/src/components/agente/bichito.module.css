@@ -1,16 +1,20 @@
 .bicho {
-  width: 120px;
-  height: 120px;
+  width: 100%;
+  height: 100%;
   overflow: visible;
-  color: var(--c-accent);
+  color: var(--c-milo);
 }
 
-.cuerpo,
+.cuerpo {
+  fill: currentColor;
+}
+
 .pierna,
 .pie,
 .mano,
-.brazos rect {
-  fill: currentColor;
+.brazos .brazoIzq rect,
+.brazos .brazoDer rect {
+  fill: var(--milo-ext, currentColor);
 }
 
 .brazoIzq,
@@ -37,16 +41,171 @@
 
 .blanco {
   fill: #fff;
+  stroke: rgb(20 36 31 / 0.14);
+  stroke-width: 1;
+}
+
+/* ---------- partes de cada forma (formasMilo.jsx) ---------- */
+.bicho {
+  --milo-sombra: color-mix(in oklab, currentColor 70%, #5a3300);
+}
+
+.piel {
+  fill: currentColor;
+}
+
+.sombra {
+  fill: var(--milo-sombra);
+}
+
+.costura,
+.trazo,
+.trazoGrueso,
+.corte path,
+.vapor path,
+.bisel {
+  fill: none;
+  stroke: var(--milo-sombra);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.costura,
+.bisel {
+  stroke-width: 2.4;
+}
+
+.trazo {
+  stroke-width: 4;
+}
+
+.trazoGrueso {
+  stroke-width: 7;
+}
+
+.corte path {
+  stroke-width: 3;
+}
+
+.vapor path {
+  stroke: var(--c-text-3);
+  stroke-width: 2.4;
+  opacity: 0.55;
+}
+
+.bisel {
+  opacity: 0.55;
+}
+
+.acento {
+  fill: var(--c-accent);
+}
+
+.asa {
+  fill: none;
+  stroke: #3d4a44;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.hierro {
+  fill: #3d4a44;
+}
+
+/* En oscuro el hierro se aclara para no perderse contra el fondo. */
+:global([data-theme='dark']) .asa {
+  stroke: #7f8c85;
+}
+
+:global([data-theme='dark']) .hierro {
+  fill: #6b7871;
+}
+
+.kg {
+  fill: #fff;
+  font: 700 5.4px/1 var(--font), system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-anchor: middle;
+}
+
+.claro {
+  fill: #fff;
+}
+
+.contorno {
+  stroke: rgb(20 36 31 / 0.2);
+  stroke-width: 1.5;
+}
+
+.brillo {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+rect.brillo {
+  fill: #fff;
+  stroke: none;
+}
+
+.tinta {
+  fill: #14241f;
+}
+
+.cafe {
+  fill: #7a4a26;
+}
+
+.cinta {
+  fill: color-mix(in oklab, currentColor 55%, #fff);
+}
+
+.hoja {
+  fill: #3f9a5a;
+}
+
+.zanahoria {
+  fill: #ef8a2c;
+}
+
+.naranja {
+  fill: #f08a24;
+}
+
+.panel {
+  fill: color-mix(in oklab, currentColor 80%, #14241f);
+}
+
+.vidrio {
+  fill: rgb(120 180 220 / 0.22);
+  stroke: #9aa7a0;
+  stroke-width: 3;
+}
+
+.burbuja circle {
+  fill: rgb(150 200 235 / 0.35);
+  stroke: rgb(110 160 200 / 0.8);
+  stroke-width: 1.4;
+}
+
+.birome rect {
+  fill: var(--c-accent);
+}
+
+.birome path {
+  fill: var(--c-accent-hover);
 }
 
 .pupila {
-  fill: #0b0b12;
+  fill: #14241f;
   transition: transform 120ms ease;
 }
 
 .boca {
   fill: none;
-  stroke: #0b0b12;
+  stroke: #14241f;
   stroke-width: 2.4;
   stroke-linecap: round;
 }
@@ -54,7 +213,7 @@
 .ojosFeliz path,
 .cejas path {
   fill: none;
-  stroke: #0b0b12;
+  stroke: #14241f;
   stroke-width: 2.4;
   stroke-linecap: round;
 }
@@ -64,6 +223,14 @@
 .puntos,
 .suenio {
   opacity: 0;
+}
+
+/* Formas con algo arriba (gorro, casco, vapor, tapa): los puntitos y las
+   zetas suben para no pisarlo. "translate" no choca con las animaciones. */
+.bicho:is([data-forma='poste'], [data-forma='frasco'], [data-forma='pesa'], [data-forma='chef'],
+  [data-forma='casco'], [data-forma='taza'], [data-forma='casa'], [data-forma='balde'],
+  [data-forma='bolsaVerde']) :is(.puntos, .suenio) {
+  translate: 0 -11px;
 }
 
 .puntos circle {
@@ -77,7 +244,8 @@
 }
 
 /* ---------- reposo ---------- */
-.bicho[data-estado='reposo'] .cuerpo {
+.bicho[data-estado='reposo'] .cuerpo,
+.bicho[data-estado='reposo'] .detras {
   animation: respirar 4s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
@@ -102,7 +270,8 @@
   animation-delay: -240ms;
 }
 
-.bicho[data-estado='caminando'] .cuerpo {
+.bicho[data-estado='caminando'] .cuerpo,
+.bicho[data-estado='caminando'] .detras {
   animation: rebote 240ms ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
@@ -158,7 +327,8 @@
   transition: transform 140ms ease;
 }
 
-.bicho[data-estado='tocando'] .cuerpo {
+.bicho[data-estado='tocando'] .cuerpo,
+.bicho[data-estado='tocando'] .detras {
   animation: presion 200ms ease;
   transform-box: fill-box;
   transform-origin: center;
@@ -176,6 +346,7 @@
 
 /* ---------- pensando ---------- */
 .bicho[data-estado='pensando'] .cuerpo,
+.bicho[data-estado='pensando'] .detras,
 .bicho[data-estado='pensando'] .brazos,
 .bicho[data-estado='pensando'] .piernas {
   transform: rotate(-7deg);
@@ -208,7 +379,8 @@
   opacity: 1;
 }
 
-.bicho[data-estado='feliz'] .cuerpo {
+.bicho[data-estado='feliz'] .cuerpo,
+.bicho[data-estado='feliz'] .detras {
   animation: saltito 420ms ease 2;
   transform-box: fill-box;
   transform-origin: center;
@@ -229,12 +401,9 @@
   opacity: 1;
 }
 
-.bicho[data-estado='alerta'] .cuerpo {
+.bicho[data-estado='alerta'] .cuerpo,
+.bicho[data-estado='alerta'] .detras {
   animation: vibrar 160ms ease-in-out 6;
-}
-
-.bicho[data-estado='alerta'] {
-  color: var(--c-red-solid, #e5484d);
 }
 
 @keyframes vibrar {
@@ -253,6 +422,7 @@
 }
 
 .bicho[data-estado='dormido'] .cuerpo,
+.bicho[data-estado='dormido'] .detras,
 .bicho[data-estado='dormido'] .brazos,
 .bicho[data-estado='dormido'] .piernas {
   transform: rotate(9deg);

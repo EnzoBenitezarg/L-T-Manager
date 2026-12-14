@@ -19,7 +19,8 @@ export async function DELETE(_request, { params }) {
 
     await prisma.segmentoCliente.delete({ where: { id } });
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    console.error('[clientes/segmentos/[id]]', error);
     return NextResponse.json({ error: 'Error al borrar el segmento' }, { status: 500 });
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Lógica de Fidelización (Puntos y Tiers) — LT Manager
+ * Lógica de Fidelización (Puntos y Tiers) — B&T Manager
  */
 
 export const TIERS = {

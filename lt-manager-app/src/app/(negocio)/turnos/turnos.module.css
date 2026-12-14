@@ -1,5 +1,5 @@
 .page {
-  max-width: 1040px;
+  max-width: 1120px;
 }
 
 /* ---------- Encabezado y barra de herramientas ---------- */
@@ -24,9 +24,9 @@
 
 .viewToggle {
   display: flex;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  border: 0;
+  border-radius: var(--r-lg);
   padding: var(--sp-1);
   gap: var(--sp-1);
 }
@@ -37,11 +37,11 @@
   gap: 0.4rem;
   padding: 0.45rem var(--sp-4);
   font-family: var(--font);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   border: none;
   background: none;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   color: var(--c-text-2);
   cursor: pointer;
   transition: background-color var(--t-fast), color var(--t-fast);
@@ -50,7 +50,7 @@
 
 .viewBtn:hover {
   color: var(--c-accent-ink);
-  background: var(--c-surface-2);
+  background: var(--c-accent-soft);
 }
 
 .viewBtn:focus-visible {
@@ -73,11 +73,11 @@
 .dateNav {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-1);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-lg);
+  padding: var(--sp-1);
   flex: 1;
 }
 
@@ -86,10 +86,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
   background: none;
   color: var(--c-text-2);
   cursor: pointer;
@@ -113,21 +113,23 @@
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
+  justify-content: center;
 }
 
 .dateStr {
-  font-size: 0.95rem;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--c-text);
-  text-transform: capitalize;
+  text-transform: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-display);
 }
 
 .todayBadge {
   flex-shrink: 0;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--c-accent-ink);
@@ -145,7 +147,7 @@
   min-height: 36px;
   cursor: pointer;
   font-family: var(--font);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-2);
   transition: color var(--t-fast), border-color var(--t-fast);
@@ -178,7 +180,7 @@
   color: var(--c-text-2);
   font-family: var(--font);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
 }
@@ -228,15 +230,13 @@
 
 .franjaTitulo {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--c-text-3);
 }
 
 .franjaCount {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-text-3);
   font-variant-numeric: tabular-nums;
@@ -256,7 +256,6 @@
   padding: var(--sp-3) var(--sp-4);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-left: 3px solid var(--estado-color, var(--c-border-strong));
   border-radius: var(--r-md);
   transition: border-color var(--t-fast), background-color var(--t-fast);
 }
@@ -271,7 +270,7 @@
 
 .horaInicio {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
@@ -289,7 +288,7 @@
 }
 
 .turnoCliente {
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--c-text);
 }
@@ -298,7 +297,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: 3px;
 }
@@ -308,11 +307,10 @@
   align-items: center;
   gap: 0.3rem;
   margin-left: 0.35rem;
-  border-left: 3px solid;
   background: var(--c-surface-3);
   padding: 0.1rem 0.4rem;
   border-radius: var(--r-sm);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -326,7 +324,7 @@
   color: var(--c-text-2);
   padding: 0.1rem 0.4rem;
   border-radius: var(--r-sm);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -335,7 +333,7 @@
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.3rem;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
   text-decoration: none;
   transition: color var(--t-fast);
@@ -362,7 +360,7 @@
   background: var(--c-wa);
   color: var(--c-wa-ink);
   border-radius: var(--r-md);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   transition: background-color var(--t-fast);
@@ -449,13 +447,13 @@
 }
 
 .bloqueoTitulo {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .bloqueoMotivo {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -468,7 +466,7 @@
 
 .semanaDia {
   padding: var(--sp-3);
-  min-height: 150px;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
 }
@@ -486,16 +484,14 @@
 }
 
 .semanaDiaNombre {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--c-text-3);
 }
 
 .semanaDiaNum {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
@@ -513,7 +509,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-red-ink);
   background: var(--c-red-dim);
@@ -523,7 +519,7 @@
 
 .semanaVacio {
   color: var(--c-text-3);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .semanaTurno {
@@ -531,10 +527,9 @@
   align-items: center;
   gap: 0.35rem;
   background: var(--c-surface-2);
-  border-left: 3px solid var(--estado-color, var(--c-border-strong));
   border-radius: var(--r-sm);
   padding: 0.2rem 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
 }
 
 .semanaHora {
@@ -593,11 +588,9 @@
 
 .calendarHeadCell {
   text-align: center;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--c-text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .calendarGrid {
@@ -650,7 +643,7 @@
 }
 
 .calendarNum {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
@@ -665,7 +658,7 @@
 }
 
 .calendarCount {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--c-accent-ink);
   background: var(--c-accent-soft);
@@ -694,7 +687,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -717,7 +710,7 @@
 
 .label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   margin-bottom: var(--sp-1);
   color: var(--c-text-2);
@@ -770,80 +763,13 @@
   box-shadow: var(--focus-ring);
 }
 
-/* ---------- F21: venta de productos al cobrar un turno ---------- */
-.cobroProductos {
-  margin-top: var(--sp-3);
-  padding: var(--sp-3);
-  border: 1px dashed var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface-2);
-}
-
-.cobroProductosTitulo {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--c-text);
-  margin-bottom: var(--sp-2);
-}
-
-.cobroProductosOpc {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--c-text-3);
-}
-
-.cobroProductosAdd {
-  align-self: flex-end;
-  margin-bottom: var(--sp-3);
-}
-
-.cobroProductosList {
-  margin-top: var(--sp-2);
-  border-top: 1px solid var(--c-border-2);
-}
-
-.cobroProductosItem {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) 0;
-  border-bottom: 1px dashed var(--c-border-2);
-}
-
-.cobroProductosNombre {
-  flex: 1;
-  font-size: 0.9rem;
-  color: var(--c-text);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.cobroProductosMonto {
-  font-weight: 700;
-  color: var(--c-text);
-  white-space: nowrap;
-}
-
-.cobroProductosTotal {
-  margin-top: var(--sp-2);
-  text-align: right;
-  font-size: 0.9rem;
-  color: var(--c-text-2);
-}
-
-.cobroProductosTotal strong {
-  color: var(--c-accent);
-}
-
 .conflicto {
   border: 1px solid var(--c-red);
   background: var(--c-red-dim);
   color: var(--c-text);
   border-radius: var(--r-md);
   padding: 0.6rem var(--sp-3);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   margin-bottom: var(--sp-2);
 }
 
@@ -851,7 +777,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   margin-top: var(--sp-1);
 }
@@ -859,7 +785,7 @@
 .crearClienteLink {
   display: inline-block;
   margin-top: var(--sp-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-accent-ink);
   transition: color var(--t-fast);
@@ -880,7 +806,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
   cursor: pointer;
@@ -899,14 +825,6 @@
   margin-top: var(--sp-2);
 }
 
-.cobroServicio {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--c-text-2);
-  margin-bottom: var(--sp-4);
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--c-border);
-}
 
 /* ---------- Sugerencia de lista de espera ---------- */
 .sugerencia {
@@ -915,7 +833,7 @@
 
 .sugeridoCliente {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--c-text);
   margin: var(--sp-3) 0;
@@ -928,7 +846,7 @@
   background: var(--c-wa);
   color: var(--c-wa-ink);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-full);
   text-decoration: none;
@@ -985,7 +903,7 @@
   background: var(--c-accent-dim);
   color: var(--c-accent-ink);
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -995,13 +913,13 @@
 }
 
 .esperaNombre {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-text);
 }
 
 .esperaTexto {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
 }
 
@@ -1018,7 +936,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   padding: 0.65rem var(--sp-3);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   color: var(--c-text);
   background: var(--c-surface);
   font-family: var(--font);
@@ -1032,7 +950,7 @@
 }
 
 .parseoError {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-red-ink);
   background: var(--c-red-dim);
@@ -1056,14 +974,14 @@
 }
 
 .parseoIaHint {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
 .parseoLine {
   display: flex;
   gap: 0.6rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--c-text);
   padding: var(--sp-1) 0;
 }
@@ -1073,9 +991,7 @@
   width: 76px;
   font-weight: 700;
   color: var(--c-text-3);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
 }
 
 .parseoAdvertencias {
@@ -1083,7 +999,7 @@
   flex-direction: column;
   gap: 0.3rem;
   margin-top: var(--sp-2);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--c-yellow-ink);
   background: var(--c-yellow-dim);
   border-radius: var(--r-md);
@@ -1099,7 +1015,7 @@
 
 .parseoSlots {
   margin-top: var(--sp-2);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--c-text-2);
   line-height: 1.5;
 }
@@ -1110,7 +1026,7 @@
   align-items: center;
   gap: var(--sp-2);
   text-align: center;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--c-green-ink);
   background: var(--c-green-dim);
@@ -1128,6 +1044,15 @@
 }
 
 /* ---------- Responsive ---------- */
+
+.dateStr::first-letter {
+  text-transform: uppercase;
+}
+
+.extras {
+  display: flex;
+  gap: var(--sp-2);
+}
 @media (max-width: 1024px) {
   .semanaGrid {
     display: flex;
@@ -1165,17 +1090,17 @@
   }
 
   .calendarNum {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 
   .calendarCount {
-    font-size: 0.62rem;
+    font-size: 0.875rem;
     padding: 0.05rem 0.3rem;
     min-width: 1.2rem;
   }
 
   .toolbar {
-    gap: var(--sp-2);
+    gap: var(--sp-3);
   }
 
   .viewToggle {
@@ -1211,11 +1136,32 @@
   }
 
   .horaInicio {
-    font-size: 1.05rem;
+    font-size: 1.125rem;
   }
 
   .row {
     grid-template-columns: 1fr;
+  }
+
+  .viewIcon {
+    display: none;
+  }
+
+  .toolbar > :last-child {
+    flex: 1;
+    margin-left: 0;
+  }
+
+  .extras > * {
+    flex: 1;
+  }
+
+  .todayBadge {
+    display: none;
+  }
+
+  .dateStr {
+    font-size: 1rem;
   }
 }
 
@@ -1247,10 +1193,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--c-text-3);
 }
 
@@ -1267,4 +1211,25 @@
 
 .semanaTurno:active {
   cursor: grabbing;
+}
+
+.headerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-decoration: none;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.headerLink:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+.headerLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

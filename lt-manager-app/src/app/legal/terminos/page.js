@@ -15,7 +15,6 @@ export default async function TerminosPage({ searchParams }) {
 
   return (
     <article className={styles.articulo}>
-      <p className={styles.eyebrow}>Legal</p>
       <h1 className={styles.h1}>Términos y Condiciones</h1>
       <p className={styles.meta}>
         Última actualización: {LEGAL_ACTUALIZADO} · Versión {VERSION_LEGAL}

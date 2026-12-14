@@ -1,38 +1,50 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import TarjetaAccion from '@/components/ia/TarjetaAccion';
+import Icono from '@/components/ui/Icono';
+import CaraMilo from '@/components/ui/CaraMilo';
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { atencionDe } from '@/lib/agente/arranques';
+import { tarjetaDe } from '@/lib/agente/propuestas';
+import Escribir from './chat/Escribir';
+import { Arranques, Mensaje, Pensando } from './chat/Mensaje';
+import MensajesListos from './chat/MensajesListos';
 import styles from './burbuja.module.css';
-
-const SUGERENCIAS_POR_DEFECTO = ['Qué podés hacer', 'Andá a turnos', 'Cargá 5 clientes'];
 
 export default function BurbujaChat({
   mensajes,
   onEnviar,
   onCerrar,
   estilo,
+  guiando = false,
   pensando = false,
   esperando = false,
   progreso = { actual: 0, total: 0 },
   onSiguiente,
   onTerminar,
   onOcultar,
-  confirmacion = null,
-  onConfirmar,
-  onCancelar,
+  onNueva,
+  onAgrandar,
+  onReintentar,
+  propuesta = null,
+  onAprobar,
+  onRechazar,
   deshacer = false,
   onDeshacer,
-  sugerencias = SUGERENCIAS_POR_DEFECTO,
+  arranques,
+  ejemplos = false,
   cuota = null,
   pendientes = null,
   onIr,
 }) {
-  const [texto, setTexto] = useState('');
-  const inputRef = useRef(null);
-  const listaRef = useRef(null);
+  const escribir = useRef(null);
+  const hilo = useRef(null);
   const siguienteRef = useRef(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // En el celular no: abriría el teclado y taparía todo.
+    if (window.matchMedia('(min-width: 769px)').matches) escribir.current?.enfocar();
   }, []);
 
   useEffect(() => {
@@ -41,166 +53,126 @@ export default function BurbujaChat({
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onCerrar();
-      if (e.key === 'Enter' && esperando) {
-        const tag = document.activeElement?.tagName;
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-          e.preventDefault();
-          onSiguiente?.();
-        }
-      }
+      if (e.key === 'Escape' && !e.defaultPrevented) onCerrar();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onCerrar, esperando, onSiguiente]);
+  }, [onCerrar]);
 
   useEffect(() => {
-    if (listaRef.current) listaRef.current.scrollTop = listaRef.current.scrollHeight;
-  }, [mensajes]);
+    if (hilo.current && (mensajes.length || propuesta)) hilo.current.scrollTop = hilo.current.scrollHeight;
+  }, [mensajes, propuesta, pensando, guiando]);
 
-  const enviar = (valor) => {
-    const limpio = (valor ?? texto).trim();
-    if (!limpio) return;
-    onEnviar(limpio);
-    setTexto('');
-  };
+  // Mientras muestra algo en la pantalla, se achica para no taparlo.
+  if (guiando) {
+    const ultimo = mensajes.findLast((m) => m.de === 'agente');
+    return (
+      <section className={`${styles.panel} ${styles.guia}`} style={estilo} role="dialog" aria-label="Milo te muestra cómo">
+        {ultimo && <p className={styles.guiaTexto} aria-live="polite">{ultimo.texto}</p>}
+        <div className={styles.guiaPie}>
+          {esperando && <span className={styles.guiaPaso}>{progreso.actual} de {progreso.total}</span>}
+          <button type="button" className={styles.suave} onClick={onTerminar}>Terminar</button>
+          {esperando && (
+            <button type="button" className={styles.fuerte} onClick={onSiguiente} ref={siguienteRef}>
+              {progreso.actual >= progreso.total ? 'Listo' : 'Siguiente'}
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const vacio = mensajes.length === 0 && !propuesta;
+  const atencion = atencionDe(pendientes);
 
   return (
-    <section className={styles.burbuja} style={estilo} role="dialog" aria-label="Chat con Milo">
-      <header className={styles.head}>
-        <span className={styles.titulo}>Milo</span>
-        <div className={styles.headAcciones}>
-          <button type="button" className={styles.ocultar} onClick={onOcultar}>
-            Ocultar
-          </button>
-          <button type="button" className={styles.cerrar} onClick={onCerrar} aria-label="Cerrar chat">
-            ×
-          </button>
+    <section className={styles.panel} style={estilo} role="dialog" aria-label="Chat con Milo">
+      <header className={styles.cabecera}>
+        <span className={styles.cara}><CaraMilo size={40} /></span>
+        <div className={styles.quien}>
+          <strong>Milo</strong>
+          <span>Tu asistente con IA</span>
         </div>
+        <button type="button" className={styles.icono} onClick={onAgrandar} aria-label="Abrir en pantalla completa" title="Abrir en pantalla completa">
+          <Icono nombre="expand" size={18} />
+        </button>
+        <MenuAcciones
+          label="Más opciones del chat"
+          items={[
+            { id: 'nueva', label: 'Empezar de nuevo', icono: 'plus', onClick: onNueva, oculto: vacio },
+            { id: 'ocultar', label: 'Ocultar a Milo', icono: 'minus', onClick: onOcultar },
+          ]}
+        />
+        <button type="button" className={styles.icono} onClick={onCerrar} aria-label="Cerrar el chat" title="Cerrar">
+          <Icono nombre="x" size={20} />
+        </button>
       </header>
 
-      <div className={styles.hilo} ref={listaRef} aria-live="polite">
-        {mensajes.length === 0 && (
-          <p className={styles.vacio}>
-            Decime qué querés hacer y lo hago. Puedo abrir pantallas y tocar botones.
-          </p>
+      <div className={styles.hilo} ref={hilo} aria-live="polite">
+        {vacio && (
+          <div className={styles.inicio}>
+            <div>
+              <h2 className={styles.hola}>¿Qué hacemos?</h2>
+              <p className={styles.bajada}>Contame qué pasó y lo dejo listo para que lo apruebes.</p>
+            </div>
+            <Arranques arranques={arranques} onCompletar={(t) => escribir.current?.completar(t)} onEnviar={onEnviar} />
+            {ejemplos && (
+              <button type="button" className={styles.fila} onClick={() => onEnviar('Cargar datos de ejemplo')}>
+                <Icono nombre="sparkles" size={20} />
+                <span>Cargar datos de ejemplo</span>
+                <Icono nombre="chevronRight" size={18} />
+              </button>
+            )}
+            {atencion.length > 0 && (
+              <div>
+                <h3 className={styles.subtitulo}>Para mirar hoy</h3>
+                {atencion.map((a) => (
+                  <button key={a.ruta} type="button" className={styles.fila} onClick={() => onIr?.(`nav/${a.ruta}`)}>
+                    <Icono nombre={a.icono} size={20} />
+                    <span>{a.texto}</span>
+                    <Icono nombre="chevronRight" size={18} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
+
         {mensajes.map((m, i) => (
-          <p key={`${m.de}-${i}`} className={m.de === 'usuario' ? styles.usuario : styles.agente}>
-            {m.texto}
-          </p>
+          <Mensaje
+            key={`${m.de}-${i}`}
+            mio={m.de === 'usuario'}
+            texto={m.texto}
+            error={m.error}
+            onReintentar={i === mensajes.length - 1 ? onReintentar : undefined}
+          >
+            <MensajesListos lista={m.listos} />
+          </Mensaje>
         ))}
-        {pensando && (
-          <p className={styles.pensando} aria-label="Pensando">
-            <span />
-            <span />
-            <span />
-          </p>
+        {pensando && <Pensando />}
+        {propuesta && (
+          <TarjetaAccion
+            key={propuesta.acciones[0].id}
+            propuesta={tarjetaDe(propuesta.acciones)}
+            estado={propuesta.estado}
+            onAprobar={onAprobar}
+            onRechazar={onRechazar}
+          />
+        )}
+        {deshacer && !propuesta && (
+          <button type="button" className={styles.suave} onClick={onDeshacer}>
+            <Icono nombre="refresh" size={16} /> Deshacer lo último
+          </button>
         )}
       </div>
 
-      {confirmacion && (
-        <div className={styles.confirmar}>
-          <p className={styles.confirmarTexto}>
-            Voy a cargar {confirmacion.cantidad} {confirmacion.entidad}s. ¿Dale?
-          </p>
-          <div className={styles.pasoBotones}>
-            <button type="button" className={styles.terminar} onClick={onCancelar}>
-              Cancelar
-            </button>
-            <button type="button" className={styles.siguiente} onClick={onConfirmar}>
-              Sí, cargar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {pendientes && (pendientes.turnos > 0 || pendientes.deudas > 0 || pendientes.stock > 0) &&
-        !esperando &&
-        !confirmacion && (
-          <div className={styles.bandeja} aria-label="Pendientes de hoy">
-            {pendientes.turnos > 0 && (
-              <button type="button" onClick={() => onIr?.('nav/turnos')}>
-                {pendientes.turnos} turnos hoy
-              </button>
-            )}
-            {pendientes.deudas > 0 && (
-              <button type="button" onClick={() => onIr?.('nav/cobros')}>
-                {pendientes.deudas} deudas
-              </button>
-            )}
-            {pendientes.stock > 0 && (
-              <button type="button" onClick={() => onIr?.('nav/productos')}>
-                {pendientes.stock} con stock bajo
-              </button>
-            )}
-          </div>
-        )}
-
-      {esperando && (
-        <div className={styles.paso}>
-          <span className={styles.pasoTexto}>
-            Paso {progreso.actual} de {progreso.total}
-          </span>
-          <div className={styles.pasoBotones}>
-            <button type="button" className={styles.terminar} onClick={onTerminar}>
-              Terminar
-            </button>
-            <button type="button" className={styles.siguiente} onClick={onSiguiente} ref={siguienteRef}>
-              Siguiente
-            </button>
-          </div>
-        </div>
-      )}
-
-      {deshacer && !esperando && !confirmacion && (
-        <div className={styles.deshacerBarra}>
-          <span>Se cargó recién.</span>
-          <button type="button" className={styles.deshacer} onClick={onDeshacer}>
-            Deshacer
-          </button>
-        </div>
-      )}
-
-      {mensajes.length === 0 && !pensando && (
-        <div className={styles.sugerencias}>
-          {sugerencias.map((s) => (
-            <button key={s} type="button" onClick={() => enviar(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <form
-        className={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          enviar();
-        }}
-      >
-        <input
-          ref={inputRef}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={esperando ? 'Leé y tocá Siguiente' : pensando ? 'Pensando…' : 'Pedime algo…'}
-          aria-label="Pedido para B&T"
-          autoComplete="off"
-          disabled={pensando || esperando}
-        />
-        <button type="submit" aria-label="Enviar" disabled={pensando || esperando}>
-          ↑
-        </button>
-      </form>
-
-      {cuota && (
-        <p className={styles.cuota}>
-          Te quedan {cuota.restantes} de {cuota.limite} consultas este mes.
+      <footer className={styles.pie}>
+        <Escribir ref={escribir} onEnviar={onEnviar} ocupado={pensando} />
+        <p className={styles.aviso}>
+          Es una IA y puede equivocarse.
+          {cuota && cuota.restantes <= cuota.limite * 0.2 && ` Te quedan ${cuota.restantes} consultas este mes.`}
         </p>
-      )}
-
-      <p className={styles.aviso}>Soy una IA. Revisá lo importante antes de usarlo.</p>
+      </footer>
     </section>
   );
 }
-

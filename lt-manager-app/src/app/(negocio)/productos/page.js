@@ -1,8 +1,12 @@
 'use client';
 
+import MenuAcciones from '@/components/ui/MenuAcciones';
+import { guardar } from '@/lib/guardar';
+import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/ui/PageHeader';
+import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
@@ -134,25 +138,26 @@ const [editing, setEditing] = useState(null);
     setSaving(true);
     const url = editing ? `/api/productos/${editing.id}` : '/api/productos';
     const method = editing ? 'PUT' : 'POST';
-    await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-    await fetchData();
+    const ok = await guardar(url, method, form);
     setSaving(false);
+    if (!ok) return;
+    await fetchData();
     setShowModal(false);
     setEditing(null);
   };
 
   const handleCombo = async (form) => {
     setSaving(true);
-    await fetch('/api/combos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-    await fetchData();
+    const ok = await guardar('/api/combos', 'POST', form);
     setSaving(false);
+    if (!ok) return;
+    await fetchData();
     setShowCombo(false);
   };
 
-const handleDelete = async (tipo, id) => {
-    if (!confirm('¿Eliminar?')) return;
-    await fetch(`/api/${tipo}/${id}`, { method: 'DELETE' });
-    await fetchData();
+const handleDelete = async (tipo, id, nombre) => {
+    if (!(await confirmar(`¿Eliminar "${nombre}"?`))) return;
+    if (await guardar(`/api/${tipo}/${id}`, 'DELETE')) await fetchData();
   };
 
   const cargarCatalogo = async () => {
@@ -184,8 +189,8 @@ const handleDelete = async (tipo, id) => {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Productos y Combos"
-        subtitle={`${productos.length} producto${productos.length !== 1 ? 's' : ''} · ${combos.length} combo${combos.length !== 1 ? 's' : ''}`}
+        title="Productos"
+        subtitle={<Cifra cargando={loading} ancho="20ch">{`${productos.length} producto${productos.length !== 1 ? 's' : ''} · ${combos.length} combo${combos.length !== 1 ? 's' : ''}`}</Cifra>}
         action={
           <div className={styles.headerActions}>
             {stockBajos.length > 0 && (
@@ -206,8 +211,8 @@ const handleDelete = async (tipo, id) => {
                 <Icono nombre="alert" size={16} /> Reponer
               </Button>
             )}
-            <Button variant="secondary" onClick={() => setShowCombo(true)}><Icono nombre="gift" size={16} /> Combo</Button>
-            <Button onClick={() => { setEditing(null); setShowModal(true); }}>+ Producto</Button>
+            <Button variant="secondary" onClick={() => setShowCombo(true)}><Icono nombre="gift" size={18} /> Nuevo combo</Button>
+            <Button onClick={() => { setEditing(null); setShowModal(true); }}><Icono nombre="plus" size={18} /> Nuevo producto</Button>
           </div>
         }
       />
@@ -215,7 +220,7 @@ const handleDelete = async (tipo, id) => {
       {stockBajos.length > 0 && (
 <div className={styles.alerta}>
           <Icono nombre="alert" size={16} />
-          {stockBajos.length} producto{stockBajos.length !== 1 ? 's' : ''} con stock bajo: {stockBajos.map((p) => p.nombre).join(', ')}
+          {stockBajos.length} producto{stockBajos.length !== 1 ? 's' : ''} por reponer: {stockBajos.map((p) => p.nombre).join(', ')}
         </div>
       )}
 
@@ -241,19 +246,12 @@ const handleDelete = async (tipo, id) => {
                 <Card key={p.id} className={styles.productoCard}>
 <div className={styles.productoInfo}>
                     <div className={styles.productoNombre}>{p.nombre}</div>
-                    <div className={styles.productoPrecio}>
-                      ${Number(p.precio).toLocaleString('es-AR')}
-                      {Number(p.precioMayorista) > 0 && (
-                        <span className={styles.precioMayorista}>
-                          · mayorista ${Number(p.precioMayorista).toLocaleString('es-AR')}
-                        </span>
-                      )}
-                    </div>
+                    <div className={styles.detalle}>
                     {p.unidad && p.unidad !== 'unidad' && (
                       <Pill tone="neutral" className={styles.stockPill}>Venta por {p.unidad}</Pill>
                     )}
 <Pill tone={p.stockBajo ? 'red' : 'neutral'} className={styles.stockPill}>
-                      Stock: {p.stock}{p.stockMinimo > 0 ? ` / mín ${p.stockMinimo}` : ''}
+                      {p.stock <= 0 ? 'Sin stock' : `${p.stock === 1 ? 'Queda' : 'Quedan'} ${p.stock}`}
                     </Pill>
                     {p.vencimiento && (
                       <Pill tone={p.vencido ? 'red' : p.diasParaVencer <= 30 ? 'yellow' : 'neutral'} className={styles.stockPill}>
@@ -264,10 +262,24 @@ const handleDelete = async (tipo, id) => {
                     {Number(p.iva) > 0 && (
                       <Pill tone="accent" className={styles.stockPill}>IVA {Number(p.iva)}%</Pill>
                     )}
+                    </div>
+                  </div>
+                  <div className={styles.productoPrecio}>
+                    ${Number(p.precio).toLocaleString('es-AR')}
+                    {Number(p.precioMayorista) > 0 && (
+                      <span className={styles.precioMayorista}>
+                        mayorista ${Number(p.precioMayorista).toLocaleString('es-AR')}
+                      </span>
+                    )}
                   </div>
                   <div className={styles.productoActions}>
-                    <Button variant="ghost" size="sm" onClick={() => { setEditing(p); setShowModal(true); }}>Editar</Button>
-                    <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete('productos', p.id)}>Eliminar</Button>
+                    <MenuAcciones
+                      label={`Opciones de ${p.nombre}`}
+                      items={[
+                        { id: 'editar', label: 'Editar', icono: 'edit', onClick: () => { setEditing(p); setShowModal(true); } },
+                        { id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => handleDelete('productos', p.id, p.nombre) },
+                      ]}
+                    />
                   </div>
                 </Card>
               ))}
@@ -283,11 +295,14 @@ const handleDelete = async (tipo, id) => {
                 <Card key={c.id} className={styles.productoCard}>
                   <div className={styles.productoInfo}>
                     <div className={styles.productoNombre}>{c.nombre}</div>
-                    <div className={styles.productoPrecio}>${Number(c.precio).toLocaleString('es-AR')}</div>
                     <div className={styles.comboServicios}>{c.servicios.map((s) => s.nombre).join(' + ')}</div>
                   </div>
+                  <div className={styles.productoPrecio}>${Number(c.precio).toLocaleString('es-AR')}</div>
                   <div className={styles.productoActions}>
-                    <Button variant="ghostRed" size="iconSm" onClick={() => handleDelete('combos', c.id)}>Eliminar</Button>
+                    <MenuAcciones
+                      label={`Opciones de ${c.nombre}`}
+                      items={[{ id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => handleDelete('combos', c.id, c.nombre) }]}
+                    />
                   </div>
                 </Card>
               ))}

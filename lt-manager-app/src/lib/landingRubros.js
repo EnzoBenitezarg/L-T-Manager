@@ -185,6 +185,11 @@ export const SEGMENTOS = [
   },
 ];
 
+// Los que se muestran en la portada, el mapa del sitio y "otras familias".
+// "Servicios" habla de restaurantes, que hoy está en pausa (ver lib/rubros.js):
+// su página sigue andando si alguien entra con el link.
+export const SEGMENTOS_VISIBLES = SEGMENTOS.filter((s) => s.slug !== 'servicios');
+
 export function obtenerSegmento(slug) {
   return SEGMENTOS.find((s) => s.slug === slug) || null;
 }

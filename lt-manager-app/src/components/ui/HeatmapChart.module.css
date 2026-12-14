@@ -17,7 +17,7 @@
 
 .horaLabel,
 .diaLabel {
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   color: var(--c-text-3);
 }
@@ -30,8 +30,6 @@
   display: flex;
   align-items: center;
   padding-right: var(--sp-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .celda {
@@ -50,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   color: var(--c-text-3);
 }
 
@@ -62,7 +60,7 @@
 
 .empty {
   color: var(--c-text-3);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   text-align: center;
   padding: 2.5rem 0;
 }

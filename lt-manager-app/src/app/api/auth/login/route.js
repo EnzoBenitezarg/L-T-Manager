@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyPassword, crearSesion } from '@/lib/auth';
-import { puedeEntrarAlPanel } from '@/lib/planes';
+import { debeElegirPlan } from '@/lib/planes';
 import { ipDe, claveDe, excedido, respuestaLimite } from '@/lib/rateLimit';
 
 // Tope por IP: frena el escaneo masivo de cuentas desde una sola máquina.
@@ -31,7 +31,10 @@ export async function POST(request) {
     const bloqueado = await excedido(compuertas, { contar: false });
     if (bloqueado) return respuestaLimite(bloqueado);
 
-    const usuario = await prisma.usuario.findUnique({ where: { email: cuenta } });
+    const usuario = await prisma.usuario.findUnique({
+      where: { email: cuenta },
+      include: { negocios: { select: { id: true } }, miembros: { select: { activo: true } } },
+    });
     if (usuario && !usuario.password) {
       return NextResponse.json(
         { error: 'Esta cuenta usa "Continuar con Google". Ingresá por ahí.', esGoogle: true },
@@ -46,8 +49,9 @@ export async function POST(request) {
     }
 
     await crearSesion(usuario.id);
-    return NextResponse.json({ ok: true, tipo: usuario.tipo, planConfirmado: puedeEntrarAlPanel(usuario) });
+    return NextResponse.json({ ok: true, tipo: usuario.tipo, planConfirmado: !debeElegirPlan(usuario) });
   } catch (error) {
+    console.error('[auth/login]', error);
     return NextResponse.json({ error: 'Error al iniciar sesión' }, { status: 500 });
   }
 }
