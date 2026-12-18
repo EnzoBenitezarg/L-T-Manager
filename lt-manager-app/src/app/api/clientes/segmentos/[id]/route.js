@@ -8,7 +8,7 @@ export async function DELETE(_request, { params }) {
   if (ctxGuard instanceof Response) return ctxGuard;
   const negocio = ctxGuard.negocio;
   try {
-    const id = Number(params.id);
+    const id = Number((await params).id);
     if (!Number.isInteger(id)) return NextResponse.json({ error: 'Segmento inválido' }, { status: 400 });
 
     const existe = await prisma.segmentoCliente.findFirst({

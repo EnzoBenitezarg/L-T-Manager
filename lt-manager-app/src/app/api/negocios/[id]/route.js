@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUsuario, setNegocioActivo, getMiembroActivo, negociosDelUsuario } from '@/lib/auth';
-import { esAdminDeNegocio } from '@/lib/permisos';
-import { parseConfig, serializarConfig } from '@/lib/negocioConfig';
+import { esAdminDeNegocio, esDuenioDeNegocio } from '@/lib/permisos';
+import { parseConfig, serializarConfig, configEditable } from '@/lib/negocioConfig';
 import { planPermiteReservas } from '@/lib/planes';
 import { rubroValido } from '@/lib/rubros';
 
@@ -53,7 +53,7 @@ export async function PATCH(request, { params }) {
     if (publico != null) data.publico = Boolean(publico);
 
     // Reservas online: el plan tiene que incluirlas (desde Pro; el trial también).
-    if (publico === true) {
+    if (data.publico) {
       const duenio = await prisma.usuario.findUnique({
         where: { id: negocio.usuarioId },
         select: { plan: true },
@@ -71,7 +71,7 @@ export async function PATCH(request, { params }) {
 
     if (config != null) {
       const actual = parseConfig(negocio.config);
-      const entrada = config && typeof config === 'object' ? config : {};
+      const entrada = configEditable(config, esDuenioDeNegocio(usuario, negocio, miembro));
       const branding =
         entrada.branding && typeof entrada.branding === 'object'
           ? { ...actual.branding, ...entrada.branding }

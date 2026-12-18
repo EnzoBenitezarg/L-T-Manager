@@ -6,4 +6,9 @@
 .pestania[aria-current] { border-color: var(--c-accent); color: var(--c-accent-ink); }
 .pestania:focus-visible { outline-offset: -3px; }
 @media (hover: hover) { .pestania:hover { color: var(--c-text); } }
-@media print { .pestanias { display: none; } }
+
+@media (max-width: 600px) { .pestanias { gap: var(--sp-4); } .pestania { font-size: 0.9375rem; } }
+
+.volver { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin-bottom: var(--sp-2); color: var(--c-text-2); font-size: 1rem; font-weight: 600; }
+@media (hover: hover) { .volver:hover { color: var(--c-text); } }
+@media print { .pestanias, .volver { display: none; } }

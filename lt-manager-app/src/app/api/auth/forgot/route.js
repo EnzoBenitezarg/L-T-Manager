@@ -21,7 +21,7 @@ export async function POST(request) {
     }
 
     const usuario = await prisma.usuario.findUnique({ where: { email } });
-    const token = firmaRefreshToken(usuario ? email : `noexiste-${Date.now()}@invalid.com`);
+    const token = firmaRefreshToken(usuario ? email : `noexiste-${Date.now()}@invalid.com`, usuario?.sesionVersion ?? 0);
     if (usuario) {
       const resetUrl = `${process.env.APP_URL || 'http://localhost:3000'}/reset/${token}`;
       if (emailConfigurado) {

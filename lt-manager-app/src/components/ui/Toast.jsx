@@ -16,6 +16,7 @@
  *    toast.info('Recordatorio enviado')
  *    toast.warning('Stock bajo')
  *    toast.success('Listo', { duration: 2000 })
+ *    toast.success('Turno cancelado', { accion: { label: 'Deshacer', onClick } })  // queda 8 s
  *
  * Wrappear la app con <ToastProvider> en layout.js (ya está).
  */
@@ -93,7 +94,7 @@ const LABELS_ARIA = {
 };
 
 // ─── Toast individual ─────────────────────────────────────────────
-function ToastItem({ id, mensaje, variante = 'info', duration = 3500, onRemove }) {
+function ToastItem({ id, mensaje, variante = 'info', duration = 3500, accion, onRemove }) {
   const [saliendo, setSaliendo] = useState(false);
   const timeoutRef = useRef(null);
 
@@ -126,6 +127,12 @@ function ToastItem({ id, mensaje, variante = 'info', duration = 3500, onRemove }
 
       {/* Mensaje */}
       <span className={styles.mensaje}>{mensaje}</span>
+
+      {accion && (
+        <button type="button" className={styles.accion} onClick={() => { dismiss(); accion.onClick(); }}>
+          {accion.label}
+        </button>
+      )}
 
       {/* Botón cerrar */}
       <button
@@ -164,7 +171,7 @@ export function ToastProvider({ children }) {
     setToasts((prev) => {
       // Máximo 3 toasts visibles — si hay más, quitar el más viejo
       const base = prev.length >= 3 ? prev.slice(1) : prev;
-      return [...base, { id, mensaje, variante, duration: opts.duration ?? 3500 }];
+      return [...base, { id, mensaje, variante, accion: opts.accion, duration: opts.duration ?? (opts.accion ? 8000 : 3500) }];
     });
   }, []);
 
@@ -196,6 +203,7 @@ export function ToastProvider({ children }) {
               mensaje={t.mensaje}
               variante={t.variante}
               duration={t.duration}
+              accion={t.accion}
               onRemove={remove}
             />
           ))}

@@ -14,7 +14,7 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const necesarias = body?.necesarias !== false;
     const analytics = body?.analytics === true;
-    const version = typeof body?.version === 'string' ? body.version : 'desconocida';
+    const version = typeof body?.version === 'string' ? body.version.slice(0, 20) : 'desconocida';
 
     const limite = await excedido(
       [{ clave: claveDe('consentimiento:ip', ipDe(request), HORA), limite: 30 }],
@@ -29,8 +29,8 @@ export async function POST(request) {
       data: {
         opciones: JSON.stringify({ necesarias, analytics }),
         version,
-        ip: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
-        userAgent: request.headers.get('user-agent') || null,
+        ip: ipDe(request).slice(0, 64),
+        userAgent: request.headers.get('user-agent')?.slice(0, 300) || null,
         usuarioId: usuarioId ?? null,
         negocioId: negocio?.id ?? null,
       },

@@ -80,8 +80,7 @@ export default function ResumenEnPalabras({ datos = {}, className = '', children
             <h2 className={styles.introTitle}>Resumen de tu negocio</h2>
           </div>
           <p className={styles.introTexto}>
-            Lo importante de la semana, sin gráficos: la plata que entró, el día que mejor
-            trabaja tu agenda y los clientes que conviene retomar.
+            Tu semana en pocas líneas.
           </p>
           {children}
         </Card>

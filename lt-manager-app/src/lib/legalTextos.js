@@ -92,7 +92,7 @@ const PRIVACIDAD_AR = [
     titulo: '7. Cuánto conservamos los datos',
     parrafos: [
       'Conservamos los datos mientras la cuenta esté activa. Si eliminás tu cuenta, borramos tus datos personales y los del negocio asociados, salvo aquello que debamos conservar por obligación legal.',
-      'Podés solicitar la baja y supresión de tus datos desde Configuración o escribiendo a {emailDatos}.',
+      'Podés solicitar la baja y supresión de tus datos desde Ajustes o escribiendo a {emailDatos}.',
     ],
   },
   {

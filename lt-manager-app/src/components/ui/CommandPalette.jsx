@@ -1,30 +1,22 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Icono from './Icono';
-import { abrirCobro } from '@/lib/cobroRapido';
+import { abrirCobro, saldoDelTurno } from '@/lib/cobroRapido';
+import { abrirTurno, hacerAccion } from '@/lib/accionesRapidas';
+import { armarMenu } from '@/lib/menu';
+import { linkWhatsapp } from '@/lib/paginaNegocio';
+import { formatearMonto } from '@/lib/formato';
 import styles from './CommandPalette.module.css';
 
 const LISTA_ID = 'lt-busqueda-lista';
 
-const SECCIONES_RAPIDAS = [
-  { id: 'accion-cobrar', title: 'Cobrar un turno', subtitle: 'Se abre el cobro sin cambiar de pantalla', cobrar: true, icono: 'cash' },
-  { id: 'nav-turnos', title: 'Turnos y Agenda', subtitle: 'Ver calendario y citas', path: '/turnos', icono: 'calendarRange' },
-  { id: 'nav-clientes', title: 'Clientes', subtitle: 'Directorio y fichas de clientes', path: '/clientes', icono: 'users' },
-  { id: 'nav-cobros', title: 'Cobros y Caja', subtitle: 'Por cobrar, fiado y lo cobrado', path: '/cobros', icono: 'cash' },
-  { id: 'nav-servicios', title: 'Servicios', subtitle: 'Lista de servicios y precios', path: '/servicios', icono: 'tag' },
-  { id: 'nav-productos', title: 'Productos / Stock', subtitle: 'Inventario y productos', path: '/productos', icono: 'package' },
-  { id: 'nav-config', title: 'Configuración', subtitle: 'Ajustes del negocio y apariencia', path: '/configuracion', icono: 'settings' },
-];
-
-const CATEGORIAS = ['Clientes', 'Turnos', 'Servicios', 'Productos'];
-
-const ICONO_CATEGORIA = {
-  Clientes: 'users',
-  Turnos: 'calendar',
-  Servicios: 'tag',
-  Productos: 'package',
+const VACIO = { porCobrar: null, clientes: [], turnos: [], servicios: [], productos: [] };
+const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const dia = (f) => {
+  const d = new Date(f);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 function Fila({ item, indice, activo, registrarRef, onHover, onSelect }) {
@@ -57,11 +49,12 @@ function Fila({ item, indice, activo, registrarRef, onHover, onSelect }) {
   );
 }
 
-export default function CommandPalette() {
+export default function CommandPalette({ negocio, miembro }) {
+  const menu = useMemo(() => armarMenu(negocio, miembro), [negocio, miembro]);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState({ clientes: [], turnos: [], servicios: [], productos: [] });
+  const [results, setResults] = useState(VACIO);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const router = useRouter();
@@ -140,7 +133,7 @@ export default function CommandPalette() {
 
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      setResults({ clientes: [], turnos: [], servicios: [], productos: [] });
+      setResults(VACIO);
       setLoading(false);
       return;
     }
@@ -164,85 +157,46 @@ export default function CommandPalette() {
     return () => clearTimeout(timer);
   }, [query, isOpen]);
 
-  // Construir lista plana de ítems para navegación por teclado
+  // Lista plana para moverse con el teclado; cada ítem sabe a qué grupo pertenece.
   const flatItems = [];
-  const hasQuery = query.trim().length >= 2;
+  const texto = sinTildes(query.trim());
+  const hasQuery = texto.length >= 2;
+  const sumar = (grupo, id, title, icono, hacer, extra) => flatItems.push({
+    grupo, id, title, icono, ...extra, onSelect: () => { setIsOpen(false); hacer(); },
+  });
+  const coincide = (t) => !hasQuery || sinTildes(t).split(' ').some((p) => p.startsWith(texto)) || sinTildes(t).includes(texto);
 
-  if (!hasQuery) {
-    SECCIONES_RAPIDAS.forEach((item) => {
-      flatItems.push({
-        ...item,
-        flecha: true,
-        onSelect: () => {
-          setIsOpen(false);
-          if (item.cobrar) abrirCobro();
-          else router.push(item.path);
-        },
-      });
-    });
-  } else {
-    results.clientes?.forEach((c) => {
-      flatItems.push({
-        id: `cliente-${c.id}`,
-        title: c.nombre,
-        subtitle: c.telefono || c.email || 'Sin contacto',
-        meta: c.dni ? `DNI: ${c.dni}` : '',
-        icono: ICONO_CATEGORIA.Clientes,
-        onSelect: () => {
-          router.push(`/clientes?buscar=${encodeURIComponent(c.nombre)}`);
-          setIsOpen(false);
-        },
-      });
-    });
-
-    results.turnos?.forEach((t) => {
-      const fechaFmt = new Date(t.fecha).toLocaleDateString('es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      flatItems.push({
-        id: `turno-${t.id}`,
-        title: `${t.cliente?.nombre || 'Cliente'}: ${t.servicio?.nombre || 'Servicio'}`,
-        subtitle: `${fechaFmt} hs`,
-        meta: t.estado,
-        icono: ICONO_CATEGORIA.Turnos,
-        onSelect: () => {
-          router.push(`/turnos?id=${t.id}`);
-          setIsOpen(false);
-        },
-      });
-    });
-
-    results.servicios?.forEach((s) => {
-      flatItems.push({
-        id: `servicio-${s.id}`,
-        title: s.nombre,
-        subtitle: `${s.duracion} min`,
-        meta: `$${s.precio}`,
-        icono: ICONO_CATEGORIA.Servicios,
-        onSelect: () => {
-          router.push('/servicios');
-          setIsOpen(false);
-        },
-      });
-    });
-
-    results.productos?.forEach((p) => {
-      flatItems.push({
-        id: `prod-${p.id}`,
-        title: p.nombre,
-        subtitle: `Stock: ${p.stock}`,
-        meta: `$${p.precio}`,
-        icono: ICONO_CATEGORIA.Productos,
-        onSelect: () => {
-          router.push('/productos');
-          setIsOpen(false);
-        },
-      });
-    });
+  const [principal, ...otros] = hasQuery ? results.clientes || [] : [];
+  if (principal) {
+    const t = results.porCobrar;
+    const puede = (id) => menu.acciones.some((a) => a.id === id);
+    const wa = linkWhatsapp(principal.telefono, '');
+    if (t && puede('cobrar')) {
+      const hora = new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const esHoy = new Date(t.fecha).toDateString() === new Date().toDateString();
+      sumar(principal.nombre, 'cli-cobrar', `Cobrar su turno de ${esHoy ? 'hoy' : new Date(t.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })} ${hora}`, 'cash',
+        () => abrirCobro({ turno: t }), { subtitle: t.servicio?.nombre, meta: formatearMonto(saldoDelTurno(t)) });
+    }
+    if (puede('turno')) sumar(principal.nombre, 'cli-turno', 'Darle un turno', 'calendar', () => abrirTurno({ cliente: principal }));
+    if (wa) sumar(principal.nombre, 'cli-wa', 'Escribirle por WhatsApp', 'whatsapp', () => window.open(wa, '_blank', 'noopener,noreferrer'));
+    sumar(principal.nombre, 'cli-ficha', 'Ver su ficha', 'user', () => router.push(`/clientes?ficha=${principal.id}`), { subtitle: principal.telefono || principal.email });
+    otros.forEach((c) => sumar('Otros clientes', `cliente-${c.id}`, c.nombre, 'user', () => router.push(`/clientes?ficha=${c.id}`), { subtitle: c.telefono || c.email || 'Sin contacto' }));
   }
+
+  menu.acciones.filter((a) => coincide(a.label)).forEach((a) => sumar('Hacer', `accion-${a.id}`, a.label, a.icono, () => hacerAccion(a, router)));
+
+  if (hasQuery) {
+    results.turnos?.forEach((t) => sumar('Turnos', `turno-${t.id}`, `${t.cliente?.nombre || 'Cliente'}: ${t.servicio?.nombre || 'Servicio'}`, 'calendar',
+      () => router.push(`/turnos?fecha=${dia(t.fecha)}`),
+      { subtitle: new Date(t.fecha).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) }));
+    results.servicios?.forEach((s) => sumar('Servicios', `servicio-${s.id}`, s.nombre, 'tag', () => router.push('/servicios'), { subtitle: `${s.duracion} min`, meta: formatearMonto(s.precio) }));
+    results.productos?.forEach((p) => sumar('Productos', `prod-${p.id}`, p.nombre, 'package', () => router.push('/productos'), { subtitle: `Quedan ${p.stock}`, meta: formatearMonto(p.precio) }));
+  }
+
+  menu.secciones.flatMap((s) => s.pestanias).filter((p) => coincide(p.label))
+    .forEach((p) => sumar('Ir a', `nav-${p.key}`, p.label, 'arrowRight', () => router.push(p.href)));
+
+  const grupos = [...new Set(flatItems.map((it) => it.grupo))];
 
   // Manejo de flechas arriba/abajo, Home/End y Enter
   const handleKeyDownInput = (e) => {
@@ -318,7 +272,7 @@ export default function CommandPalette() {
             ref={inputRef}
             type="text"
             className={styles.input}
-            placeholder="Buscar clientes, turnos, servicios o ir a una sección"
+            placeholder="Escribí un cliente, un servicio o qué querés hacer"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDownInput}
@@ -346,8 +300,6 @@ export default function CommandPalette() {
             <div className={styles.estado} role="status">
               <span className={styles.estadoTexto}>Buscando…</span>
             </div>
-          ) : !hasQuery ? (
-            grupo('Accesos directos', null, flatItems)
           ) : flatItems.length === 0 ? (
             <div className={styles.estado}>
               <span className={styles.estadoIcono} aria-hidden="true">
@@ -359,15 +311,7 @@ export default function CommandPalette() {
               </span>
             </div>
           ) : (
-            CATEGORIAS.map((cat) => {
-              const itemsDeCat = flatItems.filter((it) => it.icono === ICONO_CATEGORIA[cat]);
-              if (itemsDeCat.length === 0) return null;
-              return grupo(
-                cat,
-                <span className={styles.conteo}>{itemsDeCat.length}</span>,
-                itemsDeCat
-              );
-            })
+            grupos.map((g) => grupo(g, null, flatItems.filter((it) => it.grupo === g)))
           )}
         </div>
 

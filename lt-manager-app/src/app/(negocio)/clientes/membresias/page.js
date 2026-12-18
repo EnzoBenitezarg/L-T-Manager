@@ -23,7 +23,7 @@ const FILTROS = [
 ];
 
 const fechaHora = (d) =>
-  new Date(d).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(d).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
 const hoyISO = () => {
   const d = new Date();

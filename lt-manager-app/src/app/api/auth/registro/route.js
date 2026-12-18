@@ -8,6 +8,8 @@ import { VERSION_TERMINOS } from '@/lib/legalTextos';
 import { ipDe, claveDe, excedido, respuestaLimite } from '@/lib/rateLimit';
 import { datosAltaTrial } from '@/lib/planes';
 import { validarPassword } from '@/lib/password';
+import { emailValido } from '@/lib/identidad';
+import { enviarVerificacion } from '@/lib/verificacionEmail';
 
 // POST /api/auth/registro
 // tipo NEGOCIO (default): crea cuenta + negocio (flujo histórico)
@@ -25,6 +27,10 @@ export async function POST(request) {
     // uno es una fila y un bcrypt.
     const bloqueado = await excedido([{ clave: claveDe('registro:ip', ipDe(request)), limite: 5 }]);
     if (bloqueado) return respuestaLimite(bloqueado, 'Demasiados registros desde este equipo.');
+
+    if (!emailValido(email.trim())) {
+      return NextResponse.json({ error: 'Ingresá un email válido' }, { status: 400 });
+    }
 
     const problemaPassword = validarPassword(password, { email });
     if (problemaPassword) {
@@ -70,6 +76,7 @@ export async function POST(request) {
     const usuario = await prisma.usuario.create({ data });
 
     await crearSesion(usuario.id);
+    await enviarVerificacion(usuario);
     return NextResponse.json({ ok: true, tipo: tipoCuenta, planConfirmado: usuario.planConfirmado });
   } catch (error) {
     console.error('registro error', error);

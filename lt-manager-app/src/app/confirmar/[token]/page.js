@@ -72,7 +72,7 @@ export default function ConfirmarTurno() {
 
   const fecha = turno ? new Date(turno.fecha) : null;
   const dia = fecha ? fecha.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  const hora = fecha ? fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const hora = fecha ? fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
   const hoy = new Date().toLocaleDateString('en-CA');
 
   const abrirReagendar = () => {
@@ -113,7 +113,7 @@ export default function ConfirmarTurno() {
       const r = await fetch(`/api/confirmar/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accion: 'reagendar', etapa: 'confirmar', nuevaFecha: `${fechaIngreso}T${slotSel}` }),
+        body: JSON.stringify({ accion: 'reagendar', etapa: 'confirmar', telefono: telefonoCheck, nuevaFecha: `${fechaIngreso}T${slotSel}` }),
       });
       const d = await r.json();
       if (!r.ok) { setErrorRg(d.error || 'No se pudo reagendar'); setProcesando(false); return; }
@@ -125,6 +125,59 @@ export default function ConfirmarTurno() {
       setProcesando(false);
     }
   };
+
+  // Sale en dos lugares (turno confirmado o no), por eso se arma una sola vez.
+  const editor = (
+    <div className={styles.botones}>
+      <label htmlFor="fechaNueva" className={styles.rotulo}>Elegí el nuevo día:</label>
+      <input
+        id="fechaNueva"
+        type="date"
+        className={styles.input}
+        min={hoy}
+        value={fechaIngreso}
+        onChange={(e) => setFechaIngreso(e.target.value)}
+        disabled={procesando || cargandoSlots}
+      />
+      <button className={styles.btn} onClick={buscarSlots} disabled={procesando || cargandoSlots || !fechaIngreso}>
+        {cargandoSlots ? 'Buscando...' : 'Ver horarios disponibles'}
+      </button>
+      {slotDia.length > 0 && (
+        <>
+          <label className={styles.rotulo}>Elegí la hora:</label>
+          <div className={styles.slots}>
+            {slotDia.map((s) => (
+              <button key={s} className={slotSel === s ? styles.slotSel : styles.slot} onClick={() => setSlotSel(s)} disabled={procesando}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {slotDia.length === 0 && !cargandoSlots && fechaIngreso && (
+        <p className={styles.hint}>Ese día no tiene horarios libres. Probá con otro.</p>
+      )}
+      {errorRg && <p className={styles.error} role="alert">{errorRg}</p>}
+      <label htmlFor="telefonoCambio" className={styles.rotulo}>Últimos 4 dígitos del teléfono con el que reservaste:</label>
+      <input
+        id="telefonoCambio"
+        className={styles.input}
+        type="tel"
+        inputMode="numeric"
+        maxLength={4}
+        value={telefonoCheck}
+        onChange={(e) => setTelefonoCheck(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        disabled={procesando}
+        placeholder="Ej: 1234"
+      />
+      <button className={styles.btn} onClick={confirmarReagendar} disabled={procesando || !slotSel || telefonoCheck.length < 4}>
+        {procesando ? '...' : 'Confirmar nuevo turno'}
+      </button>
+      <button className={styles.btnSecundario} onClick={() => { setEditorReagendar(false); setErrorRg(''); }} disabled={procesando}>
+        Volver
+      </button>
+    </div>
+  );
 
   if (cargando) return <div className={styles.page}><div className={styles.card}>Cargando...</div></div>;
 
@@ -213,43 +266,7 @@ export default function ConfirmarTurno() {
               <>
                 <p className={styles.ok}>Vas a asistir. ¡Te esperamos!</p>
                 {editorReagendar ? (
-                  <div className={styles.botones}>
-                    <label htmlFor="fechaNueva" className={styles.rotulo}>Elegí el nuevo día:</label>
-                    <input
-                      id="fechaNueva"
-                      type="date"
-                      className={styles.input}
-                      min={hoy}
-                      value={fechaIngreso}
-                      onChange={(e) => setFechaIngreso(e.target.value)}
-                      disabled={procesando || cargandoSlots}
-                    />
-                    <button className={styles.btn} onClick={buscarSlots} disabled={procesando || cargandoSlots || !fechaIngreso}>
-                      {cargandoSlots ? 'Buscando...' : 'Ver horarios disponibles'}
-                    </button>
-                    {slotDia.length > 0 && (
-                      <>
-                        <label className={styles.rotulo}>Elegí la hora:</label>
-                        <div className={styles.slots}>
-                          {slotDia.map((s) => (
-                            <button key={s} className={slotSel === s ? styles.slotSel : styles.slot} onClick={() => setSlotSel(s)} disabled={procesando}>
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    {slotDia.length === 0 && !cargandoSlots && fechaIngreso && (
-                      <p className={styles.hint}>Ese día no tiene horarios libres. Probá con otro.</p>
-                    )}
-                    {errorRg && <p className={styles.error} role="alert">{errorRg}</p>}
-                    <button className={styles.btn} onClick={confirmarReagendar} disabled={procesando || !slotSel}>
-                      {procesando ? '...' : 'Confirmar nuevo turno'}
-                    </button>
-                    <button className={styles.btnSecundario} onClick={() => { setEditorReagendar(false); setErrorRg(''); }} disabled={procesando}>
-                      Volver
-                    </button>
-                  </div>
+                  editor
                 ) : (
                   <div className={styles.botones}>
                     {error && <p className={styles.error} role="alert">{error}</p>}
@@ -282,43 +299,7 @@ export default function ConfirmarTurno() {
                 </button>
               </div>
             ) : editorReagendar ? (
-              <div className={styles.botones}>
-                <label htmlFor="fechaNueva" className={styles.rotulo}>Elegí el nuevo día:</label>
-                <input
-                  id="fechaNueva"
-                  type="date"
-                  className={styles.input}
-                  min={hoy}
-                  value={fechaIngreso}
-                  onChange={(e) => setFechaIngreso(e.target.value)}
-                  disabled={procesando || cargandoSlots}
-                />
-                <button className={styles.btn} onClick={buscarSlots} disabled={procesando || cargandoSlots || !fechaIngreso}>
-                  {cargandoSlots ? 'Buscando...' : 'Ver horarios disponibles'}
-                </button>
-                {slotDia.length > 0 && (
-                  <>
-                    <label className={styles.rotulo}>Elegí la hora:</label>
-                    <div className={styles.slots}>
-                      {slotDia.map((s) => (
-                        <button key={s} className={slotSel === s ? styles.slotSel : styles.slot} onClick={() => setSlotSel(s)} disabled={procesando}>
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {slotDia.length === 0 && !cargandoSlots && fechaIngreso && (
-                  <p className={styles.hint}>Ese día no tiene horarios libres. Probá con otro.</p>
-                )}
-                {errorRg && <p className={styles.error} role="alert">{errorRg}</p>}
-                <button className={styles.btn} onClick={confirmarReagendar} disabled={procesando || !slotSel}>
-                  {procesando ? '...' : 'Confirmar nuevo turno'}
-                </button>
-                <button className={styles.btnSecundario} onClick={() => { setEditorReagendar(false); setErrorRg(''); }} disabled={procesando}>
-                  Volver
-                </button>
-              </div>
+              editor
             ) : (
               <div className={styles.botones}>
                 {error && <p className={styles.error} role="alert">{error}</p>}

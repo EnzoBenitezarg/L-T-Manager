@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda central | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.marco { display: grid; grid-template-columns: 64px minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); height: var(--alto); }
+.riel { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .75rem 0; background: var(--surface); border-right: 1px solid var(--border); overflow: auto; }
+.riel .btn { flex: none; }
+.riel .btn[aria-current] { background: var(--accent-dim); color: var(--accent); }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+main > header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; }
+.cal { flex: 1; min-height: 0; background: var(--surface); border-top: 1px solid var(--border); --paso: 44px; }
+.cal .agenda-scroll { height: 100%; }
+.otra { overflow: auto; min-height: 0; padding: 1.5rem 1.5rem 6rem; }
+.lateral { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; border-left: 1px solid var(--border); overflow: auto; }
+.lateral > * { flex: none; }
+.ahora { padding: 1rem; border-radius: var(--r-xl); background: #0f3a30; color: #fff; display: grid; gap: .25rem; }
+.ahora small { color: #b9d6ca; }
+.ahora .btn { margin-top: .5rem; justify-self: start; border: 0; background: #fff; color: #0f3a30; }
+.milo-boton { right: 338px; }
+@media (max-width: 1000px) { .marco { grid-template-columns: 56px minmax(0, 1fr); } .lateral { display: none; } .milo-boton { right: 12px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+let dia = 0;
+ACC.dia = (d) => { dia = Number(d); B.pintar(); };
+const inicio = () => `<header><h1>${B.DIAS[dia]}${dia === 0 ? ', 14:20' : ''}</h1><div class="acciones">${B.DIAS.slice(0, 4).map((n, i) => btn(n, `dia:${i}`, i === dia ? 'p' : '')).join('')}${btn('Dar turno', 'turno', 'p', 'plus')}</div></header><div class="cal">${B.columnas(dia)}</div>`;
+const lateral = () => {
+  const cob = B.porCobrar()[0]; const t = cob || deDia().find((x) => x.estado === 'pendiente');
+  return `${t ? `<section class="ahora"><small>${cob ? 'Cobrale ahora' : 'Sigue'}</small><h2>${esc(cli(t.cli).nombre)}</h2><p>${serv(t.serv).nombre} con ${prof(t.prof).nombre}, ${hora(t.ini)}</p>${cob ? btn(`Cobrar ${plata(serv(t.serv).precio)}`, `cobro:${t.id}`) : btn('Llegó', `avanzar:${t.id}`)}</section>` : ''}
+  ${bloque('Caja', fila('', 'Entró hoy', '', `<span class="monto">${plata(caja().entro)}</span>`) + fila('', 'Falta cobrar', '', `<span class="monto">${plata(caja().falta)}</span>`), btn('Abrir', 'ir:caja', 'q'))}
+  ${bloque('En espera', lista(B.S.espera, (e) => fila('', esc(cli(e.cli).nombre), e.cuando, btn('Dar turno', `deEspera:${e.id}`)), 'Nadie esperando.'))}
+  ${bloque('Falta confirmar', lista(deDia(1).filter((x) => !x.conf), (x) => fila('', esc(cli(x.cli).nombre), `Mañana ${hora(x.ini)}`, btn('', `wa:${x.cli}:1`, 'ico', 'whatsapp')), 'Todos confirmados.'))}`;
+};
+B.montar((r) => {
+  const riel = [['inicio', 'Agenda', 'calendar'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'user'], ['mensajes', 'Mensajes', 'message'], ['numeros', 'Números', 'trendingUp'], ['negocio', 'Negocio', 'store']];
+  app.innerHTML = `<div class="marco"><nav class="riel" aria-label="Principal">${marca(34)}${riel.map(([p, t, i]) => `<button type="button" class="btn ico" data-a="ir:${p}" title="${t}" aria-label="${t}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i, 22)}</button>`).join('')}<button type="button" class="btn ico" data-a="buscar" aria-label="Buscar" title="Buscar">${ic('search', 22)}</button></nav>
+    <main>${r.p === 'inicio' ? inicio() : `<div class="otra" data-rollo="principal">${P[r.p](r.arg)}</div>`}</main><aside class="lateral" data-rollo="lateral">${lateral()}</aside></div>${B.flotante()}`;
+});
+document.addEventListener('bt:milo', B.abrirPanel);
+})();
+</script>
+</body>
+</html>

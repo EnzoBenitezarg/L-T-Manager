@@ -4,6 +4,8 @@ import { TIPOS } from '@/lib/permisos';
 import { debeElegirPlan } from '@/lib/planes';
 import ElegirNegocio from './elegir-negocio';
 import ResumenGrupo from './resumen-grupo';
+import AvisoEmail from '@/components/ui/AvisoEmail';
+import { emailVerificado } from '@/lib/identidad';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +20,13 @@ export default async function HomePage() {
   // Con varios negocios mostramos el dashboard de grupo (resumen consolidado
   // por negocio sin entrar a cada uno). Con uno solo, el flujo actual.
   const cantidadNegocios = negociosDelUsuario(usuario).length;
-  if (cantidadNegocios > 1) return <ResumenGrupo usuario={usuario} />;
+  const vista =
+    cantidadNegocios > 1 ? <ResumenGrupo usuario={usuario} /> : <ElegirNegocio usuario={usuario} />;
 
-  return <ElegirNegocio usuario={usuario} />;
+  return (
+    <>
+      {!emailVerificado(usuario) && <AvisoEmail email={usuario.email} />}
+      {vista}
+    </>
+  );
 }

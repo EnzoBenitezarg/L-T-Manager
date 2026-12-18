@@ -97,7 +97,23 @@ export async function GET(req) {
       }),
     ]);
 
+    // Para ofrecer "Cobrar su turno" al lado del nombre: el último sin cobrar hasta hoy.
+    const finDeHoy = new Date();
+    finDeHoy.setHours(23, 59, 59, 999);
+    const porCobrar = clientes?.length && ve('cobros')
+      ? await prisma.turno.findFirst({
+          where: { negocioId: negocio.id, clienteId: clientes[0].id, estado: 'PENDIENTE', pago: { is: null }, fecha: { lte: finDeHoy } },
+          select: {
+            id: true, fecha: true, senia: true,
+            cliente: { select: { id: true, nombre: true, puntos: true } },
+            servicio: { select: { id: true, nombre: true, precio: true } },
+          },
+          orderBy: { fecha: 'desc' },
+        })
+      : null;
+
     return NextResponse.json({
+      porCobrar,
       clientes: clientes || [],
       turnos: turnos || [],
       servicios: servicios || [],

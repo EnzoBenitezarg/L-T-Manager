@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { idDelNegocio } from '@/lib/pertenencia';
 import { exigirNegocio, exigirAdmin } from '@/lib/apiSegura';
 
 // GET /api/sellos — tarjetas de sellos del negocio
@@ -37,13 +38,16 @@ export async function POST(request) {
       return NextResponse.json({ error: 'La tarjeta necesita al menos 2 sellos' }, { status: 400 });
     }
 
+    const idServicio = await idDelNegocio(prisma.servicio, servicioId, ctx.negocio.id);
+    if (idServicio === false) return NextResponse.json({ error: 'Ese servicio no es de este negocio' }, { status: 400 });
+
     const tarjeta = await prisma.tarjetaSello.create({
       data: {
         negocioId: ctx.negocio.id,
         nombre: nombre.trim(),
         recompensa: recompensa.trim(),
         cantidadSellos: cantidad,
-        servicioId: servicioId ? Number(servicioId) : null,
+        servicioId: idServicio,
       },
       include: { servicio: { select: { id: true, nombre: true } } },
     });
@@ -66,7 +70,11 @@ export async function PATCH(request) {
     const data = {};
     if (nombre !== undefined && nombre.trim()) data.nombre = nombre.trim();
     if (recompensa !== undefined && recompensa.trim()) data.recompensa = recompensa.trim();
-    if (servicioId !== undefined) data.servicioId = servicioId ? Number(servicioId) : null;
+    if (servicioId !== undefined) {
+      const idServicio = await idDelNegocio(prisma.servicio, servicioId, ctx.negocio.id);
+      if (idServicio === false) return NextResponse.json({ error: 'Ese servicio no es de este negocio' }, { status: 400 });
+      data.servicioId = idServicio;
+    }
     if (cantidadSellos !== undefined) data.cantidadSellos = Math.max(2, Math.floor(Number(cantidadSellos) || 0));
     if (activa !== undefined) data.activa = Boolean(activa);
 

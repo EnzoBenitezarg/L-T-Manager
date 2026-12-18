@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barra completa | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.marco { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: var(--alto); }
+.lado { display: flex; flex-direction: column; gap: .15rem; padding: 1rem .75rem; border-right: 1px solid var(--border); overflow: auto; }
+.lado > .btn { flex: none; }
+.logo { display: flex; align-items: center; gap: .6rem; padding: 0 .5rem 1rem; font-family: var(--display); font-weight: 800; }
+.lado h4 { margin: .9rem .6rem .25rem; font-size: .8125rem; color: var(--text-3); font-family: var(--font); font-weight: 600; }
+.it { display: flex; flex: none; align-items: center; gap: .7rem; padding: .45rem .6rem; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font-weight: 500; text-align: left; cursor: pointer; }
+.it:hover { background: var(--surface-2); }
+.it[aria-current] { background: var(--accent-dim); color: var(--accent); font-weight: 700; }
+.it .tag { margin-left: auto; }
+.centro { overflow: auto; min-height: 0; }
+.arriba { position: sticky; top: 0; z-index: 5; display: flex; gap: .75rem; align-items: center; padding: .65rem 2rem; background: var(--bg); border-bottom: 1px solid var(--border-2); }
+.buscar { flex: 1; max-width: 420px; justify-content: flex-start; color: var(--text-3); font-weight: 400; }
+.arriba .fin { margin-left: auto; }
+.cont { max-width: 1100px; padding: 1.5rem 2rem 6rem; }
+.dos { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dos .fila { flex-wrap: wrap; }
+.dos .fila > .grow { min-width: 140px; }
+@media (min-width: 1100px) { .dos .fila { flex-wrap: nowrap; gap: .5rem; } .dos .fila > .grow { min-width: 110px; } }
+.abajo { display: none; }
+@media (max-width: 860px) {
+  .marco { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .lado { display: none; }
+  .abajo { display: flex; justify-content: space-around; border-top: 1px solid var(--border); background: var(--surface); padding: .35rem; }
+  .abajo button { display: grid; justify-items: center; border: 0; background: none; font-size: .75rem; padding: .25rem .5rem; }
+  .abajo button[aria-current] { color: var(--accent); font-weight: 700; }
+  .arriba, .cont { padding-left: 1rem; padding-right: 1rem; }
+  .dos { grid-template-columns: minmax(0, 1fr); }
+  .milo-boton { bottom: 76px; }
+  .milo-boton span, .buscar span { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+const GRUPOS = [['', [['inicio', 'Hoy', 'zap']]], ['Agenda', [['agenda', 'Turnos', 'calendar'], ['clases', 'Clases y pases', 'users']]], ['Caja', [['caja', 'Cobros y gastos', 'cash'], ['productos', 'Productos', 'package'], ['compras', 'Compras', 'download']]], ['Clientes', [['clientes', 'Clientes', 'user'], ['mensajes', 'Mensajes', 'message'], ['presupuestos', 'Presupuestos', 'fileText']]], ['Negocio', [['servicios', 'Servicios', 'scissors'], ['numeros', 'Números', 'trendingUp'], ['pagina', 'Tu página', 'store'], ['historial', 'Historial', 'clock'], ['ajustes', 'Ajustes', 'settings']]]];
+ACC.nuevo = (el) => B.menu([['Dar un turno', 'turno', 'calendar'], ['Cobrar', 'cobro', 'cash'], ['Vender', 'vender', 'basket'], ['Anotar un gasto', 'gasto', 'receipt'], ['Sumar un cliente', 'cliente', 'user']], el);
+const inicio = () => { const p = B.pendientes(); const c = caja(); const quedan = deDia().filter((t) => t.estado !== 'cobrado'); return B.pant(`
+  ${B.cab('Buenas tardes, Juan')}
+  ${cifras([['Entró hoy', plata(c.entro)], ['Falta cobrar', plata(c.falta)], ['Turnos que quedan', quedan.length], ['Te deben', plata(c.fiado)]])}
+  <div class="dos">${bloque('Para resolver', lista(p.slice(0, 3), (x) => fila(ic('bell'), esc(x.titulo), esc(x.detalle), `${btn(x.boton, x.accion, 'p')}${btn('Después', `despues:${x.id}`, 'q')}`), 'No queda nada pendiente.'))}
+  ${bloque('Sigue', lista(quedan.slice(0, 5), filaTurno, 'No queda nadie por hoy.'), btn('Ver agenda', 'ir:agenda', 'q'))}</div>`); };
+B.montar((r) => {
+  const n = B.pendientes().length;
+  const it = ([p, t, i]) => `<button type="button" class="it" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i)}${t}${p === 'inicio' && n ? `<span class="tag ojo">${n}</span>` : ''}</button>`;
+  app.innerHTML = `<div class="marco"><nav class="lado" aria-label="Principal" data-rollo="lado"><div class="logo">${marca(34)}<span>Barbería Demo</span></div>${btn('Nuevo', 'nuevo', 'p', 'plus')}${GRUPOS.map(([t, l]) => `${t ? `<h4>${t}</h4>` : ''}${l.map(it).join('')}`).join('')}</nav>
+    <div class="centro" data-rollo="principal"><header class="arriba"><button type="button" class="btn buscar" data-a="buscar">${ic('search')}<span>Buscar cliente o acción (Ctrl K)</span></button><span class="fin">${btn('Nuevo', 'nuevo', '', 'plus')}</span></header><main class="cont">${r.p === 'inicio' ? inicio() : P[r.p](r.arg)}</main></div>
+    <nav class="abajo">${[['inicio', 'Hoy', 'zap'], ['agenda', 'Agenda', 'calendar'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'user'], ['negocio', 'Negocio', 'store']].map(([p, t, i]) => `<button type="button" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i, 22)}${t}</button>`).join('')}</nav></div>${B.flotante()}`;
+});
+document.addEventListener('bt:milo', B.abrirPanel);
+})();
+</script>
+</body>
+</html>

@@ -64,7 +64,7 @@ export default function CheckinTurno() {
 
   const fecha = turno ? new Date(turno.fecha) : null;
   const dia = fecha ? fecha.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  const hora = fecha ? fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const hora = fecha ? fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
   const resuelto = turno && ['COMPLETADO', 'CANCELADO', 'NO_SHOW'].includes(turno.estado);
   const yaLlego = !!turno?.checkinAt;
 

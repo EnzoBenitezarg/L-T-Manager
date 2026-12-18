@@ -1,0 +1,20 @@
+/* La hoja es la misma del cobro (CobroRapido.module.css); acá, lo propio del turno. */
+.cliente { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.cliente > span { display: flex; flex-direction: column; min-width: 0; color: var(--c-text-2); font-size: 0.9375rem; }
+.cliente strong { color: var(--c-text); font-size: 1.125rem; font-weight: 600; }
+.nuevoCliente { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+.grupo { min-width: 0; margin: 0; padding: 0; border: 0; }
+.grupo legend { margin-bottom: var(--sp-2); padding: 0; font-size: 0.875rem; font-weight: 600; color: var(--c-text); }
+.opciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.opcion { min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface); font-size: 0.9375rem; font-weight: 500; color: var(--c-text); font-variant-numeric: tabular-nums; transition: border-color 150ms var(--ease), background-color 150ms var(--ease); }
+@media (hover: hover) { .opcion:hover { border-color: var(--c-accent); } }
+.opcion:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.opcion[aria-pressed='true'] { border-color: var(--c-accent); background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); color: var(--c-accent-ink); font-weight: 600; }
+.sinLugar { width: 100%; color: var(--c-text-2); }
+
+.fecha, .campo select { min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface); font: inherit; color: var(--c-text); }
+.fecha:focus-visible, .campo select:focus-visible { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+.campo { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--c-text); }
+.campo select { font-size: 1rem; font-weight: 400; }
+.ayuda { font-size: 0.875rem; color: var(--c-text-2); }

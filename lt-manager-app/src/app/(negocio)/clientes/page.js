@@ -5,6 +5,7 @@ import { guardar } from '@/lib/guardar';
 import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageHeader from '@/components/ui/PageHeader';
 import Cifra from '@/components/ui/Cifra';
 import Button from '@/components/ui/Button';
@@ -16,6 +17,12 @@ import EmptyState from '@/components/ui/EmptyState';
 import Skeleton from '@/components/ui/Skeleton';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MenuAcciones from '@/components/ui/MenuAcciones';
+import TabBar from '@/components/ui/TabBar';
+import { usePuede } from '@/components/layout/PanelContexto';
+import { abrirTurno, useParametro, useTurnoHecho } from '@/lib/accionesRapidas';
+import { useCobroHecho } from '@/lib/cobroRapido';
+import { linkWhatsapp } from '@/lib/paginaNegocio';
+import { cadaCuantosDias, textoCada } from '@/lib/visitas';
 import { toast } from '@/lib/toast';
 import { camposFicha, ETIQUETAS_SUG, parsearFicha } from '@/lib/ficha';
 import { getTier } from '@/lib/puntos';
@@ -153,7 +160,7 @@ function PuntosCard({ detail, config, onRecargar }) {
         <div className={styles.fichaSectionTitle}>Fidelización (puntos)</div>
 
         {!activa ? (
-          <div className={styles.fichaEmpty}>La fidelización está desactivada en Configuración.</div>
+          <div className={styles.fichaEmpty}>La fidelización está desactivada en Ajustes.</div>
         ) : (
           <>
             <div className={styles.puntosCard}>
@@ -491,7 +498,18 @@ function HistorialSection({ actividad }) {
   );
 }
 
-function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }) {
+const VISTAS = [
+  { key: 'resumen', label: 'Resumen' },
+  { key: 'historial', label: 'Historial' },
+  { key: 'datos', label: 'Datos' },
+];
+
+const diaYMes = (f) => new Date(f).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
+
+function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada, onEditar, onEliminar, onCuota }) {
+  const router = useRouter();
+  const puede = usePuede();
+  const [vista, setVista] = useState('resumen');
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [registrando, setRegistrando] = useState(false);
@@ -507,14 +525,19 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
 
   const recargar = useCallback(async () => {
     const r = await fetch(`/api/clientes/${cliente.id}`);
-    setDetail(await r.json());
+    if (r.ok) setDetail(await r.json());
+    setLoading(false);
   }, [cliente.id]);
 
-  useEffect(() => {
-    fetch(`/api/clientes/${cliente.id}`)
-      .then((r) => r.json())
-      .then((d) => { setDetail(d); setLoading(false); });
-  }, [cliente.id]);
+  useEffect(() => { recargar(); }, [recargar]);
+  useCobroHecho(recargar);
+  useTurnoHecho(recargar);
+
+  const volver = (
+    <button type="button" className={styles.volver} onClick={onClose}>
+      <Icono nombre="arrowLeft" size={18} /> {rubro === 'GIMNASIO' ? 'Socios' : 'Clientes'}
+    </button>
+  );
 
   const registrarCheckIn = async () => {
     setRegistrando(true);
@@ -600,20 +623,25 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
     }
   };
 
-  if (loading || !detail) {
+  if (loading) {
     return (
-      <div className={styles.fichaLoading} aria-hidden="true">
-        <div className={styles.fichaHeader}>
-          <Skeleton width="3.5rem" height="3.5rem" radius="var(--r-full)" />
-          <Skeleton width="10rem" height="1.1rem" />
+      <div className={styles.ficha}>
+        {volver}
+        <div className={styles.fichaLoading} aria-hidden="true">
+          <Skeleton width="12rem" height="2rem" />
+          <Skeleton height="3rem" radius="var(--r-md)" />
+          <Skeleton height="9rem" radius="var(--r-md)" />
         </div>
-        <Skeleton height="3rem" radius="var(--r-md)" />
-        <div className={styles.fichaStats}>
-          <Skeleton height="4.25rem" radius="var(--r-md)" />
-          <Skeleton height="4.25rem" radius="var(--r-md)" />
-          <Skeleton height="4.25rem" radius="var(--r-md)" />
-        </div>
-        <Skeleton height="6rem" radius="var(--r-md)" />
+      </div>
+    );
+  }
+  if (!detail) {
+    return (
+      <div className={styles.ficha}>
+        {volver}
+        <EmptyState icono="user" titulo="No encontramos a este cliente" detalle="Puede que lo hayan borrado o unido con otro.">
+          <Button onClick={onClose}>Ver todos</Button>
+        </EmptyState>
       </div>
     );
   }
@@ -628,55 +656,70 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
   const waLink = detail.telefono
     ? `https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}`
     : null;
-  const waMsg = detail.telefono
-    ? `https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent('Hola ' + detail.nombre + ', te escribo de tu negocio :)')}`
-    : null;
-
   const mem = detail.membresia;
   const noShows = Number(detail.noShows || 0);
+
+  const ahora = new Date();
+  const visitas = (detail.turnos || []).filter((t) => t.estado === 'COMPLETADO' || t.pago);
+  const proximo = (detail.turnos || []).filter((t) => t.estado === 'PENDIENTE' && new Date(t.fecha) > ahora).at(-1);
+  const costumbre = textoCada(cadaCuantosDias(visitas.map((t) => t.fecha)));
+  const puntos = Number(detail.puntos) || 0;
+  const datos = [
+    ['Última visita', visitas[0] ? `${diaYMes(visitas[0].fecha)}${visitas[0].servicio ? `, ${visitas[0].servicio.nombre}` : ''}` : 'Todavía no vino'],
+    proximo && ['Próximo turno', `${diaYMes(proximo.fecha)} a las ${new Date(proximo.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}`],
+    costumbre && ['Suele venir', costumbre],
+    Number(detail.totalGastado) > 0 && ['Gastó en total', formatearMonto(detail.totalGastado)],
+    noShows > 0 && ['Faltó sin avisar', noShows === 1 ? '1 vez' : `${noShows} veces`],
+    config?.fidelizacionActiva !== false && puntos > 0 && ['Puntos', String(puntos)],
+    fichaParseada.nota && ['Nota', fichaParseada.nota],
+  ].filter(Boolean);
+  const otrosMovimientos = (detail.actividad || []).filter((a) => a.tipo !== 'TURNO');
 
   return (
     <>
       <div className={styles.ficha}>
+      {volver}
       <div className={styles.fichaHeader}>
-        <div className={styles.clienteAvatar}>{detail.nombre.charAt(0).toUpperCase()}</div>
-        <div>
-          <div className={styles.fichaName}>{detail.nombre}</div>
-          {etiquetas.length > 0 && (
-            <div className={styles.tagRow}>
-              {etiquetas.map((e, i) => (
-                <span key={i} className={styles.tag}>{e}</span>
-              ))}
-            </div>
-          )}
+        <div className={styles.fichaQuien}>
+          <h1 className={styles.fichaName}>{detail.nombre}</h1>
+          <p className={styles.fichaContact}>
+            {detail.telefono && <a href={`tel:${detail.telefono}`}>{detail.telefono}</a>}
+            {etiquetas.length > 0 && <span>{etiquetas.join(', ')}</span>}
+          </p>
         </div>
+        <MenuAcciones
+          label={`Más opciones de ${detail.nombre}`}
+          items={[
+            { id: 'editar', label: 'Editar datos', icono: 'edit', onClick: () => onEditar(detail) },
+            { id: 'cuota', label: 'Cobrar cuota', icono: 'cash', oculto: rubro !== 'GIMNASIO', onClick: () => onCuota(detail) },
+            { id: 'unir', label: 'Unir con un repetido', icono: 'users', disabled: otrosClientes.length === 0, onClick: () => { setFusionDestino(''); setFusionAbierta(true); } },
+            { id: 'bloquear', label: detail.bloqueado ? 'Desbloquear' : 'Bloquear', icono: 'lock', disabled: blockSaving, onClick: toggleBloqueo },
+            { id: 'eliminar', label: 'Eliminar', icono: 'trash', tono: 'danger', onClick: () => onEliminar(detail) },
+          ]}
+        />
       </div>
 
-      <div className={styles.fichaContact}>
-        {detail.dni && <div className={styles.fichaContactItem}><Icono nombre="user" size={14} /> DNI {detail.dni}</div>}
-        {detail.telefono && (
-          <a href={`tel:${detail.telefono}`} className={styles.fichaContactItem}><Icono nombre="phone" size={14} /> {detail.telefono}</a>
-        )}
-        {detail.email && <div className={styles.fichaContactItem}><Icono nombre="mail" size={14} /> {detail.email}</div>}
-        {waMsg && (
-          <a href={waMsg} target="_blank" rel="noopener noreferrer" className={styles.waBtn}>
-            <Icono nombre="whatsapp" size={15} /> WhatsApp
-          </a>
-        )}
-      </div>
+      {detail.bloqueado && <p className={styles.fichaAviso}>Está bloqueado: no puede reservar por la página.</p>}
 
-      {(detail.bloqueado || noShows > 0) && (
-        <div className={styles.bloqueoBar}>
-          {detail.bloqueado && (
-            <Pill tone="red" solido>
-              <Icono nombre="lock" size={13} /> Cliente bloqueado (por inasistencias)
-            </Pill>
-          )}
-          <Button variant="secondary" size="sm" onClick={toggleBloqueo} disabled={blockSaving}>
-            {blockSaving ? '...' : detail.bloqueado ? 'Desbloquear' : 'Bloquear cliente'}
-          </Button>
+      {Number(detail.totalDeuda) > 0 && (
+        <div className={styles.fichaDeuda}>
+          <strong>Debe {formatearMonto(detail.totalDeuda)}</strong>
+          {puede('cobrar') && <Button size="sm" onClick={() => router.push(`/cobros?ver=fiado&abonar=${detail.id}`)}>Cobrar fiado</Button>}
         </div>
       )}
+
+      <div className={styles.fichaBotones}>
+        {puede('turno') && <Button variant="secondary" onClick={() => abrirTurno({ cliente: { id: detail.id, nombre: detail.nombre } })}>Dar turno</Button>}
+        {waLink && <a href={waLink} target="_blank" rel="noopener noreferrer" className={styles.waBtn}><Icono nombre="whatsapp" size={16} /> WhatsApp</a>}
+        {puede('vender') && <Button variant="secondary" onClick={() => router.push(`/ventas?cliente=${detail.id}`)}>Vender</Button>}
+      </div>
+
+      <TabBar tabs={VISTAS} activeKey={vista} onChange={setVista} />
+
+      {vista === 'resumen' && (<>
+      <dl className={styles.fichaDatos}>
+        {datos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
 
       {mem && (
         <div className={`${styles.memCard} ${styles[MEM_ESTADO[mem.estado]?.cls]}`}>
@@ -707,39 +750,18 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
         </div>
       )}
 
-      <div className={styles.fichaStats}>
-        <div className={styles.fichaStat}>
-          <div className={styles.fichaStatValue}>{detail.turnos?.length || 0}</div>
-          <div className={styles.fichaStatLabel}>Turnos totales</div>
-        </div>
-        <div className={styles.fichaStat}>
-          <div className={styles.fichaStatValue}>{detail.turnosCompletados || 0}</div>
-          <div className={styles.fichaStatLabel}>Completados</div>
-        </div>
-        <div className={styles.fichaStat}>
-          <div className={`${styles.fichaStatValue} ${noShows > 0 ? styles.fichaStatDanger : ''}`}>
-            {noShows}
-          </div>
-          <div className={styles.fichaStatLabel}>No vino</div>
-        </div>
-        <div className={styles.fichaStat}>
-          <div className={styles.fichaStatValue}>${Number(detail.totalGastado || 0).toLocaleString('es-AR')}</div>
-          <div className={styles.fichaStatLabel}>Total gastado</div>
-        </div>
-      </div>
-
-      {fichaParseada.nota && (
-        <div className={styles.fichaNotas}>
-          <div className={styles.fichaNotasTitle}>Notas</div>
-          <div className={styles.fichaNotasBody}>{fichaParseada.nota}</div>
-        </div>
-      )}
-
-      <FiadoSection detail={detail} config={config} />
-
-      <PuntosCard detail={detail} config={config} onRecargar={recargar} />
+      {detail.deudas?.some((d) => d.estado === 'ABIERTA') && <FiadoSection detail={detail} config={config} />}
       <TarjetasSelloSection detail={detail} onRecargar={recargar} />
       <PasesSection detail={detail} />
+      </>)}
+
+      {vista === 'datos' && (<>
+      <dl className={styles.fichaDatos}>
+        <div><dt>Teléfono</dt><dd>{detail.telefono || 'Sin cargar'}</dd></div>
+        <div><dt>DNI</dt><dd>{detail.dni || 'Sin cargar'}</dd></div>
+        <div><dt>Email</dt><dd>{detail.email || 'Sin cargar'}</dd></div>
+      </dl>
+      <PuntosCard detail={detail} config={config} onRecargar={recargar} />
       <FichaCamposSection detail={detail} rubro={rubro} onRecargar={recargar} />
       <EtiquetasSection detail={detail} onRecargar={recargar} />
 
@@ -767,12 +789,31 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
       </div>
 
       <div className={styles.fichaSection}>
-        <div className={styles.fichaSectionTitle}>Historial</div>
-        <HistorialSection actividad={detail.actividad} />
+        <div className={styles.fichaSectionTitle}>Precio mayorista</div>
+        <div className={styles.opcionesRow}>
+          <div>
+            <div className={styles.opcionesTitulo}>Cliente mayorista</div>
+            <div className={styles.opcionesDesc}>Al venderle en el punto de venta se usan los precios mayoristas.</div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!detail.esMayorista}
+            className={`${styles.switch} ${detail.esMayorista ? styles.switchOn : ''}`}
+            onClick={toggleMayorista}
+            disabled={blockSaving}
+            aria-label="Alternar cliente mayorista"
+          >
+            <span className={styles.switchKnob} />
+          </button>
+        </div>
       </div>
 
+      </>)}
+
+      {vista === 'historial' && (<>
       <div className={styles.fichaSection}>
-        <div className={styles.fichaSectionTitle}>Historial de turnos</div>
+        <div className={styles.fichaSectionTitle}>Turnos</div>
         {detail.turnos?.length === 0 ? (
           <div className={styles.fichaEmpty}>Todavía no tiene turnos.</div>
         ) : (
@@ -782,7 +823,7 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
                 <div className={styles.timelineDate}>
                   {new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' })}
                   <div className={styles.timelineTime}>
-                    {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}
                   </div>
                 </div>
                 <div className={styles.timelineContent}>
@@ -805,7 +846,7 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
                 </div>
                 {waLink && (
                   <a
-                    href={`https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent('Hola ' + detail.nombre + ', te recuerdo tu turno de ' + (t.servicio?.nombre || 'tu turno') + ' el ' + new Date(t.fecha).toLocaleDateString('es-AR') + ' a las ' + new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + 'hs.')}`}
+                    href={`https://wa.me/${detail.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent('Hola ' + detail.nombre + ', te recuerdo tu turno de ' + (t.servicio?.nombre || 'tu turno') + ' el ' + new Date(t.fecha).toLocaleDateString('es-AR') + ' a las ' + new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) + 'hs.')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.timelineWa}
@@ -819,58 +860,23 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
         )}
       </div>
 
-      <div className={styles.fichaSection}>
-        <div className={styles.fichaSectionTitle}>Datos avanzados</div>
-        <div className={styles.opcionesRow}>
-          <div>
-            <div className={styles.opcionesTitulo}>Cliente mayorista</div>
-            <div className={styles.opcionesDesc}>Al venderle en el punto de venta se usan los precios mayoristas.</div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!!detail.esMayorista}
-            className={`${styles.switch} ${detail.esMayorista ? styles.switchOn : ''}`}
-            onClick={toggleMayorista}
-            disabled={blockSaving}
-            aria-label="Alternar cliente mayorista"
-          >
-            <span className={styles.switchKnob} />
-          </button>
+      {otrosMovimientos.length > 0 && (
+        <div className={styles.fichaSection}>
+          <div className={styles.fichaSectionTitle}>Fiado y presupuestos</div>
+          <HistorialSection actividad={otrosMovimientos} />
         </div>
-        <div className={styles.fusionRow}>
-          <div className={styles.fusionInfo}>
-            <div className={styles.opcionesTitulo}>Cliente duplicado</div>
-            <div className={styles.opcionesDesc}>
-              Uní este cliente con otro del mismo negocio: todo su historial se consolida en el
-              elegido y este desaparece.
-            </div>
-          </div>
-          <Button
-            variant="ghostAccent"
-            size="sm"
-            onClick={() => { setFusionDestino(''); setFusionAbierta(true); }}
-            disabled={otrosClientes.length === 0}
-          >
-            <Icono nombre="users" size={15} /> Fusionar duplicado
-          </Button>
-        </div>
-      </div>
-
-      <div className={styles.formActions}>
-        <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-      </div>
+      )}
+      </>)}
       </div>
 
       {fusionAbierta && (
-        <Modal title="Fusionar con otro cliente" size="sm" onClose={() => setFusionAbierta(false)}>
+        <Modal title="Unir con un repetido" size="sm" onClose={() => setFusionAbierta(false)}>
           <form onSubmit={fusionar} className={styles.form}>
             <p className={styles.puntosHint}>
-              Elegí el cliente en el que querés consolidar todo. <b>{detail.nombre}</b> se elimina
-              cuando termine la fusión.
+              Elegí con cuál te quedás: todo el historial pasa ahí y <b>{detail.nombre}</b> se elimina.
             </p>
             <div className={styles.formGroup}>
-              <label className={styles.label} htmlFor="fusionDestino">Consolidar en *</label>
+              <label className={styles.label} htmlFor="fusionDestino">Me quedo con *</label>
               <select
                 id="fusionDestino"
                 className={styles.select}
@@ -892,7 +898,7 @@ function FichaCliente({ cliente, rubro, config, clientes, onClose, onFusionada }
                 Cancelar
               </Button>
               <Button type="submit" disabled={fusionSaving || !fusionDestino} variant="danger">
-                {fusionSaving ? 'Fusionando...' : 'Unir clientes'}
+                {fusionSaving ? 'Uniendo...' : 'Unir clientes'}
               </Button>
             </div>
           </form>
@@ -935,14 +941,11 @@ function PasesSection({ detail }) {
     return { cls: styles.paseEstadoActivo, label: 'Vigente' };
   };
 
+  if (!pases?.length) return null;
+
   return (
     <div className={styles.fichaSection}>
       <div className={styles.fichaSectionTitle}>Pases de sesiones</div>
-      {pases === null ? (
-        <div className={styles.fichaEmpty}>Cargando...</div>
-      ) : pases.length === 0 ? (
-        <div className={styles.fichaEmpty}>No tiene pases vendidos.</div>
-      ) : (
         <div className={styles.pasesList}>
           {pases.map((p) => {
             const est = estado(p);
@@ -968,7 +971,6 @@ function PasesSection({ detail }) {
             );
           })}
         </div>
-      )}
     </div>
   );
 }
@@ -992,7 +994,10 @@ export default function ClientesPage() {
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingCliente, setEditingCliente] = useState(null);
-  const [fichaCliente, setFichaCliente] = useState(null);
+  // La ficha vive en la dirección (?ficha=ID): "atrás" vuelve a la lista.
+  const fichaId = Number(useSearchParams().get('ficha')) || null;
+  const [vueltaFicha, setVueltaFicha] = useState(0);
+  const abrirFicha = (id) => window.history.pushState(null, '', id ? `/clientes?ficha=${id}` : '/clientes');
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
   const [importResult, setImportResult] = useState(null);
@@ -1025,6 +1030,7 @@ export default function ClientesPage() {
   const [cuotaSaving, setCuotaSaving] = useState(false);
 
   const esGim = rubro === 'GIMNASIO';
+  const puede = usePuede();
 
   const fetchClientes = useCallback(async (q = '') => {
     const url = q ? `/api/clientes?q=${encodeURIComponent(q)}` : '/api/clientes';
@@ -1142,6 +1148,7 @@ export default function ClientesPage() {
   };
 
   const openNew = () => { setEditingCliente(null); setShowModal(true); };
+  useParametro('nuevo', openNew);
   const openEdit = (c) => { setEditingCliente(c); setShowModal(true); };
   const closeModal = () => { setShowModal(false); setEditingCliente(null); };
 
@@ -1153,6 +1160,7 @@ export default function ClientesPage() {
     setSaving(false);
     if (!ok) return;
     closeModal();
+    setVueltaFicha((v) => v + 1);
     await fetchClientes();
   };
 
@@ -1164,7 +1172,7 @@ export default function ClientesPage() {
       if (!res.ok) throw new Error('delete');
       toast.success(`${clienteABorrar.nombre} eliminado`);
       setClienteABorrar(null);
-      if (fichaCliente?.id === clienteABorrar.id) setFichaCliente(null);
+      if (fichaId === clienteABorrar.id) abrirFicha(null);
       await fetchClientes();
     } catch {
       toast.error('No se pudo eliminar el cliente');
@@ -1275,7 +1283,7 @@ export default function ClientesPage() {
         toast.success(`Cuota registrada para ${cuotaCliente.nombre}`);
         setCuotaCliente(null);
         await fetchClientes();
-        if (fichaCliente && fichaCliente.id === cuotaCliente.id) setFichaCliente(null);
+        setVueltaFicha((v) => v + 1);
       }
     } catch {
       toast.error('Error de conexión');
@@ -1286,6 +1294,20 @@ export default function ClientesPage() {
 
   return (
     <div className={styles.page}>
+      {fichaId ? (
+        <FichaCliente
+          key={`${fichaId}-${vueltaFicha}`}
+          cliente={{ id: fichaId }}
+          rubro={rubro}
+          config={configPuntos}
+          clientes={clientes}
+          onClose={() => abrirFicha(null)}
+          onFusionada={() => { abrirFicha(null); fetchClientes(); }}
+          onEditar={(d) => openEdit(clientes.find((c) => c.id === d.id) || d)}
+          onEliminar={setClienteABorrar}
+          onCuota={abrirCuota}
+        />
+      ) : (<>
       <PageHeader
         title={esGim ? 'Socios' : 'Clientes'}
         subtitle={<Cifra cargando={loading} ancho="18ch">{`${clientes.length} ${esGim ? 'socio' : 'cliente'}${clientes.length !== 1 ? 's' : ''} registrado${clientes.length !== 1 ? 's' : ''}`}</Cifra>}
@@ -1452,7 +1474,8 @@ export default function ClientesPage() {
               c.email || null,
             ].filter(Boolean);
             const acciones = [
-              { id: 'ficha', label: 'Ver ficha', icono: 'eye', onClick: () => setFichaCliente(c) },
+              ...(puede('turno') ? [{ id: 'turno', label: 'Dar turno', icono: 'calendar', onClick: () => abrirTurno({ cliente: c }) }] : []),
+              ...(c.telefono ? [{ id: 'wa', label: 'WhatsApp', icono: 'whatsapp', onClick: () => window.open(linkWhatsapp(c.telefono, ''), '_blank', 'noopener,noreferrer') }] : []),
               { id: 'editar', label: 'Editar', icono: 'edit', onClick: () => openEdit(c) },
               ...(esGim
                 ? [{ id: 'cuota', label: 'Cobrar cuota', icono: 'cash', onClick: () => abrirCuota(c) }]
@@ -1471,7 +1494,7 @@ export default function ClientesPage() {
                 <button
                   type="button"
                   className={styles.filaMain}
-                  onClick={() => setFichaCliente(c)}
+                  onClick={() => abrirFicha(c.id)}
                 >
                   <span className={styles.avatar} aria-hidden="true">
                     {c.nombre.charAt(0).toUpperCase()}
@@ -1523,6 +1546,7 @@ export default function ClientesPage() {
           </ul>
         </>
       )}
+      </>)}
 
       {showModal && (
         <Modal title={editingCliente ? 'Editar cliente' : 'Nuevo cliente'} onClose={closeModal}>
@@ -1565,19 +1589,6 @@ export default function ClientesPage() {
               </Button>
             </div>
           </form>
-        </Modal>
-      )}
-
-      {fichaCliente && (
-        <Modal title="Ficha del cliente" size="lg" onClose={() => setFichaCliente(null)}>
-          <FichaCliente
-            cliente={fichaCliente}
-            rubro={rubro}
-            config={configPuntos}
-            clientes={clientes}
-            onClose={() => setFichaCliente(null)}
-            onFusionada={() => { setFichaCliente(null); fetchClientes(); }}
-          />
         </Modal>
       )}
 

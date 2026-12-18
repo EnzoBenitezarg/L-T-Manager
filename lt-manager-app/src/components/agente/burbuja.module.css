@@ -70,3 +70,8 @@
 
 @media (max-height: 560px) and (min-width: 769px) { .panel:not(.guia) { top: 12px; bottom: 12px; height: auto; } }
 @media (prefers-reduced-motion: reduce) { .panel { animation: none; transition: none; } }
+
+/* Te muestro cómo */
+.guias { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.guias button { min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-full); font-size: 0.875rem; }
+.guias button:hover { border-color: var(--c-accent); color: var(--c-accent-ink); }

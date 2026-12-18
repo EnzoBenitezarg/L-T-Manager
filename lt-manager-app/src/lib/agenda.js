@@ -5,6 +5,7 @@ import {
   tramosDelDia,
   minimoDelDia,
   libresDelDia,
+  huecosDelDia,
   aMin,
   fechaLocal,
 } from './disponibilidad.js';
@@ -64,19 +65,18 @@ function turnosDelDia(agenda, fecha, ignorarTurnoId) {
     });
 }
 
-// Horarios libres de un día con todas las reglas aplicadas.
-// publico = true: aplica las reglas de la reserva online (intervalo, margen,
-// anticipación, días máximos y profesionales elegidos por el dueño).
-export function libresEnFecha(agenda, fecha, { duracion, profesionalId = null, ignorarTurnoId = null, ahora = new Date(), publico = true }) {
+// Qué se atiende un día: tramos abiertos, bloqueos por hora y desde qué minuto se
+// puede dar turno. Sin `tramos` = cerrado, bloqueado entero o ya pasó.
+function diaDeTrabajo(agenda, fecha, { ahora, publico }) {
   const { reglas } = agenda;
   const d = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return { estado: 'CERRADO', libres: [] };
+  if (Number.isNaN(d.getTime())) return { estado: 'CERRADO' };
   const dia = d.getDay();
 
   const tramos = tramosDelDia(agenda.horarios, reglas, dia);
   const recurrente = agenda.bloqueos.some((b) => b.diaSemana != null && b.diaSemana === dia);
   const delDia = agenda.bloqueos.filter((b) => b.diaSemana == null && fechaLocal(new Date(b.fecha)) === fecha);
-  if (!tramos.length || recurrente || delDia.some((b) => !b.horaInicio)) return { estado: 'CERRADO', libres: [] };
+  if (!tramos.length || recurrente || delDia.some((b) => !b.horaInicio)) return { estado: 'CERRADO' };
 
   let minimo;
   if (publico) {
@@ -85,7 +85,26 @@ export function libresEnFecha(agenda, fecha, { duracion, profesionalId = null, i
     const hoy = fechaLocal(ahora);
     minimo = fecha < hoy ? null : fecha === hoy ? ahora.getHours() * 60 + ahora.getMinutes() : 0;
   }
-  if (minimo == null) return { estado: 'FUERA', libres: [] };
+  if (minimo == null) return { estado: 'FUERA' };
+  const bloqueos = delDia
+    .map((b) => ({ desde: aMin(b.horaInicio), hasta: aMin(b.horaFin) }))
+    .filter((b) => b.desde != null && b.hasta != null);
+  return { tramos, minimo, bloqueos };
+}
+
+// Ratos sin nadie en el día, para la agenda del panel.
+export function huecosEnFecha(agenda, fecha, ahora = new Date()) {
+  const dia = diaDeTrabajo(agenda, fecha, { ahora, publico: false });
+  return dia.tramos ? huecosDelDia({ ...dia, turnos: turnosDelDia(agenda, fecha) }) : [];
+}
+
+// Horarios libres de un día con todas las reglas aplicadas.
+// publico = true: aplica las reglas de la reserva online (intervalo, margen,
+// anticipación, días máximos y profesionales elegidos por el dueño).
+export function libresEnFecha(agenda, fecha, { duracion, profesionalId = null, ignorarTurnoId = null, ahora = new Date(), publico = true }) {
+  const { reglas } = agenda;
+  const { estado, tramos, minimo, bloqueos } = diaDeTrabajo(agenda, fecha, { ahora, publico });
+  if (!tramos) return { estado, libres: [] };
 
   const hayEquipo = agenda.miembros.length > 0;
   const enLicencia = new Set(
@@ -96,7 +115,7 @@ export function libresEnFecha(agenda, fecha, { duracion, profesionalId = null, i
   const base = publico ? profesionalesOnline(agenda) : agenda.miembros.map((m) => m.id);
   const libres = libresDelDia({
     tramos,
-    bloqueos: delDia.map((b) => ({ desde: aMin(b.horaInicio), hasta: aMin(b.horaFin) })).filter((b) => b.desde != null && b.hasta != null),
+    bloqueos,
     turnos: turnosDelDia(agenda, fecha, ignorarTurnoId),
     profesionales: base.filter((id) => !enLicencia.has(id)),
     hayEquipo,

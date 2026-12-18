@@ -2,7 +2,7 @@
 
 > **Leé esto primero.** Dice para qué existe B&T Manager, cómo se divide y qué hace Milo.
 > Si otro documento lo contradice, gana este. Competencia y precios: `PRECIOS.md`.
-> Estado: decidido el 11/12/2026. Hecho: los pasos 1 a 4 (el 14/12/2026: Hoy con hasta 3 propuestas y menú de 5 secciones). Falta el paso 5 y Configuración en 4 pestañas. Cuánto cuesta: `PRECIOS.md`.
+> Estado: decidido el 11/12/2026. Hecho: los pasos 1 a 4 (el 14/12/2026: Hoy con hasta 3 propuestas y menú de 5 secciones). Ajustes en 4 grupos, portada de Negocio y Caja unificada: 16/12/2026. Falta el paso 5. Cuánto cuesta: `PRECIOS.md`.
 
 ## La frase
 
@@ -31,7 +31,7 @@ Cada sección responde una sola pregunta. Está en `src/lib/menu.js`; los nombre
 | **Agenda** | ¿Quién viene? | Turnos, Clases, lista de espera, bloqueos, Mi zona |
 | **Caja** | ¿Cuánta plata entró y quién me debe? | Cobros, Ventas, Fiado, Gastos, cierre de caja |
 | **Clientes** | ¿Quiénes son y cómo los hago volver? | Clientes, Mensajes, puntos, pases, membresías |
-| **Negocio** | ¿Qué vendo y cómo me va? | Servicios, Productos, Compras, Presupuestos, Números, Tu página (Configuración queda en tu cuenta) |
+| **Negocio** | ¿Qué vendo y cómo me va? | Servicios, Productos, Compras, Presupuestos, Números, Tu página y Ajustes |
 
 En el celular son los botones de abajo, con Cobrar en el medio, y no hay "Más": Negocio abre una hoja con sus pantallas, el buscador y la cuenta. En los rubros sin turnos, **Stock** ocupa
 el lugar de Agenda. Dentro de cada sección hay pestañas: lo de todos los días queda a un toque.
@@ -44,7 +44,7 @@ el lugar de Agenda. Dentro de cada sección hay pestañas: lo de todos los días
 | Cobros y Ventas cobran los dos | Todo es Caja: pestañas Cobrar, Vender, Fiado, Gastos |
 | Panel y Números muestran los mismos ingresos | Hoy = qué hacer. Números = cómo me fue |
 | Mensajes está en "Análisis" | Va con Clientes: es hablarles |
-| Configuración tiene 12 pestañas | 4: Mi negocio, Equipo, Reglas (fiado, cancelaciones, puntos), Datos. **Pendiente** |
+| Configuración tiene 12 pestañas | 4: Mi negocio, Equipo, Reglas (fiado, cancelaciones, puntos), Datos. Hecho |
 
 ## La pantalla Hoy
 

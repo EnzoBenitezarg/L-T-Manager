@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milo al lado | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.marco { display: grid; grid-template-columns: 180px minmax(0, 1fr) 390px; grid-template-rows: minmax(0, 1fr); height: var(--alto); }
+.lado { display: flex; flex-direction: column; gap: .2rem; padding: 1rem .6rem; overflow: auto; }
+.lado .btn { flex: none; justify-content: flex-start; }
+.lado .btn[aria-current] { background: var(--accent-dim); }
+.lado svg.marca { flex: none; margin: 0 0 .75rem .5rem; }
+main { overflow: auto; min-height: 0; padding: 1.5rem; background: var(--surface); border-inline: 1px solid var(--border); }
+main .bloque { background: var(--bg); }
+main .fila { flex-wrap: wrap; }
+main .fila > .grow { min-width: 140px; }
+.copiloto { display: flex; flex-direction: column; gap: .6rem; min-height: 0; padding: .75rem; }
+.copiloto > header { display: flex; align-items: center; gap: .6rem; }
+.copiloto .hilo { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: .75rem; }
+.copiloto .hilo > * { flex: none; }
+.copiloto .tarjeta li { display: block; }
+.solo-chico { display: none; }
+@media (max-width: 1000px) {
+  .marco { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .lado { flex-direction: row; border-bottom: 1px solid var(--border); padding: .4rem; }
+  .lado svg.marca { display: none; }
+  main { border: 0; padding: 1rem; }
+  .copiloto { border-top: 1px solid var(--border); max-height: 55dvh; }
+  .copiloto .hilo, .copiloto .sugerencias { display: none; }
+  .copiloto.abierto .hilo { display: flex; }
+  .solo-chico { display: inline-flex; margin-left: auto; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+let abierto = false;
+ACC.hilo = () => { abierto = !abierto; B.pintar(); };
+const AYUDA = { inicio: ['¿Quién me debe?', 'Bruno pagó la mitad y el resto lo debe'], agenda: ['¿Qué huecos quedan hoy?', 'Turno para Paula mañana a las 12 con Sofi'], caja: ['Gasté 3500 en café', '¿Cuánto entró hoy?'], clientes: ['¿Quiénes no vuelven?', 'Recordale a Diego lo que debe'], productos: ['¿Qué falta reponer?'] };
+ACC.decir = (i) => B.pedir((AYUDA[B.ruta().p] || AYUDA.inicio)[i]);
+const inicio = () => B.pant(`${B.cab('Hoy, jueves 17')}${cifras([['Entró', plata(caja().entro)], ['Falta cobrar', plata(caja().falta)], ['Te deben', plata(caja().fiado)]])}
+  ${bloque('Turnos', lista(deDia(), filaTurno, 'Sin turnos.'), btn('Dar turno', 'turno', 'q', 'plus'))}`);
+B.montar((r) => {
+  const nav = [['inicio', 'Hoy', 'zap'], ['agenda', 'Agenda', 'calendar'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'user'], ['productos', 'Stock', 'package'], ['negocio', 'Negocio', 'store']];
+  const sug = AYUDA[r.p] || AYUDA.inicio; const pend = B.pendientes();
+  app.innerHTML = `<div class="marco"><nav class="lado" aria-label="Principal">${marca(34)}${nav.map(([p, t, i]) => `<button type="button" class="btn q" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('')}</nav>
+    <main data-rollo="principal">${r.p === 'inicio' ? inicio() : P[r.p](r.arg)}</main>
+    <aside class="copiloto ${abierto ? 'abierto' : ''}" aria-label="Milo"><header>${milo(36)}<div><b>Milo</b><p class="nota">${pend.length ? `${plural(pend.length, 'cosa', 'cosas')} para resolver` : 'Todo al día'}</p></div><span class="solo-chico">${btn(abierto ? 'Achicar' : 'Ver charla', 'hilo', 'q')}</span></header>
+      <div class="hilo" data-rollo="hilo" data-fin>${pend.slice(0, 2).map((x) => `<div class="tarjeta"><h4>${esc(x.titulo)}</h4><ul><li>${esc(x.detalle)}</li></ul><footer>${btn(x.boton, x.accion, 'p')}${btn('Ahora no', `despues:${x.id}`, 'q')}</footer></div>`).join('')}${B.charla('Estoy mirando la misma pantalla que vos. Pedime lo que necesites.')}</div>
+      <div class="sugerencias">${sug.map((f, i) => `<button type="button" data-a="decir:${i}">${f}</button>`).join('')}</div>${B.cajaMilo()}</aside></div>`;
+});
+document.addEventListener('bt:milo', () => { abierto = true; B.pintar(); });
+})();
+</script>
+</body>
+</html>

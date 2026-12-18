@@ -6,6 +6,7 @@ import { bloquearDia, cargarAgenda, libresEnFecha, serviciosPedidos, duracionDe,
 import { repartir, montoSenia } from '@/lib/disponibilidad';
 import { validarSeleccion, encadenar, MOTIVO_SELECCION } from '@/lib/reservaMultiple';
 import { TIPOS } from '@/lib/permisos';
+import { fichaDelCliente } from '@/lib/fichaReserva';
 import { ipDe, claveDe, excedido, respuestaLimite, HORA } from '@/lib/rateLimit';
 import { negocioPublico } from '@/lib/reservasPublicas';
 
@@ -13,62 +14,6 @@ const METODOS_SENIA = ['EFECTIVO', 'TRANSFERENCIA', 'MERCADO_PAGO', 'TARJETA', '
 
 function normalizarTelefono(tel) {
   return String(tel || '').replace(/\D/g, '');
-}
-
-function normalizarNombre(n) {
-  return String(n || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-// ¿Puede una cuenta vincularse una ficha existente que no tiene usuario?
-// Conocer el teléfono no alcanza para quedarse con la historia de alguien:
-// hace falta que coincida el email de la ficha con la cuenta, o el nombre de
-// la ficha con el que está reservando ahora / el del registro.
-function fichaReclamable(ficha, usuario, nombreReserva) {
-  if (ficha.email && ficha.email === usuario.email) return true;
-  const n1 = normalizarNombre(nombreReserva);
-  const n2 = normalizarNombre(usuario.nombre);
-  const nFicha = normalizarNombre(ficha.nombre);
-  return (!!n1 && nFicha === n1) || (!!n2 && nFicha === n2);
-}
-
-async function fichaDelCliente(tx, { negocioId, usuario, nombre, telefono }) {
-  // 1) Cuenta de cliente vinculada a este negocio
-  if (usuario?.tipo === TIPOS.CLIENTE) {
-    const vinculada = await tx.cliente.findUnique({
-      where: { negocioId_usuarioId: { negocioId, usuarioId: usuario.id } },
-    });
-    if (vinculada) return vinculada;
-  }
-  // 2) Ficha por teléfono. Una ficha sin dueño solo se reclama si coincide el
-  //    email o el nombre normalizado.
-  const porTelefono = await tx.cliente.findFirst({ where: { negocioId, telefono } });
-  if (porTelefono) {
-    if (usuario?.tipo !== TIPOS.CLIENTE) return porTelefono;
-    if (porTelefono.usuarioId === usuario.id) return porTelefono;
-    if (!porTelefono.usuarioId && fichaReclamable(porTelefono, usuario, nombre)) {
-      // Se vincula sin pisar el nombre guardado de la ficha.
-      return tx.cliente.update({
-        where: { id: porTelefono.id },
-        data: { email: usuario.email, usuarioId: usuario.id },
-      });
-    }
-  }
-  // 3) Ficha nueva (anónima o para el cliente logueado)
-  const esCliente = usuario?.tipo === TIPOS.CLIENTE;
-  return tx.cliente.create({
-    data: {
-      negocioId,
-      nombre,
-      telefono,
-      email: esCliente ? usuario.email : null,
-      usuarioId: esCliente ? usuario.id : null,
-    },
-  });
 }
 
 // POST /api/publico/[negocioId]/reservar

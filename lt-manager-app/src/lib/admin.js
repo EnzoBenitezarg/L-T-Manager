@@ -4,7 +4,8 @@
 // nunca datos internos de clientes de los negocios.
 //
 // ── Cómo promocionar a alguien como admin (sin UI) ────────────────
-//   Opción 1) Env: agregá su email a ADMIN_EMAILS en .env (separado por coma):
+//   Opción 1) Env: agregá su email a ADMIN_EMAILS en .env (separado por coma).
+//   La cuenta tiene que haber verificado ese email.
 //       ADMIN_EMAILS="tucorreo@dominio.com,otro@dominio.com"
 //   Opción 2) Flag en la base (basta con uno de los dos):
 //       -- Postgres (Neon; consola SQL del proyecto o psql con DATABASE_URL):
@@ -19,17 +20,7 @@ import prisma from './prisma';
 import { planPorKey } from './planes';
 import { toDateString } from './fecha';
 
-// Un usuario es admin de la plataforma si tiene el flag esAdmin o su email
-// está en ADMIN_EMAILS. Nunca confiar en el cliente: esto se evalúa en el server.
-export function esAdmin(usuario) {
-  if (!usuario) return false;
-  if (usuario.esAdmin === true) return true;
-  const emails = (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return emails.includes(String(usuario.email || '').toLowerCase());
-}
+export { esAdmin } from './identidad.js';
 
 // Registra en Auditoría el acceso al panel. Auditoría exige negocioId
 // (Int requerido); usamos el primer negocio del usuario y, si no tiene

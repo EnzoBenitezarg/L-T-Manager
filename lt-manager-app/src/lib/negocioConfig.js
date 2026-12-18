@@ -75,6 +75,15 @@ export function parseConfig(configStr) {
   };
 }
 
+// Lo que el navegador puede cambiar por la ruta general de ajustes. Reservas y
+// página pública son del dueño; ultimosJobs lo escribe solo el servidor.
+export function configEditable(entrada, esDuenio) {
+  if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) return {};
+  const { reservas, pagina, ultimosJobs, ...resto } = entrada;
+  if (!esDuenio) return resto;
+  return { ...resto, ...(reservas !== undefined && { reservas }), ...(pagina !== undefined && { pagina }) };
+}
+
 export function serializarConfig(obj) {
   return JSON.stringify(obj);
 }

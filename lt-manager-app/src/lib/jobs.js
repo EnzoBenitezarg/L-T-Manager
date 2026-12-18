@@ -131,7 +131,7 @@ export async function jobRecordatorios(negocio, config) {
   for (const t of turnos) {
     const cuando = new Date(t.fecha);
     const fechaTxt = cuando.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const horario = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const horario = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
     const nombre = t.cliente?.nombre || 'cliente';
     const servicio = t.servicio?.nombre || 'tu turno';
     let cuerpo = `Hola ${nombre}! Te recuerdo tu turno de ${servicio} el ${fechaTxt} a las ${horario}hs.`;
@@ -334,7 +334,7 @@ export async function generarOfertaCancelacion(negocio, turno, config) {
 
   const cuando = new Date(turno.fecha);
   const fechaTxt = cuando.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const horario = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const horario = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
   const servicio = turno.servicio?.nombre || 'tu servicio';
   const cuerpo = `¡Hola ${candidato.cliente.nombre}! Se liberó un turno de ${servicio} el ${fechaTxt} a las ${horario}hs en ${negocio.nombre}. ¿Te lo reservo?`;
 
@@ -353,6 +353,21 @@ export async function generarOfertaCancelacion(negocio, turno, config) {
   // El puesto queda ocupado: se quita de la fila para no repescar al mismo.
   await prisma.listaEspera.delete({ where: { id: candidato.id } });
   return { generado: true, cliente: candidato.cliente.nombre };
+}
+
+// Se deshizo una cancelación: el hueco ya no existe. Se borra la oferta que no se
+// mandó y la persona vuelve a la lista de espera.
+export async function revertirOfertaCancelacion(negocio, turno) {
+  const oferta = await prisma.mensajeProgramado.findFirst({
+    where: { negocioId: negocio.id, tipo: 'OFERTA_SLOT', turnoId: turno.id, estado: 'PENDIENTE' },
+  });
+  if (!oferta) return;
+  await prisma.$transaction([
+    prisma.mensajeProgramado.delete({ where: { id: oferta.id } }),
+    ...(oferta.clienteId
+      ? [prisma.listaEspera.create({ data: { negocioId: negocio.id, clienteId: oferta.clienteId, servicioId: turno.servicioId } })]
+      : []),
+  ]);
 }
 
 // Ejecuta TODOS los jobs activos del negocio (idempotente por día).

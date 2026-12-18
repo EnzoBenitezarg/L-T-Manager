@@ -14,7 +14,7 @@ import RangoSelector from '@/components/ui/RangoSelector';
 import BannerTrial from '@/components/negocio/BannerTrial';
 import Propuestas from '@/components/negocio/hoy/Propuestas';
 import { formatearMonto } from '@/lib/formato';
-import { fechaCorta } from '@/lib/fecha';
+import { fechaCorta, diaLegible } from '@/lib/fecha';
 import { abrirCobro, saldoDelTurno, useCobroHecho } from '@/lib/cobroRapido';
 import styles from './dashboard.module.css';
 
@@ -171,7 +171,7 @@ export default function Dashboard() {
   }, []);
 
   const enviarRecordatorio = (t) => {
-    const texto = `Hola ${t.cliente?.nombre}! Recordale que tenés ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}hs${t.tokenConfirmacion ? ` por si querés confirmar tu lugar: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`;
+    const texto = `Hola ${t.cliente?.nombre}! Recordale que tenés ${t.servicio?.nombre} el ${new Date(t.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}hs${t.tokenConfirmacion ? ` por si querés confirmar tu lugar: ${window.location.origin}/confirmar/${t.tokenConfirmacion}` : ''}.`;
     window.open(`https://wa.me/${t.cliente.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
     pendienteConfirmar.current = t.id;
   };
@@ -242,7 +242,7 @@ export default function Dashboard() {
                 <div className={styles.avisoDetalle}>
                   {stats.nuevasReservas.slice(0, 3).map((t) => (
                     <span key={t.id}>
-                      {t.cliente?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {t.cliente?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}
                     </span>
                   ))}
                   {stats.nuevasReservas.length > 3 && <span>y {stats.nuevasReservas.length - 3} más...</span>}
@@ -343,7 +343,8 @@ export default function Dashboard() {
                     {stats.proximosTurnos.map((t) => (
                       <div key={t.id} className={styles.listItem}>
                         <div className={styles.listHora}>
-                          {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                          {diaLegible(t.fecha) !== 'Hoy' && <span className={styles.listDia}>{diaLegible(t.fecha)}</span>}
                         </div>
                         <div className={styles.listInfo}>
                           <span className={styles.listCliente}>{t.cliente?.nombre}</span>
@@ -391,7 +392,7 @@ export default function Dashboard() {
                       <div className={styles.listInfo}>
                         <span className={styles.listCliente}>{t.cliente?.nombre}</span>
                         <span className={styles.listServicio}>
-                          {t.servicio?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                          {t.servicio?.nombre} · {new Date(t.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}
                           {t.confirmado ? ' · Confirmado' : ''}
                         </span>
                       </div>

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import PageHeader from '@/components/ui/PageHeader';
+import { useSearchParams } from 'next/navigation';
+import MenuAcciones from '@/components/ui/MenuAcciones';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Icono from '@/components/ui/Icono';
@@ -14,7 +15,8 @@ import { toast } from '@/lib/toast';
 import { formatearMonto, METODO_NOMBRE } from '@/lib/formato';
 import { diaLegible, horaCorta } from '@/lib/fecha';
 import { margenBruto } from '@/lib/reportes';
-import { esRubroRetail } from '@/lib/navegacion';
+import { avisarCaja, useParametro } from '@/lib/accionesRapidas';
+import { deshacerVenta } from '@/lib/deshacer';
 import BuscadorCliente from './BuscadorCliente';
 import TiquetImprimir from './TiquetImprimir';
 import styles from './ventas.module.css';
@@ -69,13 +71,12 @@ export default function VentasPage() {
   const [combos, setCombos] = useState([]);
   const [ventas, setVentas] = useState([]);
   const [pagos, setPagos] = useState([]);
-  const [turnosSinCobrar, setTurnosSinCobrar] = useState([]);
   const [miembros, setMiembros] = useState([]);
-  const [rubro, setRubro] = useState('BARBERIA');
   const [modulosActivos, setModulosActivos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('historial');
-  const [tabInicial, setTabInicial] = useState(false);
+  const tab = useSearchParams().get('ver') === 'movimientos' ? 'historial' : 'productos';
+  const [clientePedido, setClientePedido] = useState(null);
+  useParametro('cliente', (id) => setClientePedido(Number(id)));
   const [metodo, setMetodo] = useState('EFECTIVO');
   const [saving, setSaving] = useState(false);
   const [cobrandoId, setCobrandoId] = useState(null);
@@ -93,16 +94,14 @@ export default function VentasPage() {
   const [tiquetCarrito, setTiquetCarrito] = useState(false);
   const [tiquetVenta, setTiquetVenta] = useState(null);
 
-  const usaTurnos = !esRubroRetail(rubro);
   const tieneProductos = modulosActivos.includes('productos');
   const vendedores = miembros.filter((m) => m.activo);
 
   const fetchData = useCallback(async () => {
-    const [pRes, vRes, cRes, tRes, nRes, cbRes, mRes, clRes] = await Promise.all([
+    const [pRes, vRes, cRes, nRes, cbRes, mRes, clRes] = await Promise.all([
       fetch('/api/productos'),
       fetch('/api/ventas'),
       fetch('/api/cobros'),
-      fetch('/api/turnos'),
       fetch('/api/negocios/activo'),
       fetch('/api/combos'),
       fetch('/api/miembros'),
@@ -111,7 +110,6 @@ export default function VentasPage() {
     const productosData = await pRes.json().catch(() => []);
     const ventasData = await vRes.json().catch(() => []);
     const pagosData = await cRes.json().catch(() => []);
-    const turnosData = await tRes.json().catch(() => []);
     const combosData = await cbRes.json().catch(() => []);
     const miembrosData = await mRes.json().catch(() => []);
     const clientesData = await clRes.json().catch(() => []);
@@ -130,13 +128,8 @@ export default function VentasPage() {
           }))
         : []
     );
-    const turnos = Array.isArray(turnosData) ? turnosData : [];
-    setTurnosSinCobrar(
-      turnos.filter((t) => !t.pago && (t.estado === 'PENDIENTE' || t.estado === 'COMPLETADO'))
-    );
     try {
       const negocioData = await nRes.json();
-      if (negocioData.negocio?.rubro) setRubro(negocioData.negocio.rubro);
       if (Array.isArray(negocioData.negocio?.modulos)) setModulosActivos(negocioData.negocio.modulos);
       if (negocioData.negocio?.nombre) setNegocioNombre(negocioData.negocio.nombre);
     } catch {}
@@ -197,20 +190,6 @@ export default function VentasPage() {
     0
   );
 
-  const idsSegmentos = useMemo(() => {
-    const lista = [];
-    if (tieneProductos) lista.push('productos');
-    if (combos.length > 0) lista.push('combos');
-    lista.push('historial');
-    return lista;
-  }, [tieneProductos, combos.length]);
-
-  useEffect(() => {
-    if (loading || tabInicial) return;
-    setTab(idsSegmentos.includes('productos') ? 'productos' : idsSegmentos[0]);
-    setTabInicial(true);
-  }, [loading, tabInicial, idsSegmentos]);
-
   const historial = useMemo(
     () =>
       [
@@ -256,11 +235,6 @@ export default function VentasPage() {
   const cobradoHoy = pagosHoy.reduce((acc, p) => acc + Number(p.monto || 0), 0);
   const stockBajo = productos.filter((p) => p.stock <= 3);
   const totalHistorial = historial.reduce((acc, h) => acc + (h.anulado ? 0 : h.monto), 0);
-  const totalPorCobrar = turnosSinCobrar.reduce(
-    (acc, t) => acc + Math.max(0, (t.servicio?.precio || 0) - (t.senia || 0)),
-    0
-  );
-
   const kpis = [
     {
       label: 'Vendido hoy',
@@ -350,6 +324,21 @@ export default function VentasPage() {
     );
   };
 
+  // Desde la ficha: la venta arranca con ese cliente elegido.
+  useEffect(() => {
+    if (loading || !clientePedido) return;
+    const c = clientes.find((x) => x.id === clientePedido);
+    if (c) setClienteSeleccionado(c);
+    setClientePedido(null);
+  }, [loading, clientePedido, clientes]);
+
+  const avisarVenta = (texto, ventaId) => {
+    avisarCaja();
+    toast.success(texto, {
+      accion: ventaId && { label: 'Deshacer', onClick: async () => { if (await deshacerVenta(ventaId)) fetchData(); } },
+    });
+  };
+
   const setDescuentoLinea = (productoId, valor) => {
     const n = Number(valor);
     const clamp = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
@@ -405,7 +394,7 @@ export default function VentasPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
       guardarUltimaVenta(carrito.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad })));
-      toast.success(`Venta registrada por ${formatearMonto(totalCarrito)}.`);
+      avisarVenta(`Vendiste ${formatearMonto(totalCarrito)}`, data.id);
       await fetchData();
       vaciarVenta();
     } catch (error) {
@@ -453,6 +442,7 @@ export default function VentasPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'No se pudo anular la venta');
+      avisarCaja();
       toast.success('Venta anulada y stock restaurado.');
       setVentaAAnular(null);
       await fetchData();
@@ -473,7 +463,7 @@ export default function VentasPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'No se pudo registrar la venta');
-      toast.success(`Combo vendido: ${combo.nombre} por ${formatearMonto(combo.precio)}.`);
+      avisarVenta(`Vendiste ${combo.nombre} por ${formatearMonto(combo.precio)}`, data.id);
       await fetchData();
     } catch (error) {
       toast.error(error.message);
@@ -482,67 +472,21 @@ export default function VentasPage() {
     }
   };
 
-  const segmentos = [
-    ...(tieneProductos
-      ? [{ id: 'productos', label: 'Vender' }]
-      : []),
-    ...(combos.length > 0 ? [{ id: 'combos', label: 'Combos' }] : []),
-    { id: 'historial', label: 'Movimientos' },
-  ];
-
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Ventas"
-        action={
-          tieneProductos && tab === 'productos' && ultimaVenta.length > 0 ? (
-            <Button variant="secondary" onClick={repetirUltimaVenta}>
-              <Icono nombre="refresh" size={18} /> Repetir la última
-            </Button>
-          ) : null
-        }
-      />
-
-      {tab === 'historial' && usaTurnos && turnosSinCobrar.length > 0 && (
-        <div className={styles.aviso}>
-          <span className={styles.avisoIcono}>
-            <Icono nombre="clock" size={18} />
-          </span>
-          <div className={styles.avisoTexto}>
-            <span className={styles.avisoTitulo}>
-              {turnosSinCobrar.length} turno{turnosSinCobrar.length === 1 ? '' : 's'} sin cobrar
-            </span>
-            <span className={styles.avisoSub}>
-              {formatearMonto(totalPorCobrar)} esperando cobro
-            </span>
-          </div>
-          <Link href="/cobros" className={styles.avisoLink}>
-            Ver turnos
-          </Link>
-        </div>
-      )}
-
-      <div className={styles.segmentos} role="group" aria-label="Secciones de Ventas">
-        {segmentos.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-pressed={tab === s.id}
-            className={`${styles.segmento} ${tab === s.id ? styles.segmentoActivo : ''}`}
-            onClick={() => setTab(s.id)}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <FilasEsqueleto />
       ) : (
         <>
-          {tab === 'combos' && <MetodoBar value={metodo} onChange={setMetodo} />}
+          {tab === 'productos' && ultimaVenta.length > 0 && productos.length > 0 && carrito.length === 0 && (
+            <div className={styles.repetir}>
+              <Button variant="secondary" size="sm" onClick={repetirUltimaVenta}>
+                <Icono nombre="refresh" size={16} /> Repetir la última venta
+              </Button>
+            </div>
+          )}
 
-          {tab === 'productos' && productos.length === 0 && (
+          {tab === 'productos' && productos.length === 0 && combos.length === 0 && (
             <div className={styles.vacio}>
               <EmptyState
                 icono="package"
@@ -767,12 +711,11 @@ export default function VentasPage() {
             </div>
           )}
 
-          {tab === 'combos' && (
-            <div>
+          {tab === 'productos' && combos.length > 0 && (
+            <section>
+              <h2 className={styles.subtitulo}>Combos</h2>
+              <p className={styles.combosPago}>Un toque y queda cobrado con {METODO_NOMBRE[metodo].toLowerCase()} (lo cambiás en «Esta venta»).</p>
               <ul className={styles.lista}>
-                <li className={styles.listaResumen}>
-                  {combos.length} combo{combos.length === 1 ? '' : 's'} · precio promocional
-                </li>
                 {combos.map((c) => (
                   <li key={c.id} className={styles.fila}>
                     <span className={styles.filaTile}>
@@ -795,7 +738,7 @@ export default function VentasPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
 
           {tab === 'historial' && (
@@ -869,14 +812,13 @@ export default function VentasPage() {
                       </div>
                       <div className={styles.filaAcciones}>
                         {m.tipo === 'producto' && !m.anulado && (
-                          <>
-                            <Button variant="ghost" size="sm" onClick={() => abrirTiquetVenta(m)}>
-                              <Icono nombre="print" size={15} /> Tique
-                            </Button>
-                            <Button variant="ghostRed" size="sm" onClick={() => abrirAnulacion(m)}>
-                              Anular
-                            </Button>
-                          </>
+                          <MenuAcciones
+                            label="Opciones de la venta"
+                            items={[
+                              { id: 'tique', label: 'Imprimir tique', icono: 'print', onClick: () => abrirTiquetVenta(m) },
+                              { id: 'anular', label: 'Anular venta', icono: 'x', tono: 'danger', onClick: () => abrirAnulacion(m) },
+                            ]}
+                          />
                         )}
                         {m.pagoId && (
                           <Link href={`/comprobante/${m.pagoId}`} className={styles.comprobante}>

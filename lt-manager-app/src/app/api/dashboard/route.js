@@ -16,7 +16,7 @@ function ingresosDe(pagos, ventas) {
 
 // Variación porcentual entre un período y el anterior (evita dividir por cero)
 function variacion(actual, anterior) {
-  if (anterior === 0) return actual > 0 ? 100 : 0;
+  if (anterior === 0) return null; // sin período anterior no hay con qué comparar
   return Math.round(((actual - anterior) / anterior) * 1000) / 10;
 }
 

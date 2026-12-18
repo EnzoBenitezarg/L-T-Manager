@@ -2,155 +2,11 @@
   max-width: 1120px;
 }
 
-.caja {
-  padding: var(--sp-5);
-  margin-bottom: 1rem;
-  border-radius: var(--r-xl);
-}
-
 .cajaTitle {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--c-text);
   margin-bottom: 1rem;
-}
-
-.cajaGrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--sp-5);
-}
-
-.cajaStat {
-  background: transparent;
-  border-radius: 0;
-  padding: 0;
-}
-
-.cajaLabel {
-  font-size: 0.875rem;
-  color: var(--c-text-2);
-  margin-bottom: 0;
-  font-weight: 500;
-}
-
-.cajaValue {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--c-text);
-  font-family: var(--font-display);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.negativo {
-  color: var(--c-red);
-}
-
-.cajaConteo {
-  margin-top: 1rem;
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.metodos {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--c-border-2);
-}
-
-.metodosRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.metodoChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: var(--r-full);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.metodoChip:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.metodoChipOff {
-  opacity: 0.45;
-  font-weight: 500;
-  color: var(--c-text-3);
-}
-
-.cajaConteo .cajaLabel {
-  margin-bottom: 0.3rem;
-}
-
-.diferencia {
-  font-size: 0.9375rem;
-  color: var(--c-text-2);
-  padding-bottom: 0.5rem;
-}
-
-.cajaInputRow {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  width: 100%;
-}
-
-.cajaInputRow > div {
-  margin-bottom: 0;
-  flex: 1;
-}
-
-.cajaSaved {
-  font-size: 0.875rem;
-  color: var(--c-green-ink);
-  font-weight: 600;
-  padding-bottom: 0.3rem;
-}
-
-.cajaHistorial {
-  margin-top: 1rem;
-  padding: 1rem 1.25rem;
-}
-
-.cajaHistList {
-  margin-top: 0.5rem;
-}
-
-.cajaHistItem {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--c-border-2);
-  font-size: 0.875rem;
-  flex-wrap: wrap;
-}
-
-.cajaHistItem:last-child {
-  border-bottom: none;
-}
-
-.cajaHistFecha {
-  font-weight: 700;
-  color: var(--c-text);
-  min-width: 6rem;
-}
-
-.cajaHistVal {
-  color: var(--c-text-2);
 }
 
 .totalBar {
@@ -220,50 +76,6 @@
   color: var(--c-text-2);
 }
 
-.deleteBtn {
-  color: var(--c-red) !important;
-}
-
-.tabs {
-  display: flex;
-  gap: var(--sp-1);
-  margin-bottom: 1rem;
-  padding: var(--sp-1);
-  border-radius: var(--r-lg);
-  background: var(--c-surface-2);
-  align-self: flex-start;
-  width: fit-content;
-}
-
-.tab {
-  padding: 0 var(--sp-4);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  border-radius: var(--r-md);
-  color: var(--c-text-2);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
-  min-height: 40px;
-}
-
-.tab:hover {
-  background: var(--c-surface-2);
-  color: var(--c-text);
-}
-
-.tab:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.tabActive {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border-color: var(--c-accent);
-}
-
 .recShell {
   display: flex;
   flex-direction: column;
@@ -286,22 +98,6 @@
   color: var(--c-text-2);
   line-height: 1.5;
   margin: 0 0 1rem;
-}
-
-.recMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  background: var(--c-bg);
-  border-radius: var(--r-md);
-  padding: 0.7rem 1rem;
-  font-size: 0.875rem;
-  color: var(--c-text-2);
-  margin-bottom: 1rem;
-}
-
-.recMeta strong {
-  color: var(--c-text);
 }
 
 .recList {
@@ -393,27 +189,7 @@
   display: none;
 }
 
-.tab svg {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  .cajaGrid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 @media (max-width: 600px) {
-  .cajaGrid {
-    gap: var(--sp-4);
-  }
-  .cajaInputRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .cajaInputRow > div {
-    max-width: 100%;
-  }
   .gastoCard {
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -423,27 +199,14 @@
     justify-content: space-between;
   }
 
-  .tabs {
-    width: 100%;
-  }
-
-  .tab {
-    flex: 1;
-  }
-
-  .caja {
-    padding: var(--sp-4);
-  }
-}
-
-@media (max-width: 380px) {
-  .cajaGrid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* Cada gasto es una fila de una misma lista. */
 .list { gap: 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); }
 .gastoCard { border: 0; border-radius: 0; background: none; }
 .gastoCard + .gastoCard { border-top: 1px solid var(--c-border-2); }
-.cajaHistorial { margin-bottom: var(--sp-5); }
+
+.barra { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.subtitulo { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.fijos { margin-top: var(--sp-6); }
+.fijos summary { display: flex; align-items: center; min-height: 48px; color: var(--c-text-2); font-size: 1rem; font-weight: 600; cursor: pointer; }

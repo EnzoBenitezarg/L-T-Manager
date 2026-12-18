@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mostrador | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.marco { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: var(--alto); }
+.pos { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+.zona { overflow: auto; min-height: 0; padding: 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
+.sillones { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
+.sillon { display: grid; gap: .35rem; align-content: start; padding: 1rem; border-radius: var(--r-xl); background: var(--surface); border: 2px solid var(--border); }
+.sillon.va { border-color: var(--accent); }
+.sillon h2 { font-size: 1.5rem; }
+.sillon .btn { margin-top: .5rem; }
+.teclas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.tecla { display: grid; gap: .25rem; min-height: 96px; align-content: space-between; padding: .8rem; border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--surface); text-align: left; font-weight: 700; cursor: pointer; }
+.tecla:active { transform: scale(.97); background: var(--accent-dim); }
+.tecla span { font-family: var(--display); font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+.tecla.prod { border-style: dashed; }
+.ticket { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--surface); }
+.ticket header { padding: 1rem 1rem .5rem; display: flex; justify-content: space-between; align-items: center; }
+.ticket .items { flex: 1; overflow: auto; }
+.pie { padding: 1rem; border-top: 2px dashed var(--border-strong); display: grid; gap: .75rem; }
+.pie .suma { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--display); font-weight: 800; font-size: 2.25rem; font-variant-numeric: tabular-nums; }
+.medios { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.medios .btn { min-height: 56px; }
+.barra { display: flex; justify-content: safe center; gap: .5rem; padding: .5rem; border-top: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
+.barra button { display: grid; justify-items: center; gap: 2px; min-width: 92px; padding: .5rem; border: 0; border-radius: var(--r); background: none; font-weight: 600; font-size: .875rem; cursor: pointer; }
+.barra button[aria-current] { background: var(--accent); color: var(--on-accent); }
+.milo-boton { bottom: 92px; right: 396px; }
+.milo-panel { bottom: 92px; height: min(560px, calc(var(--alto) - 110px)); }
+@media (max-width: 860px) { .pos { display: block; overflow: auto; } .ticket { border: 0; } .zona, .ticket .items { overflow: visible; } .milo-boton { right: 12px; } .barra { gap: 0; padding-inline: .25rem; } .barra button { min-width: 0; flex: 1; font-size: .75rem; padding-inline: 0; } .ticket { padding-bottom: 4.5rem; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+let ticket = { turno: null, items: [] };
+const total = () => suma(ticket.items, (i) => i.precio);
+ACC.sumar = (tipo, id) => { const x = B.uno(tipo === 's' ? 'servicios' : 'productos', id); if (tipo === 'p' && ticket.items.filter((i) => i.tipo === 'p' && i.id === x.id).length >= x.stock) return B.toast(`Solo quedan ${x.stock} de ${x.nombre}`); ticket.items.push({ tipo, id: x.id, nombre: x.nombre, precio: x.precio }); B.pintar(); };
+ACC.sacar = (i) => { ticket.items.splice(Number(i), 1); if (!ticket.items.length) ticket.turno = null; B.pintar(); };
+ACC.vaciar = () => { ticket = { turno: null, items: [] }; B.pintar(); };
+ACC.alTicket = (id) => { const t = B.uno('turnos', id); const v = serv(t.serv); ticket = { turno: t.id, items: [{ tipo: 's', id: v.id, nombre: v.nombre, precio: v.precio }] }; B.pintar(); };
+ACC.pagarTicket = (medio) => {
+  if (!ticket.items.length) return B.toast('La cuenta está vacía');
+  const t = ticket; const n = total(); const quien = t.turno ? cli(B.uno('turnos', t.turno).cli).nombre : 'Mostrador';
+  ticket = { turno: null, items: [] };
+  B.hacer(medio === 'Fiado' ? `Fiado de ${plata(n)} a ${quien}` : `Cobrado ${plata(n)} a ${quien}`, (S) => {
+    const tu = t.turno && S.turnos.find((x) => x.id === t.turno);
+    if (tu) tu.estado = 'cobrado';
+    t.items.filter((i) => i.tipo === 'p').forEach((i) => { S.productos.find((p) => p.id === i.id).stock -= 1; });
+    if (medio === 'Fiado') S.fiados.push({ id: ++S.n, cli: tu.cli, monto: n, dias: 0 });
+    else S.movs.push({ id: ++S.n, hora: S.ahora, tipo: 'entra', texto: `${t.items.map((i) => i.nombre).join(' + ')}, ${quien}`, monto: n, medio, prof: tu?.prof });
+  });
+};
+const sillon = (e) => {
+  const mios = deDia().filter((t) => t.prof === e.id && !['cobrado', 'falto'].includes(t.estado));
+  const t = mios.find((x) => x.estado === 'cobrar') || mios.find((x) => x.estado === 'atendiendo') || mios[0];
+  if (!t) return `<article class="sillon"><small>${e.nombre}</small><h2>Libre</h2>${btn('Dar turno', `turno:${e.id}`, 'grande')}</article>`;
+  const accion = t.estado === 'cobrar' ? btn('Cobrar', `alTicket:${t.id}`, 'p grande') : btn(t.estado === 'atendiendo' ? 'Terminó' : 'Llegó', `avanzar:${t.id}`, 'grande');
+  return `<article class="sillon ${t.estado === 'pendiente' ? '' : 'va'}"><small>${e.nombre}</small><h2>${esc(cli(t.cli).nombre)}</h2><p>${serv(t.serv).nombre}, ${hora(t.ini)}</p><div>${B.estado(t)}</div>${accion}</article>`;
+};
+const inicio = () => `<div class="pos"><main class="zona" data-rollo="principal">
+  <div class="sillones">${B.S.equipo.map(sillon).join('')}</div>
+  <h3>Servicios</h3><div class="teclas">${B.S.servicios.map((v) => `<button type="button" class="tecla" data-a="sumar:s:${v.id}">${esc(v.nombre)}<span>${plata(v.precio)}</span></button>`).join('')}</div>
+  <h3>Productos</h3><div class="teclas">${B.S.productos.filter((p) => p.stock > 0).map((p) => `<button type="button" class="tecla prod" data-a="sumar:p:${p.id}">${esc(p.nombre)}<small class="nota">Quedan ${p.stock}</small><span>${plata(p.precio)}</span></button>`).join('')}</div></main>
+  <aside class="ticket" aria-label="Cuenta"><header><h2>${ticket.turno ? esc(cli(B.uno('turnos', ticket.turno).cli).nombre) : 'Cuenta'}</h2>${ticket.items.length ? btn('Vaciar', 'vaciar', 'q') : ''}</header>
+    <div class="items" data-rollo="ticket">${lista(ticket.items.map((x, i) => [x, i]), ([x, i]) => fila('', esc(x.nombre), '', `<span class="monto">${plata(x.precio)}</span>${btn('', `sacar:${i}`, 'ico', 'x')}`), 'Tocá un servicio o un producto. Para un turno terminado, tocá Cobrar.')}</div>
+    <div class="pie"><div class="suma"><span>Total</span><span>${plata(total())}</span></div><div class="medios">${['Efectivo', 'Transferencia', 'QR', 'Tarjeta'].map((m) => btn(m, `pagarTicket:${m}`, 'p grande')).join('')}</div>${ticket.turno ? btn('Queda fiado', 'pagarTicket:Fiado') : ''}</div></aside></div>`;
+B.montar((r) => {
+  const barra = [['inicio', 'Mostrador', 'store'], ['agenda', 'Agenda', 'calendar'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'user'], ['productos', 'Stock', 'package'], ['negocio', 'Negocio', 'grid']];
+  app.innerHTML = `<div class="marco">${r.p === 'inicio' ? inicio() : `<main class="zona" data-rollo="principal">${P[r.p](r.arg)}</main>`}<nav class="barra" aria-label="Principal">${barra.map(([p, t, i]) => `<button type="button" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i, 24)}${t}</button>`).join('')}</nav></div>${B.flotante()}`;
+});
+document.addEventListener('bt:milo', B.abrirPanel);
+})();
+</script>
+</body>
+</html>

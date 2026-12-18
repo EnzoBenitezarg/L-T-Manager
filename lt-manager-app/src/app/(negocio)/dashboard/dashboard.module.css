@@ -160,7 +160,8 @@
 .recBtns { display: flex; flex-shrink: 0; gap: var(--sp-2); }
 .recMarcar, .recEnviar, .avisosBtn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-full); font-size: 0.9375rem; font-weight: 600; transition: background-color var(--t-fast), transform var(--t-fast); }
 .recMarcar:active, .recEnviar:active, .avisosBtn:active { transform: scale(0.97); }
-.recEnviar { background: var(--c-wa); color: var(--c-wa-ink); }
+.recEnviar { background: transparent; color: var(--c-text); box-shadow: inset 0 0 0 1px var(--c-border); }
+.recEnviar svg { color: var(--c-wa); }
 .recMarcar { width: 44px; padding: 0; background: var(--c-accent-dim); color: var(--c-accent-ink); }
 .avisosBtn { background: var(--c-accent-dim); color: var(--c-accent-ink); }
 .recMarcar:disabled, .recEnviar:disabled, .avisosBtn:disabled { opacity: 0.45; cursor: default; }
@@ -204,3 +205,12 @@
   .statLink:not(:first-child) [title] { font-size: 1.5rem; }
   .avisoReservas { padding: var(--sp-3) var(--sp-4); }
 }
+
+/* Con la pantalla dividida queda media pantalla: una columna. */
+@media (max-width: 1999px) {
+  :global(html[data-dividida]) .columnas { grid-template-columns: minmax(0, 1fr); }
+  :global(html[data-dividida]) .columnas > * { grid-area: auto; }
+}
+
+/* El día, cuando el turno no es de hoy. */
+.listDia { display: block; font-size: 0.75rem; font-weight: 500; color: var(--c-text-2); }

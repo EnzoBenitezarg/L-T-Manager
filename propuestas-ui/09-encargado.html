@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encargado | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.sup { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+.sup .acciones { margin-left: auto; }
+.marco { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; max-width: 1200px; margin: auto; padding: 1.5rem 1.25rem 3rem; align-items: start; }
+.turno-milo { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.5rem; border-radius: var(--r-xl); background: #0f3a30; color: #fff; }
+.turno-milo div { flex: 1; min-width: 220px; }
+.turno-milo p { color: #b9d6ca; }
+.turno-milo .btn { border: 0; background: #fff; color: #0f3a30; }
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+.col .fila { flex-wrap: wrap; }
+.col .fila > .grow { min-width: 220px; }
+aside .fila > .grow { min-width: 0; }
+.permiso { padding: .75rem 1rem; border-top: 1px solid var(--border-2); }
+.permiso b { display: block; margin-bottom: .4rem; }
+.permiso .btn { min-height: 34px; font-size: .875rem; padding: .25rem .6rem; }
+.permiso p { margin-top: .35rem; }
+.otra { max-width: 900px; margin: auto; padding: 1.5rem 1.25rem 4rem; }
+@media (max-width: 900px) { .marco { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+// Lo que se puede dejar en automático respeta las reglas: la plata siempre pregunta y los mensajes los manda el dueño.
+const PERMISOS = [['cobros', 'Cobrar y anotar fiado', [['pregunta', 'Preguntarme'], ['no', 'No tocar']], 'La plata nunca se mueve sin tu OK.'], ['mensajes', 'Mensajes a clientes', [['pregunta', 'Preguntarme'], ['no', 'No tocar']], 'Los mandás vos desde tu WhatsApp.'], ['stock', 'Cargar stock que llega', [['pregunta', 'Preguntarme'], ['solo', 'Hacerlo y avisar'], ['no', 'No tocar']], 'Se puede deshacer.'], ['agenda', 'Confirmar turnos de mañana', [['pregunta', 'Preguntarme'], ['solo', 'Hacerlo y avisar'], ['no', 'No tocar']], 'Se puede deshacer.']];
+ACC.permiso = (a, v) => { B.S.auton[a] = v; B.pintar(); };
+ACC.trabajar = () => {
+  const solos = B.pendientes().filter((x) => B.S.auton[x.area] === 'solo');
+  if (!solos.length) return B.toast('No hay nada que pueda hacer solo. Revisá los permisos.');
+  B.hacer(`Aprobaste que Milo trabaje: ${plural(solos.length, 'cosa', 'cosas')}`, (S) => {
+    solos.forEach((x) => {
+      let que = x.titulo;
+      if (x.area === 'stock') { const p = S.productos.find((y) => y.id === Number(x.accion.split(':')[1])); p.stock += 6; que = `Cargó 6 de ${p.nombre}`; }
+      if (x.area === 'agenda') { const t = S.turnos.find((y) => `conf-${y.id}` === x.id); t.conf = true; que = `Confirmó el turno de ${cli(t.cli).nombre} de mañana`; }
+      S.historial.unshift({ hora: S.ahora, quien: 'Milo, solo', que });
+    });
+  });
+};
+const inicio = () => {
+  const p = B.pendientes().filter((x) => B.S.auton[x.area] !== 'no'); const solos = p.filter((x) => B.S.auton[x.area] === 'solo'); const ok = p.filter((x) => B.S.auton[x.area] !== 'solo');
+  const hechos = B.S.historial.filter((h) => h.quien.startsWith('Milo'));
+  return `<div class="marco"><div class="col">
+    <section class="turno-milo">${milo(56)}<div><h1>${ok.length ? `Necesito tu OK en ${plural(ok.length, 'cosa', 'cosas')}` : 'No necesito nada de vos'}</h1><p>${solos.length ? `Otras ${solos.length} las puedo hacer solo.` : 'Me ocupo de la caja, la agenda, el stock y los avisos.'}</p></div>${solos.length ? btn('Que las haga ahora', 'trabajar') : ''}</section>
+    ${B.cajaMilo('pedir', 'Decile qué pasó o qué necesitás')}${B.sugerencias(4)}
+    ${B.S.chat.length ? B.charla('Te escucho.') : ''}
+    ${bloque('Para aprobar', lista(ok, (x) => fila(ic(x.area === 'cobros' ? 'cash' : x.area === 'stock' ? 'package' : x.area === 'agenda' ? 'calendar' : 'message'), esc(x.titulo), `${esc(x.detalle)} ${esc(x.porque)}`, `${x.monto ? `<span class="monto">${x.monto}</span>` : ''}${btn(x.boton, x.accion, 'p')}${btn('Ahora no', `despues:${x.id}`, 'q')}`), 'Bandeja limpia.'))}
+    ${bloque('Lo que hizo Milo', lista(hechos, (h) => fila(`<span class="cuando">${hora(h.hora)}</span>`, esc(h.que), esc(h.quien)), 'Todavía no hizo nada en esta prueba.'), btn('Ver historial', 'ir:historial', 'q'))}
+  </div><aside class="col">
+    ${bloque('Qué puede hacer solo', PERMISOS.map(([a, t, o, n]) => `<div class="permiso"><b>${t}</b><div class="acciones">${o.map(([v, x]) => btn(x, `permiso:${a}:${v}`, B.S.auton[a] === v ? 'p' : '')).join('')}</div><p class="nota">${n}</p></div>`).join(''))}
+    ${bloque('El local ahora', fila('', 'Entró hoy', '', `<span class="monto">${plata(caja().entro)}</span>`) + fila('', 'Turnos que quedan', '', `<span class="monto">${deDia().filter((t) => t.estado !== 'cobrado').length}</span>`) + fila('', 'Te deben', '', `<span class="monto">${plata(caja().fiado)}</span>`))}
+  </aside></div>`;
+};
+B.montar((r) => {
+  app.innerHTML = `<header class="sup">${marca(34)}${r.p === 'inicio' ? '<h2>Barbería Demo</h2>' : btn('Volver con Milo', 'ir:inicio', 'p', 'arrowLeft')}<div class="acciones">${[['agenda', 'Agenda'], ['caja', 'Caja'], ['clientes', 'Clientes'], ['negocio', 'Negocio']].map(([p, t]) => btn(t, `ir:${p}`, 'q')).join('')}</div></header><main data-rollo="principal">${r.p === 'inicio' ? inicio() : `<div class="otra">${P[r.p](r.arg)}</div>`}</main>`;
+});
+document.addEventListener('bt:milo', () => { if (B.ruta().p !== 'inicio') B.ir('inicio'); });
+})();
+</script>
+</body>
+</html>

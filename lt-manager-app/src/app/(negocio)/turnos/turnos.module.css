@@ -3,12 +3,6 @@
 }
 
 /* ---------- Encabezado y barra de herramientas ---------- */
-.headerActions {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: center;
-  flex-wrap: wrap;
-}
 
 .toolbar {
   display: flex;
@@ -164,37 +158,6 @@
 }
 
 /* ---------- Lista de espera (barra) ---------- */
-.esperaBar {
-  margin-bottom: var(--sp-3);
-}
-
-.esperaBarBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: var(--sp-2) var(--sp-4);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  color: var(--c-text-2);
-  font-family: var(--font);
-  font-weight: 600;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
-}
-
-.esperaBarBtn:hover {
-  background: var(--c-surface-2);
-  color: var(--c-text);
-  border-color: var(--c-border-strong);
-}
-
-.esperaBarBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
 
 /* ---------- Agenda del día ---------- */
 .dayContent {
@@ -345,34 +308,9 @@
 
 .turnoRight {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--sp-2);
-  flex-shrink: 0;
-}
-
-.ctaWa {
-  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 36px;
-  padding: 0 var(--sp-3);
-  background: var(--c-wa);
-  color: var(--c-wa-ink);
-  border-radius: var(--r-md);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color var(--t-fast);
-}
-
-.ctaWa:hover {
-  background: var(--c-wa-hover);
-}
-
-.ctaWa:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  gap: var(--sp-1);
+  flex-shrink: 0;
 }
 
 /* Estados: barra lateral + color de leyenda */
@@ -782,26 +720,6 @@
   margin-top: var(--sp-1);
 }
 
-.crearClienteLink {
-  display: inline-block;
-  margin-top: var(--sp-2);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--c-accent-ink);
-  transition: color var(--t-fast);
-}
-
-.crearClienteLink:hover {
-  color: var(--c-accent-hover);
-}
-
-.crearClienteBox {
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  padding: var(--sp-3);
-  background: var(--c-surface-2);
-}
-
 .repeticion {
   display: flex;
   align-items: center;
@@ -817,14 +735,6 @@
   height: 1.05rem;
   accent-color: var(--c-accent);
 }
-
-.repeticionControles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-}
-
 
 /* ---------- Sugerencia de lista de espera ---------- */
 .sugerencia {
@@ -1049,10 +959,6 @@
   text-transform: uppercase;
 }
 
-.extras {
-  display: flex;
-  gap: var(--sp-2);
-}
 @media (max-width: 1024px) {
   .semanaGrid {
     display: flex;
@@ -1104,7 +1010,7 @@
   }
 
   .viewToggle {
-    width: 100%;
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
   }
@@ -1116,6 +1022,7 @@
   }
 
   .dateNav {
+    order: 1;
     width: 100%;
   }
 
@@ -1148,12 +1055,7 @@
   }
 
   .toolbar > :last-child {
-    flex: 1;
     margin-left: 0;
-  }
-
-  .extras > * {
-    flex: 1;
   }
 
   .todayBadge {
@@ -1166,10 +1068,6 @@
 }
 
 @media (max-width: 600px) {
-  .esperaBarBtn {
-    width: 100%;
-    justify-content: center;
-  }
 
   .bloqueoCard {
     flex-direction: column;
@@ -1213,23 +1111,14 @@
   cursor: grabbing;
 }
 
-.headerLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 1rem;
-  border-radius: var(--r-md);
-  font-weight: 600;
-  color: var(--c-text-2);
-  text-decoration: none;
-  transition: background var(--t-fast), color var(--t-fast);
-}
-.headerLink:hover {
-  background: var(--c-surface-hover);
-  color: var(--c-text);
-}
-.headerLink:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
+/* Un rato libre: mismo renglón que un turno, sin caja. */
+.hueco { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: var(--sp-4); min-height: 48px; padding: 0 var(--sp-4); color: var(--c-text-2); }
+.hueco .horaInicio { color: var(--c-text-2); }
+
+.esperaLinea { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-5); color: var(--c-text-2); }
+.esperaLinea button { min-height: 44px; font-weight: 600; color: var(--c-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.opciones { display: flex; flex-direction: column; }
+.opciones button { display: flex; align-items: center; gap: var(--sp-3); min-height: 50px; padding: 0 var(--sp-2); border-radius: var(--r-md); text-align: left; font-size: 1rem; color: var(--c-text); }
+.opciones .opcionRoja { color: var(--c-red-ink, var(--c-red)); }
+@media (hover: hover) { .opciones button:hover { background: var(--c-surface-2); } }

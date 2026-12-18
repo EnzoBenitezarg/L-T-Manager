@@ -1,457 +1,180 @@
+/* Milo pixel art. Todo se mueve de a pixeles enteros de la grilla (1px del
+   viewBox = 1 pixel del dibujo) y a saltos, como un sprite. */
+
 .bicho {
   width: 100%;
   height: 100%;
   overflow: visible;
   color: var(--c-milo);
-}
-
-.cuerpo {
-  fill: currentColor;
-}
-
-.pierna,
-.pie,
-.mano,
-.brazos .brazoIzq rect,
-.brazos .brazoDer rect {
-  fill: var(--milo-ext, currentColor);
-}
-
-.brazoIzq,
-.brazoDer {
-  transform-box: view-box;
-}
-
-.brazoIzq {
-  transform-origin: 20px 33px;
-}
-
-.brazoDer {
-  transform-origin: 76px 33px;
-}
-
-.piernas .pierna {
-  transform-box: view-box;
-  transform-origin: 42px 64px;
-}
-
-.piernas .pierna:nth-child(2) {
-  transform-origin: 53px 64px;
-}
-
-.blanco {
-  fill: #fff;
-  stroke: rgb(20 36 31 / 0.14);
-  stroke-width: 1;
-}
-
-/* ---------- partes de cada forma (formasMilo.jsx) ---------- */
-.bicho {
   --milo-sombra: color-mix(in oklab, currentColor 70%, #5a3300);
 }
 
-.piel {
-  fill: currentColor;
+.piso {
+  fill: #000;
+  opacity: 0.16;
 }
 
-.sombra {
-  fill: var(--milo-sombra);
-}
+.blanco { fill: #fff; }
+.tinta { fill: #1d1a2b; }
+.cachete { fill: #ff7a59; opacity: 0.6; }
+.lengua { fill: #ff7a7a; }
+.mirada { transform: translate(var(--mx, 0), var(--my, 0)); }
 
-.costura,
-.trazo,
-.trazoGrueso,
-.corte path,
-.vapor path,
-.bisel {
-  fill: none;
-  stroke: var(--milo-sombra);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.costura,
-.bisel {
-  stroke-width: 2.4;
-}
-
-.trazo {
-  stroke-width: 4;
-}
-
-.trazoGrueso {
-  stroke-width: 7;
-}
-
-.corte path {
-  stroke-width: 3;
-}
-
-.vapor path {
-  stroke: var(--c-text-3);
-  stroke-width: 2.4;
-  opacity: 0.55;
-}
-
-.bisel {
-  opacity: 0.55;
-}
-
-.acento {
-  fill: var(--c-accent);
-}
-
-.asa {
-  fill: none;
-  stroke: #3d4a44;
-  stroke-width: 7;
-  stroke-linecap: round;
-}
-
-.hierro {
-  fill: #3d4a44;
-}
-
-/* En oscuro el hierro se aclara para no perderse contra el fondo. */
-:global([data-theme='dark']) .asa {
-  stroke: #7f8c85;
-}
-
-:global([data-theme='dark']) .hierro {
-  fill: #6b7871;
-}
-
-.kg {
-  fill: #fff;
-  font: 700 5.4px/1 var(--font), system-ui, sans-serif;
-  letter-spacing: 0.04em;
-  text-anchor: middle;
-}
-
-.claro {
-  fill: #fff;
-}
-
-.contorno {
-  stroke: rgb(20 36 31 / 0.2);
-  stroke-width: 1.5;
-}
-
-.brillo {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
-
-rect.brillo {
-  fill: #fff;
-  stroke: none;
-}
-
-.tinta {
-  fill: #14241f;
-}
-
-.cafe {
-  fill: #7a4a26;
-}
-
-.cinta {
-  fill: color-mix(in oklab, currentColor 55%, #fff);
-}
-
-.hoja {
-  fill: #3f9a5a;
-}
-
-.zanahoria {
-  fill: #ef8a2c;
-}
-
-.naranja {
-  fill: #f08a24;
-}
-
-.panel {
-  fill: color-mix(in oklab, currentColor 80%, #14241f);
-}
-
-.vidrio {
-  fill: rgb(120 180 220 / 0.22);
-  stroke: #9aa7a0;
-  stroke-width: 3;
-}
-
-.burbuja circle {
-  fill: rgb(150 200 235 / 0.35);
-  stroke: rgb(110 160 200 / 0.8);
-  stroke-width: 1.4;
-}
-
-.birome rect {
-  fill: var(--c-accent);
-}
-
-.birome path {
-  fill: var(--c-accent-hover);
-}
-
-.pupila {
-  fill: #14241f;
-  transition: transform 120ms ease;
-}
-
-.boca {
-  fill: none;
-  stroke: #14241f;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.ojosFeliz path,
-.cejas path {
-  fill: none;
-  stroke: #14241f;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
+/* Lo que solo aparece en algunos estados. */
+.brazoIzqArriba,
+.brazoDerArriba,
+.brazoDerSenala,
 .ojosFeliz,
+.ojosCerrados,
 .cejas,
+.bocaAbierta,
 .puntos,
-.suenio {
+.zetas,
+.signo,
+.fiesta {
   opacity: 0;
 }
 
-/* Formas con algo arriba (gorro, casco, vapor, tapa): los puntitos y las
-   zetas suben para no pisarlo. "translate" no choca con las animaciones. */
-.bicho:is([data-forma='poste'], [data-forma='frasco'], [data-forma='pesa'], [data-forma='chef'],
-  [data-forma='casco'], [data-forma='taza'], [data-forma='casa'], [data-forma='balde'],
-  [data-forma='bolsaVerde']) :is(.puntos, .suenio) {
-  translate: 0 -11px;
-}
+.puntos { fill: var(--c-text-2); }
+.zetas { fill: var(--c-text-3); }
+.signo { fill: #e0483b; }
 
-.puntos circle {
-  fill: var(--c-text-2);
-}
-
-.suenio text {
-  fill: var(--c-text-3);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* ---------- reposo ---------- */
-.bicho[data-estado='reposo'] .cuerpo,
-.bicho[data-estado='reposo'] .detras {
-  animation: respirar 4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
+/* ---------- reposo: respira, parpadea y cada tanto saluda o salta ---------- */
+.bicho[data-estado='reposo'] .torso { animation: respirar 1.8s steps(1) infinite; }
+.bicho[data-estado='reposo'] .ojos { animation: parpadear 4.2s steps(1) infinite; transform-origin: 16px 14px; }
+.bicho[data-estado='reposo'] .todo { animation: antojo 11s steps(1) infinite; }
 
 @keyframes respirar {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.02);
-  }
+  50% { transform: translateY(1px); }
+}
+
+@keyframes parpadear {
+  93% { transform: scaleY(0.15); }
+  96% { transform: none; }
+}
+
+@keyframes antojo {
+  90% { transform: translateY(-2px); }
+  92% { transform: none; }
+  94% { transform: translateY(-1px); }
+  96% { transform: none; }
+}
+
+/* ---------- saludando (al pasar el puntero) ---------- */
+.bicho[data-estado='saludo'] .brazoDer,
+.bicho[data-estado='feliz'] .brazoIzq,
+.bicho[data-estado='feliz'] .brazoDer,
+.bicho[data-estado='arrastrado'] .brazoIzq,
+.bicho[data-estado='arrastrado'] .brazoDer,
+.bicho[data-estado='señalando'] .brazoDer,
+.bicho[data-estado='tocando'] .brazoDer {
+  opacity: 0;
+}
+
+.bicho[data-estado='saludo'] .brazoDerArriba,
+.bicho[data-estado='feliz'] .brazoIzqArriba,
+.bicho[data-estado='feliz'] .brazoDerArriba,
+.bicho[data-estado='arrastrado'] .brazoIzqArriba,
+.bicho[data-estado='arrastrado'] .brazoDerArriba,
+.bicho[data-estado='señalando'] .brazoDerSenala,
+.bicho[data-estado='tocando'] .brazoDerSenala {
+  opacity: 1;
+}
+
+.bicho[data-estado='saludo'] .brazoDerArriba { animation: saludar 0.4s steps(1) infinite; }
+
+@keyframes saludar {
+  50% { transform: translateX(2px); }
 }
 
 /* ---------- caminando ---------- */
-.bicho[data-estado='caminando'] .pierna {
-  animation: paso 480ms ease-in-out infinite;
-}
-
-.bicho[data-estado='caminando'] .pierna:nth-child(2) {
-  animation-delay: -240ms;
-}
-
-.bicho[data-estado='caminando'] .cuerpo,
-.bicho[data-estado='caminando'] .detras {
-  animation: rebote 240ms ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.bicho[data-estado='caminando'] .brazoIzq {
-  animation: braceo 480ms ease-in-out infinite;
-}
-
-.bicho[data-estado='caminando'] .brazoDer {
-  animation: braceo 480ms ease-in-out infinite reverse;
-}
+.bicho[data-estado='caminando'] .piernaIzq { animation: paso 0.36s steps(1) infinite; }
+.bicho[data-estado='caminando'] .piernaDer { animation: paso 0.36s steps(1) -0.18s infinite; }
+.bicho[data-estado='caminando'] .torso { animation: respirar 0.18s steps(1) infinite; }
 
 @keyframes paso {
-  0%,
-  100% {
-    transform: rotate(14deg);
-  }
-  50% {
-    transform: rotate(-14deg);
-  }
-}
-
-@keyframes rebote {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-@keyframes braceo {
-  0%,
-  100% {
-    transform: rotate(-18deg);
-  }
-  50% {
-    transform: rotate(18deg);
-  }
-}
-
-/* ---------- señalando ---------- */
-.bicho[data-estado='señalando'] .brazoDer {
-  transform: rotate(-58deg);
-  transition: transform 220ms ease;
+  50% { transform: translateY(-2px); }
 }
 
 /* ---------- tocando ---------- */
-.bicho[data-estado='tocando'] .brazoDer {
-  transform: rotate(-24deg);
-  transition: transform 140ms ease;
-}
-
-.bicho[data-estado='tocando'] .cuerpo,
-.bicho[data-estado='tocando'] .detras {
-  animation: presion 200ms ease;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes presion {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.96);
-  }
-}
+.bicho[data-estado='tocando'] .brazoDerSenala { transform: translateX(1px); }
+.bicho[data-estado='tocando'] .torso { transform: translateY(1px); }
 
 /* ---------- pensando ---------- */
-.bicho[data-estado='pensando'] .cuerpo,
-.bicho[data-estado='pensando'] .detras,
-.bicho[data-estado='pensando'] .brazos,
-.bicho[data-estado='pensando'] .piernas {
-  transform: rotate(-7deg);
-  transform-box: view-box;
-  transform-origin: 48px 66px;
-  transition: transform 220ms ease;
+.bicho[data-estado='pensando'] .mirada { transform: translate(1px, -1px); }
+.bicho[data-estado='pensando'] .torso { animation: ladear 1.2s steps(1) infinite; }
+.bicho[data-estado='pensando'] .puntos { opacity: 1; animation: titilar 0.9s steps(3) infinite; }
+
+@keyframes ladear {
+  50% { transform: translateX(1px); }
 }
 
-.bicho[data-estado='pensando'] .puntos {
-  opacity: 1;
-  animation: aparecer 900ms ease-in-out infinite;
+@keyframes titilar {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
 }
 
-@keyframes aparecer {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 1;
-  }
+/* ---------- feliz: festeja ---------- */
+.bicho[data-estado='feliz'] .ojos { opacity: 0; }
+.bicho[data-estado='feliz'] .ojosFeliz,
+.bicho[data-estado='feliz'] .fiesta { opacity: 1; }
+.bicho[data-estado='feliz'] .sonrisa { opacity: 0; }
+.bicho[data-estado='feliz'] .bocaAbierta { opacity: 1; }
+.bicho[data-estado='feliz'] .todo { animation: saltar 0.55s steps(4) 3; }
+.bicho[data-estado='feliz'] .fiesta { animation: explotar 0.8s steps(5) 2 both; transform-origin: 16px 12px; }
+
+@keyframes saltar {
+  50% { transform: translateY(-4px); }
 }
 
-/* ---------- feliz ---------- */
-.bicho[data-estado='feliz'] .ojos {
-  opacity: 0;
+@keyframes explotar {
+  from { opacity: 1; transform: scale(0.4); }
+  to { opacity: 0; transform: scale(1.3); }
 }
 
-.bicho[data-estado='feliz'] .ojosFeliz {
-  opacity: 1;
+/* ---------- arrastrado: patalea en el aire ---------- */
+.bicho[data-estado='arrastrado'] .sonrisa { opacity: 0; }
+.bicho[data-estado='arrastrado'] .bocaAbierta { opacity: 1; }
+.bicho[data-estado='arrastrado'] .piernaIzq { animation: patalear 0.24s steps(1) infinite; }
+.bicho[data-estado='arrastrado'] .piernaDer { animation: patalear 0.24s steps(1) -0.12s infinite; }
+.bicho[data-estado='arrastrado'] .piso { opacity: 0.06; }
+
+@keyframes patalear {
+  50% { transform: translateX(1px) translateY(-1px); }
 }
 
-.bicho[data-estado='feliz'] .cuerpo,
-.bicho[data-estado='feliz'] .detras {
-  animation: saltito 420ms ease 2;
-  transform-box: fill-box;
-  transform-origin: center;
-}
+/* ---------- aterriza: se aplasta y rebota ---------- */
+.bicho[data-estado='aterriza'] .todo { animation: aplastar 0.4s steps(4); transform-origin: 16px 29px; }
 
-@keyframes saltito {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(-6px);
-  }
+@keyframes aplastar {
+  25% { transform: scale(1.12, 0.84); }
+  60% { transform: scale(0.95, 1.07); }
 }
 
 /* ---------- alerta ---------- */
-.bicho[data-estado='alerta'] .cejas {
-  opacity: 1;
-}
+.bicho[data-estado='alerta'] .cejas,
+.bicho[data-estado='alerta'] .signo { opacity: 1; }
+.bicho[data-estado='alerta'] .sonrisa { opacity: 0; }
+.bicho[data-estado='alerta'] .bocaAbierta { opacity: 1; }
+.bicho[data-estado='alerta'] .todo { animation: temblar 0.14s steps(1) 7; }
 
-.bicho[data-estado='alerta'] .cuerpo,
-.bicho[data-estado='alerta'] .detras {
-  animation: vibrar 160ms ease-in-out 6;
-}
-
-@keyframes vibrar {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(1.5px);
-  }
+@keyframes temblar {
+  50% { transform: translateX(1px); }
 }
 
 /* ---------- dormido ---------- */
-.bicho[data-estado='dormido'] .ojos {
-  opacity: 0;
-}
-
-.bicho[data-estado='dormido'] .cuerpo,
-.bicho[data-estado='dormido'] .detras,
-.bicho[data-estado='dormido'] .brazos,
-.bicho[data-estado='dormido'] .piernas {
-  transform: rotate(9deg);
-  transform-box: view-box;
-  transform-origin: 48px 72px;
-  transition: transform 400ms ease;
-}
-
-.bicho[data-estado='dormido'] .suenio {
-  opacity: 1;
-  animation: flotar 2.6s ease-in-out infinite;
-}
+.bicho[data-estado='dormido'] .ojos { opacity: 0; }
+.bicho[data-estado='dormido'] .ojosCerrados { opacity: 1; }
+.bicho[data-estado='dormido'] .torso { animation: respirar 3.4s steps(1) infinite; }
+.bicho[data-estado='dormido'] .zetas { opacity: 1; animation: flotar 2.4s steps(4) infinite; }
 
 @keyframes flotar {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-4px);
-  }
+  from { opacity: 0.2; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(-2px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bicho *,
-  .bicho {
+  .bicho * {
     animation: none !important;
-    transition: none !important;
   }
 }

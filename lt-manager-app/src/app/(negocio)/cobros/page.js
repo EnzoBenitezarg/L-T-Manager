@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import PageHeader from '@/components/ui/PageHeader';
-import Cifra from '@/components/ui/Cifra';
+import { useSearchParams } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
@@ -14,7 +13,10 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import MenuAcciones from '@/components/ui/MenuAcciones';
 import ComboBox from '@/components/ui/ComboBox';
 import { toast } from '@/lib/toast';
-import { abrirCobro, useCobroHecho } from '@/lib/cobroRapido';
+import { abrirCobro, avisarCobroHecho, useCobroHecho } from '@/lib/cobroRapido';
+import { deshacerCobro, deshacerFiado } from '@/lib/deshacer';
+import { avisarCaja, useParametro } from '@/lib/accionesRapidas';
+import { usePuede } from '@/components/layout/PanelContexto';
 import styles from './cobros.module.css';
 import { formatearMonto as money, METODO_NOMBRE as METODO_LABEL } from '@/lib/formato';
 import { diaLegible, horaCorta as hora } from '@/lib/fecha';
@@ -69,7 +71,7 @@ function AbonoForm({ deuda, onSave, onCancel, loading }) {
 
       <div className={styles.formGroup}>
         <Input
-          label="Monto a abonar ($) *"
+          label="¿Cuánto te paga? ($) *"
           name="monto"
           type="number"
           inputMode="decimal"
@@ -290,8 +292,13 @@ export default function CobrosPage() {
   const [deudas, setDeudas] = useState([]);
   const [totalPendiente, setTotalPendiente] = useState(0);
   const [clientes, setClientes] = useState([]);
-  const [tab, setTab] = useState('porCobrar');
-  const [tabInicial, setTabInicial] = useState(false);
+  const ver = useSearchParams().get('ver');
+  const conTurnos = usePuede()('turno');
+  // Un comercio sin turnos entra directo al fiado.
+  const tab = ver === 'cobrados' ? 'cobrados' : ver === 'fiado' || !conTurnos ? 'deben' : 'porCobrar';
+  const [verProximos, setVerProximos] = useState(false);
+  const [abonarCliente, setAbonarCliente] = useState(null);
+  useParametro('abonar', (id) => setAbonarCliente(Number(id)));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [cobrandoId, setCobrandoId] = useState(null);
@@ -359,10 +366,12 @@ export default function CobrosPage() {
     [deudores, deudas]
   );
 
-  const porCobrarTotal = useMemo(
-    () => pendientes.reduce((acc, t) => acc + saldoTurno(t), 0),
-    [pendientes]
-  );
+  // Lo de hoy (y lo que quedó de antes) se cobra ahora; lo que viene, aparte.
+  const [deHoy, proximos] = useMemo(() => {
+    const finDeHoy = new Date().setHours(23, 59, 59, 999);
+    const yaEs = (t) => new Date(t.fecha).getTime() <= finDeHoy;
+    return [pendientes.filter(yaEs), pendientes.filter((t) => !yaEs(t))];
+  }, [pendientes]);
 
   const totalDeben = useMemo(
     () =>
@@ -371,19 +380,17 @@ export default function CobrosPage() {
     [totalPendiente, turnosSinCuenta]
   );
 
-  const pagosHoy = useMemo(
-    () => pagos.filter((p) => new Date(p.fecha).toDateString() === new Date().toDateString()),
-    [pagos]
-  );
-  const cobradoHoy = pagosHoy.reduce((acc, p) => acc + Number(p.monto || 0), 0);
-  const propinasHoy = pagosHoy.reduce((acc, p) => acc + Number(p.propina || 0), 0);
   const totalCobrado = pagos.reduce((acc, p) => acc + Number(p.monto || 0), 0);
 
+  // Desde la ficha del cliente: abre su fiado más viejo.
   useEffect(() => {
-    if (loading || tabInicial) return;
-    if (pendientes.length === 0 && deudasAbiertas.length > 0) setTab('deben');
-    setTabInicial(true);
-  }, [loading, tabInicial, pendientes.length, deudasAbiertas.length]);
+    if (loading || !abonarCliente) return;
+    const deuda = deudasAbiertas.filter((d) => d.clienteId === abonarCliente).sort((a, b) => new Date(a.creadoEn) - new Date(b.creadoEn))[0];
+    setAbonarCliente(null);
+    if (!deuda) return;
+    setAbonarDeuda(deuda);
+    setShowAbonar(true);
+  }, [loading, abonarCliente, deudasAbiertas]);
 
   const avisoTarjeta = (data) => {
     const completa = data?.sellos?.find((s) => s.completada);
@@ -424,7 +431,10 @@ export default function CobrosPage() {
       });
       if (!res.ok) throw new Error('No se pudo marcar la deuda');
       await recargar();
-      toast.info(`${t.cliente?.nombre} quedó anotado en Te deben.`);
+      avisarCaja();
+      toast.success(`Anotaste que ${t.cliente?.nombre} te debe ${money(t.servicio?.precio)}`, {
+        accion: { label: 'Deshacer', onClick: () => deshacerFiado(t.id) },
+      });
     } catch (error) {
       toast.error(error.message);
     }
@@ -439,7 +449,7 @@ export default function CobrosPage() {
       });
       if (!res.ok) throw new Error('No se pudo actualizar el turno');
       await recargar();
-      toast.info(`El turno de ${t.cliente?.nombre} volvió a Por cobrar.`);
+      toast.info(`El turno de ${t.cliente?.nombre} volvió a Cobrar.`);
     } catch (error) {
       toast.error(error.message);
     }
@@ -457,6 +467,7 @@ export default function CobrosPage() {
       await fetchDeudas();
       setShowAbonar(false);
       setAbonarDeuda(null);
+      avisarCaja();
       toast.success(`Abono registrado: ${money(monto)}`);
     } catch (error) {
       toast.error(error.message);
@@ -478,7 +489,8 @@ export default function CobrosPage() {
       if (!res.ok) throw new Error('No se pudo cobrar la deuda');
       await fetchDeudas();
       setConfirmDeuda(null);
-      toast.success(`Cobrado: ${money(d.saldo)} de ${d.cliente?.nombre}`);
+      avisarCaja();
+      toast.success(`Cobraste ${money(d.saldo)} de fiado a ${d.cliente?.nombre}`);
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -516,8 +528,10 @@ export default function CobrosPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'No se pudo cobrar');
-      await recargar();
-      toast.success(`Cobrado ${money(saldo)} de ${t.cliente?.nombre} (${METODO_LABEL[metodo]}).`);
+      avisarCobroHecho({ turnoId: t.id, tipo: 'cobro' });
+      toast.success(`Cobraste ${money(saldo)} a ${t.cliente?.nombre}, en ${METODO_LABEL[metodo].toLowerCase()}`, {
+        accion: { label: 'Deshacer', onClick: () => deshacerCobro(data.id) },
+      });
       avisoTarjeta(data);
     } catch (error) {
       toast.error(error.message);
@@ -556,7 +570,7 @@ export default function CobrosPage() {
   };
 
   const accionesTurno = (t) => [
-    { id: 'detalle', label: 'Descuento, propina, productos u otro método', icono: 'edit', onClick: () => abrirCobro({ turno: t }) },
+    { id: 'detalle', label: 'Cobrar con descuento o propina', icono: 'edit', onClick: () => abrirCobro({ turno: t }) },
     { id: 'link', label: 'Abrir link de pago', icono: 'link', onClick: () => generarLinkPago(t, 'abrir') },
     {
       id: 'wa',
@@ -565,173 +579,86 @@ export default function CobrosPage() {
       oculto: !t.cliente?.telefono,
       onClick: () => generarLinkPago(t, 'whatsapp'),
     },
-    { id: 'debe', label: 'Marcar que debe', icono: 'fileText', onClick: () => marcarDebe(t) },
+    { id: 'debe', label: 'Queda debiendo', icono: 'fileText', onClick: () => marcarDebe(t) },
   ];
 
-  const segmentos = [
-    { id: 'porCobrar', label: 'Por cobrar', count: pendientes.length },
-    { id: 'deben', label: 'Te deben', count: deudasAbiertas.length + turnosSinCuenta.length },
-    { id: 'cobrados', label: 'Cobrados', count: pagos.length },
-  ];
+  const filaPorCobrar = (t) => (
+    <li key={t.id} className={`${styles.fila} ${styles.filaPorCobrar}`}>
+      <div className={styles.filaTexto}>
+        <span className={styles.filaNombre}>{t.cliente?.nombre}</span>
+        <span className={styles.filaSub}>{t.servicio?.nombre}</span>
+        <span className={styles.filaMeta}>
+          {diaLegible(t.fecha)} {hora(t.fecha)}
+          {t.senia > 0 && `, dejó ${money(t.senia)} de seña`}
+        </span>
+      </div>
+      <div className={styles.filaMonto}>
+        <span className={styles.montoValor}>{money(saldoTurno(t))}</span>
+        {t.senia > 0 && <span className={styles.filaMontoNota}>de {money(t.servicio?.precio)}</span>}
+      </div>
+      <div className={styles.filaAcciones}>
+        <Button size="sm" onClick={() => cobrarExpress(t)} disabled={cobrandoId === t.id}>
+          {cobrandoId === t.id ? 'Cobrando...' : 'Cobrar'}
+        </Button>
+        <MenuAcciones label={`Acciones del turno de ${t.cliente?.nombre}`} items={accionesTurno(t)} />
+      </div>
+    </li>
+  );
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Cobros"
-        action={
-          <div className={styles.headerActions}>
-            <MenuAcciones
-              label="Más opciones de cobros"
-              items={[
-                { id: 'deuda', label: 'Anotar una deuda', icono: 'plus', onClick: () => setShowNuevaDeuda(true) },
-                { id: 'pase', label: 'Vender pase de sesiones', icono: 'gift', onClick: () => setShowPase(true) },
-              ]}
-            />
-            <Button onClick={() => abrirCobro()}><Icono nombre="plus" size={18} /> Cobrar</Button>
-          </div>
-        }
-      />
-
-      {loading ? (
-        <div className={styles.kpis} aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className={styles.kpi}>
-              <Skeleton width="90px" height="13px" />
-              <div style={{ marginTop: 'var(--sp-2)' }}>
-                <Skeleton width="130px" height="26px" />
-              </div>
-              <div style={{ marginTop: 'var(--sp-2)' }}>
-                <Skeleton width="110px" height="12px" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className={styles.kpis}>
-          <div className={styles.kpi}>
-            <span className={styles.kpiLabel}>Cobrado hoy</span>
-            <span className={`${styles.kpiValor} ${styles.kpiValorOk}`}>{money(cobradoHoy)}</span>
-            <span className={styles.kpiSub}>
-              {pagosHoy.length === 0
-                ? 'Todavía no cobraste nada hoy'
-                : `${pagosHoy.length} cobro${pagosHoy.length === 1 ? '' : 's'}${
-                    propinasHoy > 0 ? ` · ${money(propinasHoy)} de propina` : ''
-                  }`}
-            </span>
-          </div>
-          <div className={styles.kpi}>
-            <span className={styles.kpiLabel}>Por cobrar</span>
-            <span className={styles.kpiValor}>{money(porCobrarTotal)}</span>
-            <span className={styles.kpiSub}>
-              {pendientes.length === 0
-                ? 'Ningún turno esperando cobro'
-                : `${pendientes.length} turno${pendientes.length === 1 ? '' : 's'} listo${
-                    pendientes.length === 1 ? '' : 's'
-                  } para cobrar`}
-            </span>
-          </div>
-          <div className={styles.kpi}>
-            <span className={styles.kpiLabel}>Te deben</span>
-            <span className={`${styles.kpiValor} ${styles.kpiValorAviso}`}>{money(totalDeben)}</span>
-            <span className={styles.kpiSub}>
-              {deudasAbiertas.length + turnosSinCuenta.length === 0
-                ? 'Libreta al día'
-                : `${deudasAbiertas.length} cuenta${deudasAbiertas.length === 1 ? '' : 's'} en la libreta`}
-            </span>
-          </div>
-        </div>
-      )}
-
-      <div className={styles.segmentos} role="group" aria-label="Secciones de Cobros">
-        {segmentos.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            aria-pressed={tab === s.id}
-            className={`${styles.segmento} ${tab === s.id ? styles.segmentoActivo : ''}`}
-            onClick={() => setTab(s.id)}
-          >
-            {s.label}
-            <span className={styles.segmentoCount}><Cifra cargando={loading} ancho="1ch">{s.count}</Cifra></span>
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <FilasEsqueleto />
       ) : tab === 'porCobrar' ? (
         <div>
-          {pendientes.length === 0 ? (
-            <div className={styles.vacio}>
-              <EmptyState
-                icono="check"
-                titulo="No hay turnos sin cobrar"
-                detalle="Cuando termine un turno y quede pendiente de pago, aparece acá para cobrarlo en un toque."
+          <div className={styles.barra}>
+            <h2 className={styles.subtitulo}>
+              {deHoy.length === 0 ? 'Nada para cobrar hoy' : `Para cobrar: ${deHoy.length} ${deHoy.length === 1 ? 'turno' : 'turnos'}`}
+            </h2>
+            <div className={styles.headerActions}>
+              <Button variant="secondary" onClick={() => abrirCobro()}>Vino sin turno</Button>
+              <MenuAcciones
+                label="Más opciones de cobros"
+                items={[{ id: 'pase', label: 'Vender pase de sesiones', icono: 'gift', onClick: () => setShowPase(true) }]}
               />
             </div>
-          ) : (
-            <>
-              <div className={styles.metodoBar}>
-                <span className={styles.metodoLabel}>Cobrar con</span>
-                <div className={styles.metodoBotones}>
-                  {METODOS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      aria-pressed={expressMetodo === m}
-                      className={`${styles.metodoBtn} ${expressMetodo === m ? styles.metodoBtnActivo : ''}`}
-                      onClick={() => setExpressMetodo(m)}
-                    >
-                      <Icono nombre={METODO_ICONO[m]} size={15} />
-                      {METODO_LABEL[m]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <ul className={styles.lista}>
-                <li className={styles.listaResumen}>
-                  {pendientes.length} turno{pendientes.length === 1 ? '' : 's'} sin cobrar ·{' '}
-                  {money(porCobrarTotal)}
-                </li>
-                {pendientes.map((t) => (
-                  <li key={t.id} className={`${styles.fila} ${styles.filaPorCobrar}`}>
-                    <div className={styles.filaTexto}>
-                      <span className={styles.filaNombre}>{t.cliente?.nombre}</span>
-                      <span className={styles.filaSub}>{t.servicio?.nombre}</span>
-                      <span className={styles.filaMeta}>
-                        {diaLegible(t.fecha)} {hora(t.fecha)}
-                        {t.senia > 0 && ` · Seña ${money(t.senia)}`}
-                      </span>
-                    </div>
-                    <div className={styles.filaMonto}>
-                      <span className={styles.montoValor}>{money(saldoTurno(t))}</span>
-                      {t.senia > 0 && (
-                        <span className={styles.filaMontoNota}>
-                          de {money(t.servicio?.precio)}
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.filaAcciones}>
-                      <Button size="sm" onClick={() => cobrarExpress(t)} disabled={cobrandoId === t.id}>
-                        {cobrandoId === t.id ? 'Cobrando...' : (
-                          <>
-                            Cobrar en {METODO_LABEL[expressMetodo].toLowerCase()}
-                          </>
-                        )}
-                      </Button>
-                      <MenuAcciones
-                        label={`Acciones del turno de ${t.cliente?.nombre}`}
-                        items={accionesTurno(t)}
-                      />
-                    </div>
-                  </li>
+          </div>
+          {pendientes.length > 0 && (
+            <div className={styles.metodoBar}>
+              <span className={styles.metodoLabel}>Cobrar con</span>
+              <div className={styles.metodoBotones}>
+                {METODOS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={expressMetodo === m}
+                    className={`${styles.metodoBtn} ${expressMetodo === m ? styles.metodoBtnActivo : ''}`}
+                    onClick={() => setExpressMetodo(m)}
+                  >
+                    <Icono nombre={METODO_ICONO[m]} size={15} />
+                    {METODO_LABEL[m]}
+                  </button>
                 ))}
-              </ul>
+              </div>
+            </div>
+          )}
+          {deHoy.length > 0 && <ul className={styles.lista}>{deHoy.map(filaPorCobrar)}</ul>}
+          {proximos.length > 0 && (
+            <>
+              <button type="button" className={styles.proximos} aria-expanded={verProximos} onClick={() => setVerProximos(!verProximos)}>
+                Próximos días: {proximos.length} {proximos.length === 1 ? 'turno' : 'turnos'}
+                <span>{verProximos ? 'Ocultar' : 'Ver'}</span>
+              </button>
+              {verProximos && <ul className={styles.lista}>{proximos.map(filaPorCobrar)}</ul>}
             </>
           )}
         </div>
       ) : tab === 'deben' ? (
         <div>
+          <div className={styles.barra}>
+            <h2 className={styles.subtitulo}>{totalDeben > 0 ? `Te deben ${money(totalDeben)}` : 'Fiado'}</h2>
+            <Button variant="secondary" onClick={() => setShowNuevaDeuda(true)}>Anotar una deuda</Button>
+          </div>
           {deudasAbiertas.length === 0 && turnosSinCuenta.length === 0 ? (
             <div className={styles.vacio}>
               <EmptyState
@@ -742,11 +669,6 @@ export default function CobrosPage() {
             </div>
           ) : (
             <ul className={styles.lista}>
-              <li className={styles.listaResumen}>
-                {deudasAbiertas.length + turnosSinCuenta.length} cuenta
-                {deudasAbiertas.length + turnosSinCuenta.length === 1 ? '' : 's'} · {money(totalDeben)}{' '}
-                por cobrar
-              </li>
               {deudasAbiertas.map((d) => {
                 const abonado = (d.abonos || []).reduce((acc, a) => acc + Number(a.monto || 0), 0);
                 return (
@@ -757,8 +679,8 @@ export default function CobrosPage() {
                         {d.turno?.servicio?.nombre || d.concepto}
                       </span>
                       <span className={styles.filaMeta}>
-                        Anotada el {diaLegible(d.creadoEn)}
-                        {abonado > 0 && ` · Abonó ${money(abonado)}`}
+                        Desde: {diaLegible(d.creadoEn).toLowerCase()}
+                        {abonado > 0 && `, ya pagó ${money(abonado)}`}
                       </span>
                     </div>
                     <div className={styles.filaMonto}>
@@ -773,14 +695,14 @@ export default function CobrosPage() {
                           setShowAbonar(true);
                         }}
                       >
-                        Abonar
+                        Cobrar
                       </Button>
                       <MenuAcciones
                         label={`Acciones de la deuda de ${d.cliente?.nombre}`}
                         items={[
                           {
                             id: 'cobrarTodo',
-                            label: 'Cobrar todo',
+                            label: 'Cobrar todo en efectivo',
                             icono: 'cash',
                             onClick: () => setConfirmDeuda(d),
                           },
@@ -804,7 +726,7 @@ export default function CobrosPage() {
                   </div>
                   <div className={styles.filaAcciones}>
                     <Button variant="secondary" size="sm" onClick={() => volverAPorCobrar(t)}>
-                      Volver a por cobrar
+                      Volver a Cobrar
                     </Button>
                   </div>
                 </li>
@@ -857,7 +779,7 @@ export default function CobrosPage() {
 
 
       {showAbonar && abonarDeuda && (
-        <Modal title="Registrar abono" onClose={() => setShowAbonar(false)}>
+        <Modal title="Cobrar fiado" onClose={() => setShowAbonar(false)}>
           <AbonoForm
             deuda={abonarDeuda}
             onSave={abonar}
@@ -868,7 +790,7 @@ export default function CobrosPage() {
       )}
 
       {showNuevaDeuda && (
-        <Modal title="Nueva deuda" onClose={() => setShowNuevaDeuda(false)}>
+        <Modal title="Anotar una deuda" onClose={() => setShowNuevaDeuda(false)}>
           <NuevaDeudaForm
             clientes={clientes}
             onSave={crearDeuda}

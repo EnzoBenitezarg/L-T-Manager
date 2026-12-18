@@ -113,6 +113,9 @@
   min-width: 0;
 }
 
+.accion { flex: none; min-height: 40px; margin: calc(var(--sp-2) * -1) 0; padding: 0 var(--sp-2); border-radius: var(--r-sm); font-weight: 700; color: var(--c-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.accion:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 /* ─── Botón cerrar ────────────────────────────────────────────── */
 .cerrar {
   position: absolute;

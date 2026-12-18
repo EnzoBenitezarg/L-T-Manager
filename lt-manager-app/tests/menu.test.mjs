@@ -16,7 +16,17 @@ test('barbería: cinco secciones, una pregunta cada una', () => {
   assert.deepEqual(de('hoy'), ['dashboard', 'ia']);
   assert.ok(de('clientes').includes('mensajes'));
   assert.ok(['servicios', 'productos', 'panorama', 'pagina'].every((k) => de('negocio').includes(k)));
-  assert.equal(m.accion.label, 'Cobrar o vender');
+  assert.deepEqual(m.acciones.map((a) => a.id), ['cobrar', 'turno', 'vender', 'gasto', 'cliente']);
+  assert.equal(m.secciones.at(-1).href, '/negocio');
+  assert.equal(seccionActiva(m.secciones, '/negocio').id, 'negocio');
+});
+
+test('Caja es una sola fila de pestañas, según lo que tenga la persona', () => {
+  const caja = (neg, quien) => armarMenu(neg, quien).secciones.find((s) => s.id === 'caja').vistas.map((v) => v.label);
+  assert.deepEqual(caja({ rubro: 'BARBERIA' }, DUENIO), ['Cobrar', 'Vender', 'Fiado', 'Gastos', 'Movimientos']);
+  assert.deepEqual(caja({ rubro: 'ALMACEN' }, DUENIO), ['Vender', 'Fiado', 'Gastos', 'Movimientos']);
+  const soloCobros = { rol: 'EMPLEADO', modulosPermitidos: '["turnos","cobros"]' };
+  assert.deepEqual(caja({ rubro: 'BARBERIA' }, soloCobros), ['Cobrar', 'Fiado', 'Movimientos']);
 });
 
 test('el fiado se ve aunque el negocio tenga módulos guardados de antes', () => {
@@ -24,11 +34,11 @@ test('el fiado se ve aunque el negocio tenga módulos guardados de antes', () =>
   assert.ok(pantallas(m).includes('cobros'));
 });
 
-test('almacén: Stock en lugar de Agenda y con Vender directo', () => {
+test('almacén: Stock en lugar de Agenda y Vender primero', () => {
   const m = armarMenu({ rubro: 'ALMACEN' }, DUENIO);
   assert.deepEqual(ids(m), ['hoy', 'stock', 'caja', 'clientes', 'negocio']);
   assert.ok(!pantallas(m).includes('turnos'));
-  assert.deepEqual(m.accion.opciones.map((o) => o.href), ['/ventas']);
+  assert.deepEqual(m.acciones.map((a) => a.id), ['vender', 'cobrar', 'gasto', 'cliente']);
 });
 
 test('gimnasio: ve Socios y las Clases dentro de Agenda', () => {
@@ -46,7 +56,7 @@ test('el empleado no ve números, gastos, compras, la página ni ajustes', () =>
 
 test('un empleado sin caja no tiene el botón de cobrar', () => {
   const m = armarMenu({ rubro: 'BARBERIA' }, { rol: 'EMPLEADO', modulosPermitidos: '["turnos"]' });
-  assert.equal(m.accion, null);
+  assert.deepEqual(m.acciones.map((a) => a.id), ['turno']);
   assert.deepEqual(m.secciones.map((s) => s.label), ['Agenda']);
 });
 
@@ -65,6 +75,15 @@ test('gastos prende la sección Caja; una ruta parecida no', () => {
   assert.equal(seccionActiva(secciones, '/turnosx'), null);
   assert.equal(seccionActiva(secciones, '/ia').id, 'hoy');
   assert.equal(seccionActiva(secciones, '/mensajes').id, 'clientes');
+});
+
+test('la portada de Negocio muestra todas sus pantallas, en todos los rubros', () => {
+  for (const rubro of Object.keys(PRESETS_RUBRO)) {
+    const m = armarMenu({ rubro }, DUENIO);
+    const enPortada = m.grupos.flatMap((g) => g.pantallas.map((p) => p.key)).sort();
+    const suyas = m.secciones.find((s) => s.id === 'negocio').pestanias.map((p) => p.key).sort();
+    assert.deepEqual(enPortada, suyas, rubro);
+  }
 });
 
 test('ninguna pantalla aparece en dos secciones', () => {

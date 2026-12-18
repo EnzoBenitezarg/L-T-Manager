@@ -28,6 +28,29 @@ const ACCIONES_AUDITORIA = {
   CAMBIO_HORARIOS: 'Cambio de horarios y reservas',
 };
 
+// Cuatro grupos; adentro, cada tema se abre y se cierra en su renglón.
+// Las claves son las de siempre: los links con ?tab=horarios siguen andando.
+const GRUPOS = [
+  { label: 'Mi local', partes: ['negocio', 'horarios', 'secciones', 'apariencia'] },
+  { label: 'Equipo', partes: ['equipo', 'auditoria'] },
+  { label: 'Reglas', partes: ['fidelizacion', 'fiados', 'cancelaciones', 'formulario'] },
+  { label: 'Datos y ayuda', partes: ['ayuda', 'datos'] },
+];
+const PARTES = {
+  negocio: ['Datos del local', 'Nombre, color, rubro y recordatorios'],
+  horarios: ['Horarios y reservas', 'Cuándo atendés y cómo reservan'],
+  secciones: ['Qué se ve en el menú', 'Prendé o apagá pantallas'],
+  apariencia: ['Claro u oscuro', 'Cómo se ve el panel en este equipo'],
+  equipo: ['Personas y permisos', 'Quién entra y qué puede ver'],
+  auditoria: ['Quién hizo qué', 'Los últimos cambios importantes'],
+  fiados: ['Fiado', 'Tope, días de gracia y recargo'],
+  cancelaciones: ['Cancelaciones', 'Con cuánto aviso y qué pasa con la seña'],
+  fidelizacion: ['Premios', 'Puntos y tarjetas de sellos'],
+  formulario: ['Preguntas al reservar', 'Lo que le preguntás a la gente'],
+  datos: ['Copias de seguridad', 'Descargá tus datos'],
+  ayuda: ['Ayuda', 'Escribinos si algo no anda'],
+};
+
 export default function ConfiguracionPage() {
   const router = useRouter();
   const [data, setData] = useState(null);
@@ -42,6 +65,8 @@ export default function ConfiguracionPage() {
     if (typeof window === 'undefined') return 'negocio';
     return new URLSearchParams(window.location.search).get('tab') || 'negocio';
   });
+  const [abierta, setAbierta] = useState(true);
+  const grupo = GRUPOS.find((g) => g.partes.includes(tab)) || GRUPOS[0];
   // "Tu página" ahora es una sección del menú: los links viejos llevan ahí.
   useEffect(() => {
     if (tab === 'pagina') router.replace('/tu-pagina');
@@ -68,21 +93,6 @@ export default function ConfiguracionPage() {
   const [cancelHoras, setCancelHoras] = useState(6);
   const [respaldando, setRespaldando] = useState(false);
   const [respaldoMsg, setRespaldoMsg] = useState('');
-
-  const TABS = [
-    { key: 'negocio', label: 'Negocio', icon: 'store' },
-    { key: 'horarios', label: 'Horarios y reservas', icon: 'clock' },
-    { key: 'equipo', label: 'Equipo', icon: 'users' },
-    { key: 'fidelizacion', label: 'Premios', icon: 'crown' },
-    { key: 'fiados', label: 'Fiado', icon: 'wallet' },
-    { key: 'cancelaciones', label: 'Cancelaciones', icon: 'alert' },
-    { key: 'formulario', label: 'Preguntas al reservar', icon: 'fileText' },
-    { key: 'secciones', label: 'Menú', icon: 'settings' },
-    { key: 'auditoria', label: 'Quién hizo qué', icon: 'receipt' },
-    { key: 'datos', label: 'Copias de seguridad', icon: 'save' },
-    { key: 'ayuda', label: 'Ayuda', icon: 'info' },
-    { key: 'apariencia', label: 'Apariencia', icon: 'moon' },
-  ];
 
   const fetchData = useCallback(async () => {
     const res = await fetch('/api/negocios/activo');
@@ -287,31 +297,45 @@ export default function ConfiguracionPage() {
 
   if (!data) return <div className={styles.page}>Cargando...</div>;
 
+  const parte = (key, contenido) => {
+    if (!grupo.partes.includes(key)) return null;
+    const aqui = abierta && tab === key;
+    const [titulo, detalle] = PARTES[key];
+    return (
+      <section className={styles.parte}>
+        <button type="button" className={styles.parteCab} aria-expanded={aqui} onClick={() => { setTab(key); setAbierta(!aqui); }}>
+          <span><strong>{titulo}</strong>{detalle}</span>
+          <Icono nombre="chevronDown" size={20} />
+        </button>
+        {aqui && <div className={styles.parteCuerpo}>{contenido()}</div>}
+      </section>
+    );
+  };
+
   const rubroInfo = data.rubros.find((r) => r.key === rubro);
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Configuración" subtitle={data.negocio.nombre} />
+      <PageHeader title="Ajustes" subtitle={data.negocio.nombre} />
 
       <nav className={styles.tabs} role="tablist" aria-label="Secciones de configuración">
-        {TABS.map((t) => (
+        {GRUPOS.map((g) => (
           <button
-            key={t.key}
+            key={g.label}
             type="button"
             role="tab"
-            aria-selected={tab === t.key}
-            className={`${styles.tabBtn} ${tab === t.key ? styles.tabActive : ''}`}
-            onClick={() => setTab(t.key)}
+            aria-selected={g === grupo}
+            className={`${styles.tabBtn} ${g === grupo ? styles.tabActive : ''}`}
+            onClick={() => { setTab(g.partes[0]); setAbierta(true); }}
           >
-            <span className={styles.tabIcon}><Icono nombre={t.icon} size={16} /></span>
-            <span>{t.label}</span>
+            {g.label}
           </button>
         ))}
       </nav>
 
       <div className={styles.shell}>
         <div className={styles.main}>
-          {tab === 'negocio' && (
+          {parte('negocio', () => (
             <form className={styles.form} onSubmit={handleSave}>
               <Card className={styles.seccion}>
                 <h2 className={styles.seccionTitle}>Datos del negocio</h2>
@@ -378,18 +402,18 @@ export default function ConfiguracionPage() {
               {error && <div className={styles.error}>{error}</div>}
               {msg && <div className={styles.msg}>{msg}</div>}
             </form>
-          )}
+          ))}
 
-          {tab === 'horarios' && <HorariosReservas />}
+          {parte('horarios', () => <HorariosReservas />)}
 
-          {tab === 'equipo' && (
+          {parte('equipo', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Equipo y profesionales</h2>
               <EquipoPanel />
             </Card>
-          )}
+          ))}
 
-          {tab === 'fidelizacion' && (
+          {parte('fidelizacion', () => (
             <form className={styles.form} onSubmit={handleSave}>
               <Card className={styles.seccion}>
                 <h2 className={styles.seccionTitle}>Programa de puntos</h2>
@@ -562,9 +586,9 @@ export default function ConfiguracionPage() {
                 {selloMsg && <div className={styles.msg}>{selloMsg}</div>}
               </Card>
             </form>
-          )}
+          ))}
 
-          {tab === 'fiados' && (
+          {parte('fiados', () => (
             <form className={styles.form} onSubmit={handleSave}>
               <Card className={styles.seccion}>
                 <h2 className={styles.seccionTitle}>Fiado y mora</h2>
@@ -622,9 +646,9 @@ export default function ConfiguracionPage() {
                 {msg && <div className={styles.msg}>{msg}</div>}
               </Card>
             </form>
-          )}
+          ))}
 
-          {tab === 'cancelaciones' && (
+          {parte('cancelaciones', () => (
             <form className={styles.form} onSubmit={handleSave}>
               <Card className={styles.seccion}>
                 <h2 className={styles.seccionTitle}>Política de cancelación</h2>
@@ -665,9 +689,9 @@ export default function ConfiguracionPage() {
                 {msg && <div className={styles.msg}>{msg}</div>}
               </Card>
             </form>
-          )}
+          ))}
 
-          {tab === 'formulario' && (
+          {parte('formulario', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Formulario de reserva</h2>
               <p className={styles.hint}>
@@ -676,9 +700,9 @@ export default function ConfiguracionPage() {
               </p>
               <FormularioPanel />
             </Card>
-          )}
+          ))}
 
-          {tab === 'secciones' && (
+          {parte('secciones', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Qué secciones mostrar</h2>
               <p className={styles.hint}>
@@ -711,9 +735,9 @@ export default function ConfiguracionPage() {
               {error && <div className={styles.error}>{error}</div>}
               {msg && <div className={styles.msg}>{msg}</div>}
             </Card>
-          )}
+          ))}
 
-          {tab === 'auditoria' && (
+          {parte('auditoria', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Auditoría del negocio</h2>
               <p className={styles.hint}>
@@ -738,9 +762,9 @@ export default function ConfiguracionPage() {
                 </div>
               )}
             </Card>
-          )}
+          ))}
 
-          {tab === 'ayuda' && (
+          {parte('ayuda', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Ayuda y soporte</h2>
               <p className={styles.hint}>
@@ -757,9 +781,9 @@ export default function ConfiguracionPage() {
                 <a className={styles.externalLink} href="/legal/terminos">Términos y Condiciones</a>
               </div>
             </Card>
-          )}
+          ))}
 
-          {tab === 'datos' && (
+          {parte('datos', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Respaldo y exportación</h2>
               <p className={styles.hint}>
@@ -796,9 +820,9 @@ export default function ConfiguracionPage() {
               </div>
               {respaldoMsg && <div className={styles.error}>{respaldoMsg}</div>}
             </Card>
-          )}
+          ))}
 
-          {tab === 'apariencia' && (
+          {parte('apariencia', () => (
             <Card className={styles.seccion}>
               <h2 className={styles.seccionTitle}>Apariencia</h2>
               <p className={styles.hint}>
@@ -822,7 +846,7 @@ export default function ConfiguracionPage() {
                 </button>
               </div>
             </Card>
-          )}
+          ))}
         </div>
 
         <aside className={styles.rail}>

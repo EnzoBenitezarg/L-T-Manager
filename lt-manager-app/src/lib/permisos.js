@@ -59,6 +59,12 @@ export function esDuenioDeNegocio(usuario, negocio, miembro) {
   return miembro?.rol === ROLES.DUENIO;
 }
 
+// La ficha del dueño solo la toca el dueño: un encargado no puede degradarlo ni apagarlo.
+export function puedeEditarMiembro(usuario, negocio, miembro, objetivo) {
+  const objetivoEsDuenio = objetivo.rol === ROLES.DUENIO || objetivo.usuarioId === negocio.usuarioId;
+  return !objetivoEsDuenio || esDuenioDeNegocio(usuario, negocio, miembro);
+}
+
 // ¿El miembro puede acceder a ese módulo de la sidebar?
 export function puedeModulo(miembro, key) {
   if (!miembro) return true; // dueño sin registro de miembro = acceso total

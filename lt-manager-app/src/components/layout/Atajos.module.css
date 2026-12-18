@@ -1,0 +1,8 @@
+.grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-5); }
+.grupos h3 { margin-bottom: var(--sp-2); font-size: 0.9375rem; }
+.grupos dl { display: flex; flex-direction: column; margin: 0; }
+.grupos dl > div { display: flex; align-items: center; gap: var(--sp-3); min-height: 36px; border-bottom: 1px solid var(--c-border); }
+.grupos dt { flex: none; min-width: 104px; }
+.grupos dd { margin: 0; color: var(--c-text-2); font-size: 0.9375rem; }
+.grupos kbd { padding: 2px 8px; border: 1px solid var(--c-border); border-bottom-width: 2px; border-radius: 6px; background: var(--c-surface-2); font: 600 0.8125rem var(--font); white-space: nowrap; }
+.prender { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-5); color: var(--c-text-2); font-size: 0.9375rem; }

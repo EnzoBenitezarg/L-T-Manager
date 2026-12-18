@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bandeja | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.marco { display: grid; grid-template-columns: 76px 360px minmax(0, 1fr); height: var(--alto); }
+.riel { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .75rem 0; border-right: 1px solid var(--border); overflow: auto; }
+.riel svg.marca { margin-bottom: .5rem; }
+.riel button { display: grid; flex: none; justify-items: center; gap: 2px; width: 64px; padding: .5rem 0; border: 0; border-radius: var(--r); background: none; font-size: .75rem; color: var(--text-3); cursor: pointer; }
+.riel button[aria-current] { background: var(--accent-dim); color: var(--accent); font-weight: 700; }
+.cola { display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); min-height: 0; }
+.cola header { padding: 1rem 1rem .5rem; display: grid; gap: .6rem; }
+.cola ul { list-style: none; overflow: auto; }
+.cola li button { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; width: 100%; padding: .8rem 1rem; border: 0; border-top: 1px solid var(--border-2); background: none; text-align: left; cursor: pointer; }
+.cola li button[aria-current] { background: var(--accent-dim); }
+.cola li small { grid-column: 1 / -1; color: var(--text-3); }
+.cola li b { font-weight: 600; }
+.detalle { overflow: auto; min-height: 0; padding: 2rem clamp(1rem, 4vw, 3rem) 6rem; }
+.hoja-d { max-width: 620px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.porque { display: flex; gap: .6rem; align-items: center; color: var(--text-2); }
+.atajos { font-size: .875rem; color: var(--text-3); }
+kbd { border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 .35rem; font: inherit; }
+.entera { grid-column: 2 / -1; }
+@media (max-width: 900px) {
+  .marco { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .riel { flex-direction: row; border: 0; border-bottom: 1px solid var(--border); justify-content: space-around; }
+  .riel svg.marca { display: none; }
+  .cola { max-height: 40dvh; border: 0; border-bottom: 1px solid var(--border); }
+  .entera { grid-column: 1; grid-row: 2 / -1; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+let filtro = 'Todo', elegido = null;
+ACC.filtro = (f) => { filtro = f; elegido = null; B.pintar(); };
+ACC.ver = (id) => { elegido = id; B.pintar(); };
+const visibles = () => B.pendientes().filter((x) => filtro === 'Todo' || x.tipo === filtro);
+const contexto = (x) => {
+  const [tipo, id] = x.accion.split(':');
+  if (tipo === 'reponer') { const p = B.uno('productos', id); return bloque(esc(p.nombre), fila(ic('package'), `Quedan ${p.stock}`, `Precio ${plata(p.precio)}, costo ${plata(p.costo)}`)); }
+  const c = tipo === 'cobro' ? cli(B.uno('turnos', id).cli) : cli(id);
+  return bloque(esc(c.nombre), fila(ic('user'), plural(c.visitas, 'visita', 'visitas'), esc(c.nota || 'Sin notas'), btn('Ver ficha', `ficha:${c.id}`)) + (deuda(c.id) ? fila(ic('wallet'), 'Debe', '', `<span class="monto">${plata(deuda(c.id))}</span>`) : ''));
+};
+B.montar((r) => {
+  const todos = B.pendientes(); const l = visibles();
+  const x = l.find((y) => y.id === elegido) || l[0]; elegido = x?.id;
+  const riel = [['inicio', 'Bandeja', 'mail'], ['agenda', 'Agenda', 'calendar'], ['caja', 'Caja', 'cash'], ['clientes', 'Clientes', 'user'], ['negocio', 'Negocio', 'store']];
+  app.innerHTML = `<div class="marco"><nav class="riel" aria-label="Principal">${marca(34)}${riel.map(([p, t, i]) => `<button type="button" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${ic(i, 22)}${t}</button>`).join('')}<button type="button" data-a="buscar">${ic('search', 22)}Buscar</button></nav>
+  ${r.p !== 'inicio' ? `<main class="detalle entera" data-rollo="principal">${P[r.p](r.arg)}</main>` : `
+    <section class="cola" aria-label="Pendientes"><header><h2>${todos.length ? `${plural(todos.length, 'cosa espera', 'cosas esperan')} tu OK` : 'Bandeja vacía'}</h2><div class="chips">${['Todo', 'Cobrar', 'Fiado', 'Stock', 'Agenda'].map((f) => btn(f, `filtro:${f}`, f === filtro ? 'p' : '')).join('')}</div></header>
+      <ul data-rollo="cola">${l.map((y) => `<li><button type="button" data-a="ver:${y.id}" ${y.id === elegido ? 'aria-current="true"' : ''}><b>${esc(y.titulo)}</b><span class="num">${y.monto}</span><small>${y.tipo}. ${esc(y.detalle)}</small></button></li>`).join('')}</ul></section>
+    <main class="detalle" data-rollo="principal"><div class="hoja-d">${x ? `<h1>${esc(x.titulo)}</h1><p>${esc(x.detalle)} ${x.monto ? `<b class="num">${x.monto}</b>` : ''}</p><p class="porque">${milo(28)} Te lo traigo porque: ${esc(x.porque)}</p>${contexto(x)}
+        <div class="acciones">${btn(x.boton, x.accion, 'p grande', 'check')}${btn('Ahora no', `despues:${x.id}`, 'grande')}</div><p class="atajos"><kbd>J</kbd> y <kbd>K</kbd> para moverte, <kbd>Enter</kbd> para resolver, <kbd>E</kbd> para dejarlo.</p>`
+        : '<h1>No queda nada para resolver</h1><p class="nota">Cuando pase algo, aparece acá. También podés contárselo a Milo.</p>'}
+      ${B.charla('¿Pasó algo que no está en la lista? Contámelo.')}${B.sugerencias(3)}${B.cajaMilo()}</div></main>`}</div>`;
+});
+document.addEventListener('keydown', (e) => {
+  if (B.ruta().p !== 'inicio' || e.ctrlKey || e.metaKey || e.target.closest('input, textarea, select, dialog, #menu, button')) return;
+  const l = visibles(); const i = l.findIndex((x) => x.id === elegido); if (i < 0) return;
+  const k = e.key.toLowerCase();
+  if (k === 'j' || k === 'k') { elegido = l[Math.max(0, Math.min(l.length - 1, i + (k === 'j' ? 1 : -1)))].id; B.pintar(); }
+  if (k === 'e') ACC.despues(elegido);
+  if (k === 'enter') { const [fn, ...a] = l[i].accion.split(':'); ACC[fn](...a); }
+});
+})();
+</script>
+</body>
+</html>

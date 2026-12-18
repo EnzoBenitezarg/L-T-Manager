@@ -1,0 +1,12 @@
+.portada { display: flex; flex-direction: column; gap: var(--sp-8); max-width: 720px; }
+.titulo { margin: 0 0 var(--sp-2); font-size: 1.125rem; font-weight: 700; }
+.lista { margin: 0; padding: 0; list-style: none; }
+.lista li + li { border-top: 1px solid var(--c-border); }
+.fila { display: flex; align-items: center; gap: var(--sp-4); min-height: 64px; margin: 0 calc(var(--sp-3) * -1); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); color: var(--c-text); transition: background-color var(--t-fast); }
+.fila > svg { flex: none; color: var(--c-text-2); }
+.texto { display: flex; flex: 1; flex-direction: column; min-width: 0; color: var(--c-text-2); font-size: 0.9375rem; line-height: 1.4; }
+.texto strong { color: var(--c-text); font-size: 1.0625rem; font-weight: 600; }
+.texto .avisa { color: var(--c-yellow-ink, var(--c-text)); font-weight: 600; }
+.cuenta { display: none; }
+@media (hover: hover) { .fila:hover { background: var(--c-surface-2); } }
+@media (max-width: 768px) { .cuenta { display: block; } }

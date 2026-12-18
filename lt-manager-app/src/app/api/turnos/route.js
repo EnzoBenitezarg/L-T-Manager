@@ -37,9 +37,13 @@ export async function GET(request) {
     const turnos = await prisma.turno.findMany({
       where,
       orderBy: { fecha: 'asc' },
-      include: { cliente: true, servicio: true, pago: true, profesional: true },
+      include: { cliente: true, servicio: true, pago: true, profesional: { include: { usuario: { select: { nombre: true } } } } },
     });
-    return NextResponse.json(turnos);
+    // El nombre de quien atiende vive en su usuario: la agenda lo espera en `profesional.nombre`.
+    return NextResponse.json(turnos.map((t) => ({
+      ...t,
+      profesional: t.profesional && { ...t.profesional, nombre: t.profesional.usuario?.nombre },
+    })));
   } catch (error) {
     console.error('[turnos]', error);
     return NextResponse.json({ error: 'Error al obtener turnos' }, { status: 500 });

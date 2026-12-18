@@ -5,6 +5,7 @@
   min-height: 100dvh;
   max-width: calc(1280px + var(--sidebar-w));
   margin-left: var(--sidebar-w);
+  margin-right: var(--lado-w, 0px);
   padding: var(--sp-8) clamp(1.5rem, 3vw, 3rem) 7rem;
   transition: margin-left var(--t-normal);
 }
@@ -17,3 +18,8 @@
       calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom)) calc(var(--sp-4) + env(safe-area-inset-left));
   }
 }
+
+/* Segunda pantalla: sin menú a los costados. */
+.embebido .main, :global(html[data-panel]) .body .main { margin-left: 0; padding: var(--sp-4) var(--sp-4) var(--sp-8); }
+:global(html[data-panel]) .body [data-agente-destinos] { display: none; }
+:global(html[data-dividida]) .main { padding-inline: var(--sp-5); }

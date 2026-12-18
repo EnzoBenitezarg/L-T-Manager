@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Icono from '@/components/ui/Icono';
 import Marca from '@/components/ui/Marca';
 import CaraMilo from '@/components/ui/CaraMilo';
 import Popover from '@/components/ui/Popover';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { openCommandPalette } from '@/components/ui/CommandPalette';
-import { abrirCobro } from '@/lib/cobroRapido';
+import { abrirAtajos, escucharNuevo, hacerAccion, tocarMilo, useMiloBarra } from '@/lib/accionesRapidas';
+import { abrirAlLado, alternarDividida, rutaDividible } from '@/lib/dividir';
+import { alternarFormaMilo, useFormaMilo } from '@/lib/formaMiloElegida';
+import { alternarLetra, letraGrande } from '@/lib/letra';
 import Campana from './Campana';
 import styles from './Sidebar.module.css';
 import { RUBROS } from '@/lib/navegacion';
@@ -17,6 +20,9 @@ import { armarMenu, enPantalla, seccionActiva } from '@/lib/menu';
 import { esAdmin, ROL_ETIQUETA } from '@/lib/permisos';
 
 const CLAVE_PLEGADO = 'menuPlegado';
+const CLAVE_DESPLEGADAS = 'menuDesplegadas';
+// La letra que abre cada acción (ver Atajos.jsx).
+const TECLA = { cobrar: 'C', turno: 'T', vender: 'V', gasto: 'G', cliente: 'U' };
 const ANCHO = { abierto: '268px', plegado: '92px' };
 
 function useMedia(consulta) {
@@ -95,49 +101,68 @@ function Local({ negocio, detalle, puedeCambiar }) {
   );
 }
 
-// El botón grande. Con una sola opción va directo; con dos, pregunta cuál.
-function Accion({ accion, className, side, align }) {
+// El botón grande: lo que se hace varias veces por día, sin cambiar de pantalla.
+function Nuevo({ acciones, movil, plegado }) {
   const [abierto, setAbierto] = useState(false);
-  const cara = (
-    <>
-      <span className={styles.accionMas}><Icono nombre="plus" size={20} strokeWidth={2.5} /></span>
-      <span>{accion.label}</span>
-    </>
-  );
-  if (accion.opciones.length === 1) {
-    const unica = accion.opciones[0];
-    if (unica.abre === 'cobro') {
-      return <button type="button" className={className} onClick={() => abrirCobro()}>{cara}</button>;
-    }
-    return <Link href={unica.href} className={className}>{cara}</Link>;
-  }
+  const router = useRouter();
+  const elegir = (fn) => () => { setAbierto(false); fn(); };
+  useEffect(() => escucharNuevo(() => setAbierto(true)), []);
   return (
-    <Popover open={abierto} onOpenChange={setAbierto} side={side} align={align} renderTrigger={<button type="button" className={className} />} trigger={cara}>
+    <Popover
+      open={abierto}
+      onOpenChange={setAbierto}
+      side={movil ? 'top' : plegado ? 'right' : 'bottom'}
+      align={movil ? 'center' : 'start'}
+      renderTrigger={<button type="button" className={movil ? styles.accionBarra : styles.accion} data-agente="nuevo" data-agente-texto="Nuevo" title={movil ? undefined : 'Nuevo (N)'} />}
+      trigger={(
+        <>
+          <span className={styles.accionMas}><Icono nombre="plus" size={20} strokeWidth={2.5} /></span>
+          <span>Nuevo</span>
+        </>
+      )}
+    >
       <div className={styles.menu}>
-        {accion.opciones.map((o) => {
-          const contenido = (
-            <>
-              <Icono nombre={o.href === '/cobros' ? 'cash' : 'package'} size={22} />
-              <span className={styles.menuDoble}><strong>{o.label}</strong>{o.detalle}</span>
-            </>
-          );
-          // Cobrar abre el panel de cobro encima de la pantalla actual, sin navegar.
-          return o.abre === 'cobro' ? (
-            <button key={o.href} type="button" className={styles.menuItem} onClick={() => { setAbierto(false); abrirCobro(); }}>
-              {contenido}
+        {acciones.map((a) => (
+          <button key={a.id} type="button" className={styles.menuItem} onClick={elegir(() => hacerAccion(a, router))}>
+            <Icono nombre={a.icono} size={20} /> {a.label}
+            {!movil && TECLA[a.id] && <kbd className={styles.tecla}>{TECLA[a.id]}</kbd>}
+          </button>
+        ))}
+        {movil && (
+          <>
+            <button type="button" className={styles.menuItem} onClick={elegir(openCommandPalette)}>
+              <Icono nombre="search" size={20} /> Buscar
             </button>
-          ) : (
-            <Link key={o.href} href={o.href} className={styles.menuItem} onClick={() => setAbierto(false)}>
-              {contenido}
-            </Link>
-          );
-        })}
+            <button type="button" className={styles.menuItem} onClick={elegir(tocarMilo)}>
+              <CaraMilo className={`${styles.icono} ${styles.caraMilo}`} /> Pedirle a Milo
+            </button>
+          </>
+        )}
       </div>
     </Popover>
   );
 }
 
-function OpcionesCuenta({ ajustes, esEmpleado, onElegir, onSalir }) {
+function OpcionesPanel({ onElegir }) {
+  const forma = useFormaMilo();
+  const [grande, setGrande] = useState(false);
+  useEffect(() => { setGrande(letraGrande()); }, []);
+  return (
+    <>
+      <button type="button" className={styles.menuItem} aria-pressed={grande} onClick={() => { alternarLetra(); setGrande(letraGrande()); }}>
+        <Icono nombre="eye" size={18} /> {grande ? 'Letra normal' : 'Letra más grande'}
+      </button>
+      <button type="button" className={styles.menuItem} onClick={alternarFormaMilo}>
+        <Icono nombre="sparkles" size={18} /> {forma === 'rubro' ? 'Milo redondo' : 'Milo de tu rubro'}
+      </button>
+      <button type="button" className={`${styles.menuItem} ${styles.soloEscritorio}`} onClick={() => { onElegir?.(); abrirAtajos(); }}>
+        <Icono nombre="info" size={18} /> Atajos de teclado <kbd className={styles.tecla}>?</kbd>
+      </button>
+    </>
+  );
+}
+
+export function OpcionesCuenta({ ajustes, esEmpleado, onElegir, onSalir }) {
   return (
     <>
       <Link href="/perfil" className={styles.menuItem} onClick={onElegir}><Icono nombre="user" size={18} /> Mi cuenta</Link>
@@ -148,6 +173,7 @@ function OpcionesCuenta({ ajustes, esEmpleado, onElegir, onSalir }) {
         <Link href="/home" className={styles.menuItem} onClick={onElegir}><Icono nombre="store" size={18} /> Mis locales</Link>
       )}
       <ThemeToggle variant="sidebar" showLabel className={styles.menuItem} />
+      <OpcionesPanel onElegir={onElegir} />
       <button type="button" className={`${styles.menuItem} ${styles.salir}`} onClick={onSalir}>
         <Icono nombre="arrowLeft" size={18} /> Cerrar sesión
       </button>
@@ -157,15 +183,17 @@ function OpcionesCuenta({ ajustes, esEmpleado, onElegir, onSalir }) {
 
 export default function Sidebar({ negocio, usuario, miembro }) {
   const pathname = usePathname();
+  const ver = useSearchParams().get('ver');
+  const actual = ver ? `${pathname}?ver=${ver}` : pathname;
   const router = useRouter();
   const esMobile = useMedia('(max-width: 768px)');
   const pantallaChica = useMedia('(max-width: 1100px)');
   // null = no eligió: se pliega solo en pantallas chicas.
   const [preferencia, setPreferencia] = useState(null);
-  const [masAbierto, setMasAbierto] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
 
   const menu = useMemo(() => armarMenu(negocio, miembro), [negocio, miembro]);
+  const milo = useMiloBarra();
   const activa = seccionActiva(menu.secciones, pathname);
   const esEmpleado = !!miembro && !esAdmin(miembro);
   const plegado = !esMobile && (preferencia ?? pantallaChica);
@@ -185,7 +213,6 @@ export default function Sidebar({ negocio, usuario, miembro }) {
   }
 
   async function salir() {
-    setMasAbierto(false);
     setCuentaAbierta(false);
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
@@ -198,6 +225,57 @@ export default function Sidebar({ negocio, usuario, miembro }) {
   const nombre = usuario?.nombre?.trim() || 'Mi cuenta';
   const rol = miembro ? ROL_ETIQUETA[miembro.rol] : ROL_ETIQUETA.DUENIO;
 
+  // Qué secciones muestran sus pantallas. Si no la tocaste, se abre la actual.
+  const [desplegadas, setDesplegadas] = useState({});
+  useEffect(() => {
+    try { setDesplegadas(JSON.parse(localStorage.getItem(CLAVE_DESPLEGADAS)) || {}); } catch {}
+  }, []);
+  const desplegar = (id, valor) => setDesplegadas((antes) => {
+    const nuevo = { ...antes, [id]: valor };
+    localStorage.setItem(CLAVE_DESPLEGADAS, JSON.stringify(nuevo));
+    return nuevo;
+  });
+  const pantallasDe = (s) => (s.id === 'negocio' ? menu.grupos.flatMap((g) => g.pantallas) : s.vistas || s.pestanias);
+
+  const alCostado = (href, texto) => rutaDividible(href) && (
+    <button type="button" className={styles.lado} onClick={() => abrirAlLado(href)} aria-label={`Ver ${texto} al costado`} title="Ver al costado (Alt + clic)">
+      <Icono nombre="dividir" size={16} />
+    </button>
+  );
+
+  const seccionCompleta = (s) => {
+    const hijas = pantallasDe(s);
+    const ver = hijas.length > 1;
+    const abierta = ver && (desplegadas[s.id] ?? activa?.id === s.id);
+    return (
+      <Fragment key={s.id}>
+        {s.id === 'negocio' && <hr className={styles.corte} />}
+        <div className={styles.fila}>
+          {seccionLink(s, false)}
+          {alCostado(s.href, s.label)}
+          {ver && (
+            <button type="button" className={styles.desplegar} onClick={() => desplegar(s.id, !abierta)} aria-expanded={abierta} aria-label={`Pantallas de ${s.label}`}>
+              <Icono nombre="chevronDown" size={16} />
+            </button>
+          )}
+        </div>
+        {abierta && (
+          <div className={styles.hijas}>
+            {hijas.map((p) => {
+              const aqui = enPantalla(pathname, p.href.split('?')[0]) && (s.vistas ? p.href === actual : true);
+              return (
+                <div key={p.key} className={styles.fila}>
+                  <Link href={p.href} className={`${styles.hija} ${aqui ? styles.hijaActiva : ''}`} aria-current={aqui ? 'page' : undefined}>{p.label}</Link>
+                  {alCostado(p.href, p.label)}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Fragment>
+    );
+  };
+
   const seccionLink = (s, corto) => {
     const aqui = activa?.id === s.id;
     return (
@@ -207,67 +285,31 @@ export default function Sidebar({ negocio, usuario, miembro }) {
         className={`${styles.item} ${aqui ? styles.activo : ''}`}
         aria-current={aqui ? 'page' : undefined}
         data-agente={`nav${s.href}`}
-        data-agente-texto={s.id === 'milo' ? 'Asistente' : s.label}
-        onClick={() => setMasAbierto(false)}
+        data-agente-texto={s.label}
       >
-        {s.id === 'milo' ? <CaraMilo className={`${styles.icono} ${styles.caraMilo}`} /> : <IconoMenu d={s.icon} />}
+        <IconoMenu d={s.icon} />
         <span className={styles.texto}>{corto ? s.corto : s.label}</span>
       </Link>
     );
   };
 
-  // Una pantalla suelta (las de Negocio en la hoja del celular).
-  const pantallaLink = (i) => (
-    <Link
-      key={i.key}
-      href={i.href}
-      className={`${styles.item} ${enPantalla(pathname, i.href) ? styles.activo : ''}`}
-      aria-current={enPantalla(pathname, i.href) ? 'page' : undefined}
-      data-agente={`nav${i.href}`}
-      data-agente-texto={i.label}
-      onClick={() => setMasAbierto(false)}
-    >
-      <IconoMenu d={i.icon} />
-      <span className={styles.texto}>{i.label}</span>
-    </Link>
-  );
-
   if (esMobile) {
-    // Celular: las secciones abajo, con Cobrar en el medio. Negocio abre una hoja
-    // con sus pantallas, la búsqueda y la cuenta (no hay "Más").
-    const negocioSec = menu.secciones.find((s) => s.id === 'negocio');
-    const barra = menu.secciones.filter((s) => s !== negocioSec);
-    const hojaActiva = activa?.id === 'negocio';
-
+    // Celular: las secciones abajo, con "+" en el medio. La cuenta está en Negocio.
+    const mitad = Math.min(2, menu.secciones.length);
+    const tieneNegocio = menu.secciones.some((s) => s.id === 'negocio');
     return (
       <aside className={styles.barra} data-agente-destinos={JSON.stringify(menu.destinos)}>
         <nav className={styles.barraNav} aria-label="Secciones">
-          {barra.slice(0, 2).map((s) => seccionLink(s, true))}
-          {menu.accion && <Accion accion={{ ...menu.accion, label: menu.accion.opciones[0].label }} className={styles.accionBarra} side="top" align="center" />}
-          {barra.slice(2).map((s) => seccionLink(s, true))}
-          <button type="button" className={`${styles.item} ${hojaActiva ? styles.activo : ''}`} onClick={() => setMasAbierto(true)} aria-haspopup="dialog">
-            {negocioSec ? <IconoMenu d={negocioSec.icon} /> : <Icono nombre="user" size={24} className={styles.icono} />}
-            <span className={styles.texto}>{negocioSec ? negocioSec.corto : 'Cuenta'}</span>
-          </button>
+          {menu.secciones.slice(0, mitad).map((s) => seccionLink(s, true))}
+          <Nuevo acciones={menu.acciones} movil />
+          {menu.secciones.slice(mitad).map((s) => seccionLink(s, true))}
+          {!tieneNegocio && (
+            <Link href="/negocio" className={`${styles.item} ${pathname === '/negocio' ? styles.activo : ''}`} aria-current={pathname === '/negocio' ? 'page' : undefined}>
+              <Icono nombre="user" size={24} className={styles.icono} />
+              <span className={styles.texto}>Cuenta</span>
+            </Link>
+          )}
         </nav>
-
-        {masAbierto && (
-          <div className={styles.velo} onClick={() => setMasAbierto(false)} role="dialog" aria-modal="true" aria-label={negocioSec ? negocioSec.label : 'Cuenta'}>
-            <div className={styles.hoja} onClick={(e) => e.stopPropagation()}>
-              <div className={styles.hojaCab}>
-                <span className={styles.hojaTitulo}>{negocio.nombre}</span>
-                <button type="button" className={styles.cerrar} onClick={() => setMasAbierto(false)} aria-label="Cerrar"><Icono nombre="x" /></button>
-              </div>
-              <button type="button" className={styles.hojaBuscar} onClick={() => { setMasAbierto(false); openCommandPalette(); }}>
-                <Icono nombre="search" size={20} /> Buscar
-              </button>
-              {negocioSec && <div className={styles.hojaSecciones}>{negocioSec.pestanias.map(pantallaLink)}</div>}
-              <div className={styles.hojaCuenta}>
-                <OpcionesCuenta ajustes={menu.ajustes} esEmpleado={esEmpleado} onElegir={() => setMasAbierto(false)} onSalir={salir} />
-              </div>
-            </div>
-          </div>
-        )}
       </aside>
     );
   }
@@ -281,14 +323,30 @@ export default function Sidebar({ negocio, usuario, miembro }) {
           <Icono nombre="search" size={19} />
           <span className={styles.buscarTexto}>Buscar</span>
         </button>
+        <button type="button" className={styles.dividir} onClick={alternarDividida} data-agente="dividir" data-agente-texto="Dividir pantalla" aria-label="Dividir pantalla" title="Dividir pantalla (D)">
+          <Icono nombre="dividir" size={19} />
+        </button>
         <Campana colapsado />
       </div>
 
-      {menu.accion && <Accion accion={plegado ? { ...menu.accion, label: menu.accion.opciones[0].label } : menu.accion} className={styles.accion} side={plegado ? 'right' : 'bottom'} />}
+      {menu.acciones.length > 0 && <Nuevo acciones={menu.acciones} plegado={plegado} />}
 
       <nav className={styles.nav} aria-label="Secciones">
-        {menu.secciones.map((s) => seccionLink(s, plegado))}
+        {menu.secciones.map((s) => (plegado ? (
+          <Fragment key={s.id}>
+            {s.id === 'negocio' && <hr className={styles.corte} />}
+            {seccionLink(s, true)}
+          </Fragment>
+        ) : seccionCompleta(s)))}
       </nav>
+
+      {!pathname.startsWith('/ia') && (
+        <button type="button" className={`${styles.item} ${milo.abierto ? styles.activo : ''}`} aria-expanded={milo.abierto} onClick={tocarMilo}>
+          <CaraMilo className={`${styles.icono} ${styles.caraMilo}`} />
+          <span className={styles.texto}>Milo</span>
+          {milo.avisos > 0 && <span className={styles.conteo} aria-label={`${milo.avisos} cosas para mirar`}>{milo.avisos}</span>}
+        </button>
+      )}
 
       <div className={styles.pie}>
         <Popover

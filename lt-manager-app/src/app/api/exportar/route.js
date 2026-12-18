@@ -1,17 +1,10 @@
 import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-
-function esc(x) {
-  let s = x == null ? '' : String(x);
-  // CSV injection: si el dato arranca con un carácter que Excel/Sheets interpreta
-  // como fórmula (= + - @), se neutraliza anteponiendo una comilla simple.
-  if (/^[\s]*[=+@-]/.test(s)) s = "'" + s;
-  return '"' + s.replace(/"/g, '""') + '"';
-}
+import { celdaCsv } from '@/lib/csv';
 
 function csvLine(arr) {
-  return arr.map(esc).join(',');
+  return arr.map(celdaCsv).join(',');
 }
 
 function toDateStr(d) {
@@ -67,7 +60,7 @@ export async function GET(request) {
     partes.push(csvLine(['Fecha', 'Hora', 'Cliente', 'Servicio', 'Estado', 'Duración']));
     turnos.forEach((t) => partes.push(csvLine([
       toDateStr(t.fecha),
-      new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+      new Date(t.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }),
       t.cliente?.nombre,
       t.servicio?.nombre,
       t.estado,

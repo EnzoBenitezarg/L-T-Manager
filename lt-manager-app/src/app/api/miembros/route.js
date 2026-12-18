@@ -4,6 +4,9 @@ import { getMiembroActivo, hashPassword } from '@/lib/auth';
 import { exigirNegocio, exigirAdmin } from '@/lib/apiSegura';
 import { esAdminDeNegocio, ROLES, ROL_ETIQUETA } from '@/lib/permisos';
 import { limiteUsuarios } from '@/lib/planes';
+import { validarPassword } from '@/lib/password';
+import { emailValido, emailVerificado } from '@/lib/identidad';
+import { enviarVerificacion } from '@/lib/verificacionEmail';
 import { puedeAgregarMiembro, textoLimiteUsuarios } from '@/lib/limites';
 
 // GET /api/miembros — equipo (profesionales) del negocio activo
@@ -57,7 +60,7 @@ export async function POST(request) {
     if (rol === ROLES.DUENIO) {
       return NextResponse.json({ error: 'El rol de dueño no se puede asignar' }, { status: 400 });
     }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!emailValido(email)) {
       return NextResponse.json({ error: 'Ingresá un email válido para el empleado' }, { status: 400 });
     }
 
@@ -82,9 +85,8 @@ export async function POST(request) {
 
     let usuarioEmpleado = await prisma.usuario.findUnique({ where: { email } });
     if (!usuarioEmpleado) {
-      if (password.length < 8) {
-        return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 });
-      }
+      const problema = validarPassword(password, { email });
+      if (problema) return NextResponse.json({ error: problema }, { status: 400 });
       usuarioEmpleado = await prisma.usuario.create({
         data: {
           nombre: nombre || email.split('@')[0],
@@ -93,9 +95,16 @@ export async function POST(request) {
           tipo: 'EMPLEADO',
         },
       });
+      await enviarVerificacion(usuarioEmpleado);
     } else if (usuarioEmpleado.tipo === 'CLIENTE') {
       return NextResponse.json(
         { error: 'Ese email se registró como cliente y no puede sumarse al equipo. Pedile que cree una cuenta de trabajador.' },
+        { status: 400 }
+      );
+    } else if (!emailVerificado(usuarioEmpleado)) {
+      // Sin verificar, la cuenta puede ser de otra persona y entraría al negocio.
+      return NextResponse.json(
+        { error: 'Ese email todavía no se confirmó. Pedile que entre a su cuenta y toque "Reenviar el link".' },
         { status: 400 }
       );
     }

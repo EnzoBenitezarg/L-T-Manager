@@ -17,6 +17,7 @@ model Usuario {
   nombre                String
   email                 String           @unique
   password              String? // hash bcrypt; null si entró solo con Google
+  emailVerificadoEn     DateTime? // null = todavía no demostró que el email es suyo (lib/identidad.js)
   googleSub             String?          @unique // sub del login de Google (cuentas sociales)
   avatar                String? // foto de perfil (de Google, opcional)
   tipo                  String           @default("NEGOCIO") // NEGOCIO, EMPLEADO, CLIENTE

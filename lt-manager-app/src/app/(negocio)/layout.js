@@ -1,13 +1,21 @@
+import { headers } from 'next/headers';
+import PantallaDividida from '@/components/layout/PantallaDividida';
+import Atajos from '@/components/layout/Atajos';
+import Consejo from '@/components/layout/Consejo';
 import { redirect } from 'next/navigation';
 import { getUsuario, getNegocioActivo, getMiembroActivo } from '@/lib/auth';
 import { TIPOS } from '@/lib/permisos';
 import { debeElegirPlan } from '@/lib/planes';
 import Sidebar from '@/components/layout/Sidebar';
+import { PanelProvider } from '@/components/layout/PanelContexto';
 import Pestanias from '@/components/layout/Pestanias';
 import CommandPalette from '@/components/ui/CommandPalette';
 import CobroRapido from '@/components/negocio/cobro/CobroRapido';
+import NuevoTurno from '@/components/negocio/turno/NuevoTurno';
 import AgenteProvider from '@/components/agente/AgenteProvider';
 import { ponerDemoAlDia } from '@/lib/demoViva';
+import AvisoEmail from '@/components/ui/AvisoEmail';
+import { emailVerificado } from '@/lib/identidad';
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -34,19 +42,27 @@ export default async function NegocioLayout({ children }) {
     miembro: miembro && { rol: miembro.rol, modulosPermitidos: miembro.modulosPermitidos },
   };
 
+  // Adentro del marco de la pantalla dividida no van ni el menú ni Milo.
+  const embebido = (await headers()).get('sec-fetch-dest') === 'iframe';
+
   return (
     <>
-      <div className={styles.body} data-negocio={negocio.id} data-rubro={negocio.rubro}>
-        <Sidebar {...datosMenu} usuario={{ nombre: usuario.nombre, email: usuario.email }} />
+      <div className={`${styles.body} ${embebido ? styles.embebido : ''}`} data-negocio={negocio.id} data-rubro={negocio.rubro}>
+        {!embebido && <Sidebar {...datosMenu} usuario={{ nombre: usuario.nombre, email: usuario.email }} />}
         <main className={styles.main}>
           <Pestanias {...datosMenu} />
-          {children}
+          {!embebido && !emailVerificado(usuario) && <AvisoEmail email={usuario.email} />}
+          {!embebido && <Consejo />}
+          <PanelProvider {...datosMenu}>{children}</PanelProvider>
         </main>
-        <CommandPalette />
+        <CommandPalette {...datosMenu} />
         <CobroRapido />
+        <NuevoTurno />
+        <PantallaDividida {...datosMenu} embebido={embebido} />
+        <Atajos {...datosMenu} />
       </div>
       {/* Fuera del árbol del panel: sus cambios de estado no re-renderizan las pantallas. */}
-      <AgenteProvider rubro={negocio.rubro} />
+      {!embebido && <AgenteProvider rubro={negocio.rubro} />}
     </>
   );
 }

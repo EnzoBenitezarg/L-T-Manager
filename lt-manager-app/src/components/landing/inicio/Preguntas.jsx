@@ -30,7 +30,7 @@ const PREGUNTAS = [
   },
   {
     p: '¿Puedo llevarme mis datos?',
-    r: 'Sí. Desde Configuración descargás clientes, turnos y cobros cuando quieras.',
+    r: 'Sí. Desde Ajustes descargás clientes, turnos y cobros cuando quieras.',
   },
 ];
 

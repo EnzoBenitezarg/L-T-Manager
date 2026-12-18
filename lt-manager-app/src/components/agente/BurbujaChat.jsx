@@ -7,6 +7,9 @@ import CaraMilo from '@/components/ui/CaraMilo';
 import MenuAcciones from '@/components/ui/MenuAcciones';
 import { atencionDe } from '@/lib/agente/arranques';
 import { tarjetaDe } from '@/lib/agente/propuestas';
+import { pedirGuia } from '@/lib/accionesRapidas';
+import { GUIAS } from '@/lib/guiasMilo';
+import { destinosDelMenu } from './senuelos';
 import Escribir from './chat/Escribir';
 import { Arranques, Mensaje, Pensando } from './chat/Mensaje';
 import MensajesListos from './chat/MensajesListos';
@@ -23,7 +26,6 @@ export default function BurbujaChat({
   progreso = { actual: 0, total: 0 },
   onSiguiente,
   onTerminar,
-  onOcultar,
   onNueva,
   onAgrandar,
   onReintentar,
@@ -84,6 +86,8 @@ export default function BurbujaChat({
 
   const vacio = mensajes.length === 0 && !propuesta;
   const atencion = atencionDe(pendientes);
+  const destinos = vacio ? destinosDelMenu().map((d) => d.id) : [];
+  const guias = Object.entries(GUIAS).filter(([, g]) => (!g.requiere || destinos.includes(g.requiere)) && (!g.anchoMinimo || window.innerWidth >= g.anchoMinimo));
 
   return (
     <section className={styles.panel} style={estilo} role="dialog" aria-label="Chat con Milo">
@@ -100,7 +104,6 @@ export default function BurbujaChat({
           label="Más opciones del chat"
           items={[
             { id: 'nueva', label: 'Empezar de nuevo', icono: 'plus', onClick: onNueva, oculto: vacio },
-            { id: 'ocultar', label: 'Ocultar a Milo', icono: 'minus', onClick: onOcultar },
           ]}
         />
         <button type="button" className={styles.icono} onClick={onCerrar} aria-label="Cerrar el chat" title="Cerrar">
@@ -116,6 +119,14 @@ export default function BurbujaChat({
               <p className={styles.bajada}>Contame qué pasó y lo dejo listo para que lo apruebes.</p>
             </div>
             <Arranques arranques={arranques} onCompletar={(t) => escribir.current?.completar(t)} onEnviar={onEnviar} />
+            {guias.length > 0 && (
+              <div>
+                <h3 className={styles.subtitulo}>Te muestro cómo</h3>
+                <div className={styles.guias}>
+                  {guias.map(([id, g]) => <button key={id} type="button" onClick={() => pedirGuia(id)}>{g.titulo}</button>)}
+                </div>
+              </div>
+            )}
             {ejemplos && (
               <button type="button" className={styles.fila} onClick={() => onEnviar('Cargar datos de ejemplo')}>
                 <Icono nombre="sparkles" size={20} />

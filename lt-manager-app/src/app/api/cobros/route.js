@@ -8,6 +8,7 @@ import {
   calcularPuntosGanados,
   calcularPuntosMaximosCanjeables,
 } from '@/lib/puntos';
+import { deshacerFiado, NoSePuede } from '@/lib/anulaciones';
 import { paseVigente, saldoPase } from '@/lib/pases';
 
 // GET /api/cobros — listar pagos
@@ -269,7 +270,7 @@ export async function POST(request) {
     const pct = turno.profesional?.porcentajeComision || 0;
     const comision = pct > 0 ? Number(((montoNum * pct) / 100).toFixed(2)) : 0;
 
-    const { pago, venta } = await prisma.$transaction(
+    const { pago, venta, turnoId: turnoCobrado } = await prisma.$transaction(
       async (tx) => {
         let idTurno = turno.id;
         if (!idTurno) {
@@ -300,7 +301,7 @@ export async function POST(request) {
         }
         if (todoFiado) {
           await tx.turno.update({ where: { id: idTurno }, data: { estado: 'FALTA_PAGAR' } });
-          return { pago: null, venta: null };
+          return { pago: null, venta: null, turnoId: idTurno };
         }
 
         // Registrar pago y actualizar turno a completado si no lo estaba
@@ -415,7 +416,7 @@ export async function POST(request) {
         // Cada operación se ejecuta al esperarla, dentro de la transacción.
         const resultados = [];
         for (const operacion of operaciones) resultados.push(await operacion);
-        return { pago: resultados[0], venta: indiceVenta >= 0 ? resultados[indiceVenta] : null };
+        return { pago: resultados[0], venta: indiceVenta >= 0 ? resultados[indiceVenta] : null, turnoId: idTurno };
       },
       { timeout: 15000 }
     );
@@ -460,7 +461,7 @@ export async function POST(request) {
       }
     } catch {}
 
-    return NextResponse.json({ ...pago, sellos, pase: conPase ? paseUsado : null, ventaId: venta?.id ?? null }, { status: 201 });
+    return NextResponse.json({ ...pago, turnoId: turnoCobrado, sellos, pase: conPase ? paseUsado : null, ventaId: venta?.id ?? null }, { status: 201 });
   } catch (error) {
     // Si el cobro no se concretó, el stock reservado vuelve a su lugar.
     if (!ventaConfirmada && stockReservado.length > 0) {
@@ -474,7 +475,7 @@ export async function POST(request) {
 }
 
 // PATCH /api/cobros — acciones alternativas (marcar como deuda / quitar deuda)
-// body: { turnoId, accion: 'FALTA_PAGAR' | 'CANCELAR_DEUDA' }
+// body: { turnoId, accion: 'FALTA_PAGAR' | 'CANCELAR_DEUDA' | 'DESHACER_FIADO' }
 export async function PATCH(request) {
   const ctx = await exigirModulo('cobros');
   if (ctx instanceof Response) return ctx;
@@ -483,6 +484,11 @@ export async function PATCH(request) {
     const body = await request.json();
     const { turnoId, accion } = body;
     if (!turnoId) return NextResponse.json({ error: 'Falta turno' }, { status: 400 });
+
+    if (accion === 'DESHACER_FIADO') {
+      await prisma.$transaction((tx) => deshacerFiado(tx, { turnoId: Number(turnoId), negocioId: negocio.id }), { timeout: 15000 });
+      return NextResponse.json({ ok: true });
+    }
 
     const turno = await prisma.turno.findFirst({
       where: { id: Number(turnoId), negocioId: negocio.id },
@@ -537,6 +543,7 @@ export async function PATCH(request) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof NoSePuede) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error('[cobros]', error);
     return NextResponse.json({ error: 'Error al actualizar cobro' }, { status: 500 });
   }

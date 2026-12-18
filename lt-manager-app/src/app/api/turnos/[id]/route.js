@@ -4,7 +4,7 @@ import { exigirModulo } from '@/lib/apiSegura';
 import { validarTurno, ESTADOS_TURNO } from '@/lib/turnos';
 import { bloquearDia } from '@/lib/agenda';
 import { parseConfig } from '@/lib/negocioConfig';
-import { generarOfertaCancelacion } from '@/lib/jobs';
+import { generarOfertaCancelacion, revertirOfertaCancelacion } from '@/lib/jobs';
 
 // PATCH /api/turnos/[id] — cambiar estado y/o reprogramar día, hora, cliente, servicio, profesional
 export async function PATCH(request, { params }) {
@@ -194,6 +194,10 @@ export async function PATCH(request, { params }) {
       } catch (error) {
         console.error('Error al ofertar el hueco cancelado:', error);
       }
+    }
+
+    if (turno.estado === 'CANCELADO' && data.estado === 'PENDIENTE') {
+      await revertirOfertaCancelacion(negocio, turno).catch((error) => console.error('Error al revertir la oferta del hueco:', error));
     }
 
     return NextResponse.json(actualizado);

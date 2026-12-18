@@ -108,7 +108,7 @@ export async function validarTurno({ negocioId, inicio, duracion, profesionalId,
     const tFin = finDelTurno(tIni, t.duracionOverride || t.servicio?.duracion || 0);
     if (ini < tFin && fin > tIni) {
       const nombre = t.cliente?.nombre || 'otro turno';
-      const hora = tIni.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      const hora = tIni.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
       errores.push(`Se superpone con ${nombre} (que arranca a las ${hora}).`);
       break;
     }

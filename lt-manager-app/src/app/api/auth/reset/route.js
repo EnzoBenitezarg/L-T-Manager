@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
 import { verificarTokenReset } from '@/lib/tokens';
+import { validarPassword } from '@/lib/password';
 import { ipDe, claveDe, excedido, respuestaLimite } from '@/lib/rateLimit';
 
 export async function POST(request) {
@@ -16,15 +17,18 @@ export async function POST(request) {
 
     const dato = verificarTokenReset(token);
     if (!dato) return NextResponse.json({ error: 'El link es inválido o expiró' }, { status: 400 });
-    if (!password || typeof password !== 'string' || password.length < 8) {
-      return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 });
-    }
+    const problema = validarPassword(password, { email: dato.email });
+    if (problema) return NextResponse.json({ error: problema }, { status: 400 });
     const usuario = await prisma.usuario.findUnique({ where: { email: dato.email } });
-    if (!usuario) return NextResponse.json({ error: 'El link es inválido o expiró' }, { status: 400 });
+    if (!usuario || (usuario.sesionVersion ?? 0) !== dato.version) {
+      return NextResponse.json({ error: 'El link es inválido o expiró' }, { status: 400 });
+    }
     await prisma.usuario.update({
       where: { email: dato.email },
       data: {
         password: await hashPassword(password),
+        // El link llegó a ese correo: queda verificado.
+        emailVerificadoEn: usuario.emailVerificadoEn ?? new Date(),
         // Revoca todas las sesiones abiertas: cualquiera que tenga la cookie
         // vieja (por ejemplo el que robó el acceso) queda fuera.
         sesionVersion: { increment: 1 },

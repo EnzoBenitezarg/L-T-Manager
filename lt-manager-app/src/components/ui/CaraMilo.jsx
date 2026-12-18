@@ -1,14 +1,18 @@
-// La cara de Milo (el ayudante). No es el logo: el logo es <Marca />.
+import Sprite from '@/components/agente/Sprite';
+import { caja, rasterizar } from '@/lib/agente/pixel';
+
+const CABEZA = rasterizar([caja(3, 3, 26, 26, 'currentColor', 9)]);
+
+// La cara de Milo (el ayudante), en pixel art. No es el logo: el logo es <Marca />.
 // Toma el color del texto que la rodea (amarillo de Milo en los estilos).
 export default function CaraMilo({ size = 32, className = '' }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="11" fill="currentColor" />
-      <circle cx="11.5" cy="14" r="4.4" fill="#fff" />
-      <circle cx="20.5" cy="14" r="4.4" fill="#fff" />
-      <circle cx="12.1" cy="14.7" r="2" fill="#14241f" />
-      <circle cx="21.1" cy="14.7" r="2" fill="#14241f" />
-      <path d="M12 22q4 3.4 8 0" fill="none" stroke="#14241f" strokeWidth="2" strokeLinecap="round" />
+    <svg className={className} width={size} height={size} viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      <Sprite capa={CABEZA} />
+      <path fill="#fff" d="M8 10h6v10H8zM18 10h6v10h-6z" />
+      <path fill="#1d1a2b" d="M10 14h4v5h-4zM20 14h4v5h-4z" />
+      <path fill="#fff" d="M12 14h2v2h-2zM22 14h2v2h-2z" />
+      <path fill="#1d1a2b" d="M11 22h2v2h-2zM13 24h6v2h-6zM19 22h2v2h-2z" />
     </svg>
   );
 }

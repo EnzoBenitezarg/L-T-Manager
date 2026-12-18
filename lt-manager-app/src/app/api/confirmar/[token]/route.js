@@ -4,6 +4,21 @@ import { parseConfig } from '@/lib/negocioConfig';
 import { generarOfertaCancelacion } from '@/lib/jobs';
 import { obtenerSlotsLibres, bloquearDia } from '@/lib/agenda';
 import { validarTurno } from '@/lib/turnos';
+import { claveDe, excedido, respuestaLimite, HORA } from '@/lib/rateLimit';
+
+// Cambiar o anular un turno pide los últimos 4 dígitos del teléfono: el link se
+// reenvía por WhatsApp. Son 10.000 combinaciones, así que los fallos se cuentan.
+async function rechazoPorTelefono(turno, ingresado) {
+  const compuertas = [{ clave: claveDe('confirmar:tel', turno.id, HORA), limite: 5 }];
+  const opciones = { ventanaMs: HORA };
+  const bloqueado = await excedido(compuertas, { ...opciones, contar: false });
+  if (bloqueado) return respuestaLimite(bloqueado);
+  const guardado = String(turno.cliente?.telefono || '').replace(/\D/g, '');
+  const digitos = String(ingresado || '').replace(/\D/g, '');
+  if (digitos.length >= 4 && guardado.endsWith(digitos)) return null;
+  await excedido(compuertas, opciones);
+  return NextResponse.json({ error: 'El teléfono no coincide con el de la reserva' }, { status: 403 });
+}
 
 // GET /api/confirmar/[token] — información pública de un turno para confirmar/cancelar
 export async function GET(request, { params }) {
@@ -65,14 +80,8 @@ export async function POST(request, { params }) {
     }
 
     if (accion === 'cancelar') {
-      const telefonoGuardado = String(turno.cliente?.telefono || '').replace(/\D/g, '');
-      const telefonoIngresado = String(body.telefono || '').replace(/\D/g, '');
-      if (!telefonoIngresado || telefonoIngresado.length < 4 || !telefonoGuardado.endsWith(telefonoIngresado)) {
-        return NextResponse.json(
-          { error: 'El teléfono no coincide con el de la reserva' },
-          { status: 403 }
-        );
-      }
+      const rechazo = await rechazoPorTelefono(turno, body.telefono);
+      if (rechazo) return rechazo;
       const actualizado = await prisma.turno.update({
         where: { id: turno.id },
         data: { estado: 'CANCELADO', confirmado: false, confirmadoEn: null },
@@ -131,6 +140,8 @@ export async function POST(request, { params }) {
 
       // etapa 'confirmar' — revalida en el server y mueve la fecha del turno.
       if (etapa === 'confirmar') {
+        const rechazo = await rechazoPorTelefono(turno, body.telefono);
+        if (rechazo) return rechazo;
         const { nuevaFecha } = body;
         if (!nuevaFecha) {
           return NextResponse.json({ error: 'Faltó la nueva fecha' }, { status: 400 });

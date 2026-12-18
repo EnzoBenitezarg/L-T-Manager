@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { idDelNegocio } from '@/lib/pertenencia';
 import { exigirNegocio, exigirAdmin } from '@/lib/apiSegura';
 import { lugaresDisponibles } from '@/lib/clases';
 
@@ -82,6 +83,9 @@ export async function POST(request) {
       return NextResponse.json({ error: 'El cupo tiene que ser 1 o más' }, { status: 400 });
     }
 
+    const profesionalId = await idDelNegocio(prisma.miembro, body.profesionalId, negocio.id);
+    if (profesionalId === false) return NextResponse.json({ error: 'Ese profesional no es de este negocio' }, { status: 400 });
+
     const clase = await prisma.clase.create({
       data: {
         negocioId: negocio.id,
@@ -90,7 +94,7 @@ export async function POST(request) {
         hora,
         duracion: Number(body.duracion) > 0 ? Number(body.duracion) : 60,
         cupo,
-        profesionalId: Number(body.profesionalId) || null,
+        profesionalId,
       },
     });
     return NextResponse.json(clase, { status: 201 });

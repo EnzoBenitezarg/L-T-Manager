@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 
+import { RUTAS_PANEL } from './src/lib/pantallasPanel.mjs';
+
 const esDev = process.env.NODE_ENV === 'development';
 
 // CSP estático, la variante que Next documenta para apps que no usan nonces
@@ -55,9 +57,21 @@ const nextConfig = {
   // Los errores y avisos del navegador salen también en la terminal de `next dev`:
   // así abrir-bt-manager.bat los junta con los del servidor (scripts/depurar.mjs).
   logging: { browserToTerminal: 'warn' },
+  // La caché en disco de `next dev` se corrompió y daba 404 en rutas que existen
+  // (/api/clientes/[id], /api/auth/login). Sin ella el primer arranque tarda un poco más.
+  experimental: { turbopackFileSystemCacheForDev: false },
   async headers() {
     return [
       { source: '/(.*)', headers: headersSeguridad },
+      // Pantalla dividida: el panel puede mostrar sus propias pantallas en un marco.
+      // Solo desde este mismo sitio y solo esas rutas; de afuera sigue prohibido.
+      {
+        source: `/:pantalla(${RUTAS_PANEL.join('|')})/:resto*`,
+        headers: [
+          { key: 'Content-Security-Policy', value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
       // La vista previa de "Tu página" muestra la página pública dentro de un
       // marco del propio panel. Solo ahí se permite enmarcar, y solo desde este
       // mismo sitio. Gana porque va después (Next aplica la última coincidencia).

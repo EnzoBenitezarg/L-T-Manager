@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 propuestas | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+main { max-width: 1240px; margin: auto; padding: 2.5rem 1.25rem 4rem; }
+main > p { max-width: 65ch; margin-top: .5rem; color: var(--text-2); }
+ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 1.5rem; margin-top: 2rem; }
+li a { display: grid; gap: .35rem; color: inherit; text-decoration: none; }
+li a:hover .mini { border-color: var(--accent); }
+.mini { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 2px solid var(--border); border-radius: var(--r-lg); background: var(--surface); container-type: inline-size; }
+.mini iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; transform: scale(var(--e, .28)); pointer-events: none; }
+li p { color: var(--text-2); }
+li small { color: var(--text-3); }
+</style>
+</head>
+<body>
+<main>
+<h1>10 formas de usar B&amp;T Manager</h1>
+<p>Cada una es una prueba con datos inventados: no toca la app ni la base y al recargar vuelve a empezar. Todas cobran, dan turnos y entienden algunas frases para Milo, que acá funciona con reglas y sin IA.</p>
+<ul>
+<li><a href="01-barra-completa.html"><div class="mini" aria-hidden="true"><iframe src="01-barra-completa.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>1. Barra completa</h2><p>Barra lateral con todo a la vista, buscador y botón Nuevo.</p><small>Se usa en: El SaaS clásico (AgendaPro, Fresha)</small></a></li>
+<li><a href="02-menu-superior.html"><div class="mini" aria-hidden="true"><iframe src="02-menu-superior.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>2. Menú superior</h2><p>Sin barra lateral. El día contado en una frase que se toca.</p><small>Se usa en: Stripe, Square</small></a></li>
+<li><a href="03-bandeja.html"><div class="mini" aria-hidden="true"><iframe src="03-bandeja.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>3. Bandeja</h2><p>Milo trae los pendientes y vos aprobás uno por uno, con teclado.</p><small>Se usa en: Linear, Superhuman</small></a></li>
+<li><a href="04-mostrador.html"><div class="mini" aria-hidden="true"><iframe src="04-mostrador.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>4. Mostrador</h2><p>Pantalla táctil con sillones, teclas grandes y cuenta.</p><small>Se usa en: Punto de venta (Square, Toast)</small></a></li>
+<li><a href="05-agenda-central.html"><div class="mini" aria-hidden="true"><iframe src="05-agenda-central.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>5. Agenda central</h2><p>El calendario es la casa. Al lado, a quién atender o cobrar.</p><small>Se usa en: Calendly, Booksy</small></a></li>
+<li><a href="06-tablero.html"><div class="mini" aria-hidden="true"><iframe src="06-tablero.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>6. Tablero</h2><p>Bloques que movés, agrandás u ocultás.</p><small>Se usa en: Notion, paneles a medida</small></a></li>
+<li><a href="07-escritorio.html"><div class="mini" aria-hidden="true"><iframe src="07-escritorio.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>7. Mesa de trabajo</h2><p>Una pantalla por vez, y si querés la dividís en paneles. Gráficos y un Milo que maneja todo.</p><small>Se usa en: Espacios de trabajo (Linear, Arc, Notion)</small></a></li>
+<li><a href="08-milo-al-lado.html"><div class="mini" aria-hidden="true"><iframe src="08-milo-al-lado.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>8. Milo al lado</h2><p>La app a la izquierda y Milo siempre al costado, según la pantalla.</p><small>Se usa en: Copilotos (GitHub, Intercom)</small></a></li>
+<li><a href="09-encargado.html"><div class="mini" aria-hidden="true"><iframe src="09-encargado.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>9. Encargado</h2><p>Milo trabaja para vos: permisos, aprobaciones y registro.</p><small>Se usa en: Agente como servicio</small></a></li>
+<li><a href="10-parte-del-dia.html"><div class="mini" aria-hidden="true"><iframe src="10-parte-del-dia.html" tabindex="-1" loading="lazy" title=""></iframe></div><h2>10. Parte del día</h2><p>Una sola columna: el día en orden, con la barra de Milo abajo.</p><small>Se usa en: Línea de tiempo, chat primero</small></a></li>
+</ul>
+</main>
+<script>
+const ajustar = () => document.querySelectorAll('.mini').forEach((m) => m.style.setProperty('--e', m.clientWidth / 1280));
+ajustar(); addEventListener('resize', ajustar);
+try { document.documentElement.dataset.tema = localStorage.getItem('bt-proto-tema') || ''; } catch {}
+</script>
+</body>
+</html>

@@ -1,33 +1,10 @@
-import crypto from 'node:crypto';
+import { hmac, firmaValida } from './secreto.js';
 
-const SECRET =
-  process.env.SESSION_SECRET ||
-  (process.env.NODE_ENV === 'production' ? null : 'lT-manager-secret-local-dev-2026');
-
-function obtenerSecret() {
-  if (!SECRET) {
-    throw new Error(
-      'SESSION_SECRET no está definido. Configurá la variable de entorno SESSION_SECRET antes de arrancar en producción.'
-    );
-  }
-  return SECRET;
-}
-
-function hmac(dato) {
-  return crypto.createHmac('sha256', obtenerSecret()).update(dato).digest('base64url');
-}
-
-function firmaValida(a, b) {
-  const bufA = Buffer.from(String(a));
-  const bufB = Buffer.from(String(b));
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-export function firmaRefreshToken(email) {
-  const exp = Date.now() + 60 * 60 * 1000;
-  const cuerpo = `${email}|${exp}|${hmac(`${email}|${exp}`)}`;
-  return Buffer.from(cuerpo, 'utf8').toString('base64url');
+// Lleva la versión de sesión del usuario: al cambiar la clave la versión sube
+// y el mismo link ya no sirve otra vez.
+export function firmaRefreshToken(email, version = 0) {
+  const cuerpo = `${email}|${Date.now() + 60 * 60 * 1000}|${version}`;
+  return Buffer.from(`${cuerpo}|${hmac(cuerpo)}`, 'utf8').toString('base64url');
 }
 
 export function verificarTokenReset(token) {
@@ -38,12 +15,12 @@ export function verificarTokenReset(token) {
   } catch {
     return null;
   }
-  const [email, expStr, firma, ...sobrante] = contenido.split('|');
-  if (!email || !expStr || !firma || sobrante.length) return null;
-  if (!firmaValida(hmac(`${email}|${expStr}`), firma)) return null;
+  const [email, expStr, version, firma, ...sobrante] = contenido.split('|');
+  if (!email || !expStr || !version || !firma || sobrante.length) return null;
+  if (!firmaValida(hmac(`${email}|${expStr}|${version}`), firma)) return null;
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || exp < Date.now()) return null;
-  return { email };
+  return { email, version: Number(version) };
 }
 
 export function generarTokenValorar({ negocioId, clienteId, turnoId }) {
@@ -68,4 +45,20 @@ export function verificarTokenValorar(token) {
     return null;
   }
   return { negocioId, clienteId, turnoId };
+}
+
+export const VIGENCIA_VERIFICACION_MS = 24 * 60 * 60 * 1000;
+// Prefijo propio en la firma: un link de verificación no sirve para otra cosa.
+const firmaDeEmail = (cuerpo) => hmac(`verificar-email\n${cuerpo}`);
+
+export function firmaVerificacionEmail(usuarioId, email, ahora = Date.now()) {
+  const cuerpo = Buffer.from(JSON.stringify([usuarioId, email, ahora + VIGENCIA_VERIFICACION_MS])).toString('base64url');
+  return `${cuerpo}.${firmaDeEmail(cuerpo)}`;
+}
+
+export function verificarTokenEmail(token, ahora = Date.now()) {
+  const [cuerpo, firma, ...sobrante] = String(token || '').split('.');
+  if (!cuerpo || !firma || sobrante.length || !firmaValida(firmaDeEmail(cuerpo), firma)) return null;
+  const [usuarioId, email, vence] = JSON.parse(Buffer.from(cuerpo, 'base64url').toString('utf8'));
+  return vence >= ahora ? { usuarioId, email } : null;
 }

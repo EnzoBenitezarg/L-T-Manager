@@ -1,0 +1,24 @@
+/* Segunda pantalla, fija a la derecha. El ancho vive en --lado-w. */
+.lado { position: fixed; inset: 0 0 0 auto; z-index: 90; display: flex; flex-direction: column; border-left: 1px solid var(--c-border); background: var(--c-bg); animation: entra 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes entra { from { transform: translateX(24px); opacity: 0; } }
+
+.divisor { position: absolute; inset: 0 auto 0 -6px; z-index: 2; width: 12px; cursor: col-resize; touch-action: none; }
+.divisor::after { content: ''; position: absolute; top: calc(50% - 24px); left: 4px; width: 4px; height: 48px; border-radius: 4px; background: var(--c-surface-3); transition: background-color var(--t-fast), height var(--t-fast); }
+.divisor:hover::after, .divisor:focus-visible::after, .divisor:active::after { top: calc(50% - 40px); height: 80px; background: var(--c-accent); }
+
+.cabecera { display: flex; flex: none; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--c-border); background: var(--c-surface); }
+.elegir { flex: 1; min-width: 0; min-height: 40px; margin-right: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); font: 600 0.9375rem var(--font); }
+.boton { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--r-sm); color: var(--c-text-2); transition: background-color var(--t-fast), color var(--t-fast); }
+.boton i { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
+.marco { flex: 1; width: 100%; border: 0; background: var(--c-bg); }
+
+.soltar { position: fixed; inset: var(--sp-3) var(--sp-3) var(--sp-3) 60%; z-index: 200; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); border: 2px dashed var(--c-accent); border-radius: var(--r-md); background: color-mix(in srgb, var(--c-accent) 14%, var(--c-surface)); color: var(--c-accent-ink); font-weight: 700; text-align: center; pointer-events: none; opacity: 0.94; }
+
+.menu { position: fixed; z-index: 400; display: flex; flex-direction: column; min-width: 236px; padding: var(--sp-1); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+.menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--c-text); font-size: 0.9375rem; text-align: left; }
+.menu button:hover, .menu button:focus-visible { background: var(--c-surface-2); }
+.menu kbd { font: 600 0.75rem var(--font); color: var(--c-text-3); }
+
+@media (hover: hover) { .boton:hover { background: var(--c-surface-2); color: var(--c-text); } }
+@media (max-width: 768px) { .lado, .soltar, .menu { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lado { animation: none; } }

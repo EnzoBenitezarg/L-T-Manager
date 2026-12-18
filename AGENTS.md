@@ -58,12 +58,21 @@ Demo: `demo@ltmanager.com` / `demo1234` (Barbería Demo, plan EMPRESA). Cliente:
 - **Cobrar un turno:** un solo panel, `components/negocio/cobro/CobroRapido.jsx`, montado en el layout del panel. Se abre desde cualquier pantalla con `abrirCobro()` / `abrirCobro({ turno })` y las pantallas se actualizan con `useCobroHecho` (ambos en `lib/cobroRapido.js`). No armar otro formulario de cobro de turnos.
 - **Números que cargan:** `components/ui/Cifra.jsx` muestra un hueco gris mientras carga, nunca un 0 falso.
 - **Menú:** 5 secciones fijas en `lib/menu.js` (Hoy, Agenda o Stock, Caja, Clientes, Negocio); cada pantalla vive en una sola sección como pestaña. No hay "Más". Pantalla nueva: sumarla a una sección o el test de `menu.test.mjs` falla.
+- **"+ Nuevo" y paneles globales:** `lib/accionesRapidas.js` (eventos de ventana). Turno nuevo: un solo panel, `components/negocio/turno/NuevoTurno.jsx`, con `abrirTurno()`; los huecos salen de `/api/turnos/libres`. No armar otro formulario de turnos.
+- **Caja:** pestañas en `vistas` de `lib/menu.js` (Cobrar, Vender, Fiado, Gastos, Movimientos). El encabezado y el cierre son `components/negocio/caja/CajaHoy.jsx`; si cambia la plata, avisar con `avisarCaja()`.
+- **Deshacer:** `lib/anulaciones.js` (servidor, dentro de una transacción, hasta 10 minutos, nunca MercadoPago) y `lib/deshacer.js` (pantallas). Toda anulación de plata pasa por ahí.
+- **Filas de listas:** una acción visible y el resto en `MenuAcciones`, máximo 5. La ficha del cliente es `/clientes?ficha=ID`.
+- **Pantalla dividida y atajos:** `components/layout/PantallaDividida.jsx` (la derecha es un iframe de la misma ruta; lista en `lib/pantallasPanel.mjs`, helpers en `lib/dividir.js`) y `Atajos.jsx`. Letra grande en `lib/letra.js`.
+- **`next dev` sin caché en disco:** `turbopackFileSystemCacheForDev: false` en `next.config.mjs`, porque se corrompió y daba 404 en rutas que existen.
 - **Hoy:** `lib/hoy/propuestas.js` (puro: elige hasta 3, cobrar > fiado > stock) y `lib/hoy/datos.js` (consultas). `GET /api/hoy`, componente `components/negocio/hoy/Propuestas.jsx`. "Ahora no" se guarda en el navegador.
 - **Rubros en pausa:** `EN_PAUSA` en `lib/rubros.js`. Al crear un negocio se usa `rubroParaAlta` / `RUBROS_PARA_ALTA`; editar uno existente sigue con `rubroValido`. La landing usa `SEGMENTOS_VISIBLES` (`lib/landingRubros.js`).
 - **Importar clientes:** `lib/importarClientes.js` (puro: lee columnas de Excel/CSV, marca repetidos). `POST /api/clientes/importar` con `revisar: true` solo muestra; con `clientes: [...]` guarda.
 - **Comisiones:** la cuenta vive en `lib/comisiones.js` y la usan `/api/comisiones` y Milo (`consultas.js`). Los textos de plata y fechas de Milo están en `lib/agente/textos.js`.
 - **Prueba gratis:** `DIAS_TRIAL` en `planes.js` (14 días). Todos los textos lo leen de ahí.
 - **Fotos:** `fotosPagina.js` las pasa a AVIF con `sharp` y las guarda en `storage/paginas/<id>/`. En Vercel esa carpeta se borra en cada deploy: falta almacenamiento externo (ver `docs/PRECIOS.md`).
+- **Milo en pantalla:** pixel art sobre grilla de 32x32 (`lib/agente/pixel.js` rasteriza, `formasPixel.js` tiene un dibujo por rubro). Siempre visible salvo en `/ia`; se arrastra (o se mueve con las flechas) y se achica; el lugar queda en `components/agente/lugar.js`.
+- **Email verificado:** `Usuario.emailVerificadoEn` (null = sin confirmar; no bloquea el ingreso). Lo que se concede "por email" (admin por `ADMIN_EMAILS`, reclamar una ficha en `lib/fichaReserva.js`, sumar al equipo una cuenta existente) pregunta `emailVerificado()` de `lib/identidad.js`. Link: `lib/verificacionEmail.js`, pantalla `/verificar/[token]` (pide la sesión de esa cuenta), aviso `components/ui/AvisoEmail.jsx`.
+- **Seguridad:** todo id que llega del navegador se valida con `lib/pertenencia.js`; CSV con `lib/csv.js`; sesiones en `lib/sesion.js` y secreto en `lib/secreto.js`.
 - **Agente:** `components/agente/` (bichito, burbuja), `lib/agente/` (contexto, router local). `POST /api/agente` propone; `POST /api/ia/accion` aplica lo aprobado con `iaHerramientas.js`; las cuentas de plata, en `iaPlata.js` y `abonos.js`.
   - Orden de una respuesta, del más barato al más caro: `intenciones.js` (saludos), `respuestasLocales.js` (preguntas comunes contestadas con `consultas.js`, sin IA), y recién después el modelo. Si al modelo le faltan datos devuelve `consultar`, el servidor corre esas consultas (solo leen) y hay una segunda vuelta.
   - Un cliente que no existe se crea en la misma tarjeta: la acción queda con `cliente: { nuevo }` y `dependeDe`, y `/api/ia/accion` la aplica con el id real (`clienteNuevoId`).
@@ -96,7 +105,7 @@ El panel está bastante completo: Panel, Turnos, Clientes, Cobros, Ventas, Servi
 - **Reservas:** toda reserva usa `bloquearDia` + `validarTurno` dentro de la transacción, o se pisan turnos.
 - **Cron:** Vercel llama con GET y necesita `CRON_SECRET`. En desarrollo no pide clave: abrir `/api/cron/*` ejecuta de verdad sobre la base.
 - **Un solo motor de IA:** `/api/agente` propone y `/api/ia/accion` aplica lo aprobado, con `src/lib/iaHerramientas.js`. Nada de IA escribe en la base sin pasar por ahí. `/api/ia` es un alias.
-- **Marcos (iframe):** `next.config.mjs` prohíbe enmarcar la app (`frame-ancestors 'none'`). La única excepción es `/reservar/:id?previa=1` desde el mismo sitio, para la vista previa de Tu página. Si cambiás la CSP, mantené esa regla al final.
+- **Marcos (iframe):** `next.config.mjs` prohíbe enmarcar la app (`frame-ancestors 'none'`). Excepciones, solo desde el mismo sitio: `/reservar/:id?previa=1` (vista previa de Tu página) y las pantallas del panel (`RUTAS_PANEL`, para la pantalla dividida). Si cambiás la CSP, mantené esa regla al final.
 - **Nombres inconsistentes:** menú "Números" vs página "Panorama"; plan "Multi" vs "EMPRESA".
 
 ## El vault (documentación para el usuario)

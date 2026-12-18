@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { exigirAdmin } from '@/lib/apiSegura';
-import { ROLES, ROL_ETIQUETA } from '@/lib/permisos';
+import { ROLES, ROL_ETIQUETA, puedeEditarMiembro } from '@/lib/permisos';
 
 async function cargarMiembro(negocioId, id) {
   return prisma.miembro.findFirst({
@@ -19,6 +19,9 @@ export async function PATCH(request, { params }) {
   const { id } = await params;
   const target = await cargarMiembro(negocio.id, id);
   if (!target) return NextResponse.json({ error: 'Ese miembro no existe' }, { status: 404 });
+  if (!puedeEditarMiembro(usuario, negocio, ctxGuard.miembro, target)) {
+    return NextResponse.json({ error: 'Solo el dueño puede cambiar su propia ficha' }, { status: 403 });
+  }
 
   const body = await request.json();
   const data = {};
@@ -89,7 +92,7 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const target = await cargarMiembro(negocio.id, id);
   if (!target) return NextResponse.json({ error: 'Ese miembro no existe' }, { status: 404 });
-  if (target.rol === ROLES.DUENIO) {
+  if (target.rol === ROLES.DUENIO || target.usuarioId === negocio.usuarioId) {
     return NextResponse.json({ error: 'No se puede quitar al dueño del negocio' }, { status: 400 });
   }
   if (usuario.id === target.usuarioId) {

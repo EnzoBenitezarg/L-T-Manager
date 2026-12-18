@@ -190,6 +190,27 @@ export function libresDelDia({
   return libres;
 }
 
+// Ratos sin nadie en la agenda, para mostrarlos como un renglón más del día.
+// Solo los que alcanzan para dar un turno (`largo` minutos o más).
+export function huecosDelDia({ tramos, bloqueos = [], turnos = [], minimo = 0, largo = 30 }) {
+  if (minimo == null) return [];
+  const desdeAhora = Math.ceil(minimo / 15) * 15;
+  const ocupado = [...bloqueos.map((b) => [b.desde, b.hasta]), ...turnos.map((t) => [t.ini, t.fin])].sort((a, b) => a[0] - b[0]);
+  const huecos = [];
+  const sumar = (a, b) => { if (b - a >= largo) huecos.push({ desde: aHora(a), hasta: aHora(b) }); };
+  for (const [abre, cierra] of tramos) {
+    let libre = Math.max(abre, desdeAhora);
+    for (const [ini, fin] of ocupado) {
+      if (fin <= libre) continue;
+      if (ini >= cierra) break;
+      sumar(libre, ini);
+      libre = fin;
+    }
+    sumar(libre, cierra);
+  }
+  return huecos;
+}
+
 // Con "cualquiera", el turno va al profesional libre con menos turnos ese día.
 export function repartir(libres, turnos) {
   if (!libres?.length) return null;

@@ -6,6 +6,7 @@ import prisma from './prisma';
 import { crearSesion } from './auth';
 import { TIPOS } from './permisos';
 import { puedeEntrarAlPanel } from './planes';
+import { cambiosPorGoogle } from './identidad';
 
 // Cookie que guarda state + PKCE verifier del flujo de Google (10 min).
 const COOKIE_OAUTH = 'lt_oauth';
@@ -151,17 +152,20 @@ export async function callbackGoogle(request) {
         email,
         password: null,
         googleSub: claims.sub,
+        emailVerificadoEn: new Date(),
         avatar: claims.picture || null,
       },
       include: { negocios: { orderBy: { creadoEn: 'asc' } } },
     });
-  } else if (!usuario.googleSub) {
-    // Ya existía con email + contraseña: quedan vinculadas y sirve cualquiera de los dos.
-    usuario = await prisma.usuario.update({
-      where: { id: usuario.id },
-      data: { googleSub: claims.sub, avatar: claims.picture || usuario.avatar || null },
-      include: { negocios: { orderBy: { creadoEn: 'asc' } } },
-    });
+  } else {
+    const cambios = cambiosPorGoogle(usuario, { email, sub: claims.sub });
+    if (cambios) {
+      usuario = await prisma.usuario.update({
+        where: { id: usuario.id },
+        data: { ...cambios, ...(cambios.googleSub && { avatar: claims.picture || usuario.avatar || null }) },
+        include: { negocios: { orderBy: { creadoEn: 'asc' } } },
+      });
+    }
   }
 
   await crearSesion(usuario.id);

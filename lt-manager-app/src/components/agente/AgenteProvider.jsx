@@ -1,5 +1,7 @@
 'use client';
 
+import { escucharGuia, escucharMilo, publicarMilo } from '@/lib/accionesRapidas';
+import { GUIAS } from '@/lib/guiasMilo';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Mascota from './Mascota';
@@ -9,6 +11,9 @@ import { elegirDestino, esPregunta, normalizar } from '@/lib/agente/router';
 import { aplicarAcciones } from '@/lib/agente/propuestas';
 import { guiaPara } from '@/lib/agente/guias';
 import { arranquesPara } from '@/lib/agente/arranques';
+import { useCobroHecho } from '@/lib/cobroRapido';
+import { guardarLugar, leerLugar } from './lugar';
+import Icono from '@/components/ui/Icono';
 import { FLOTANTE, HISTORIAL, charlaDesdeFlotante, guardar, horaActual, leer } from '@/lib/agente/memoria';
 import styles from './agente.module.css';
 
@@ -22,8 +27,10 @@ function esMovil() {
   return typeof window !== 'undefined' && window.innerWidth <= 768;
 }
 
-function tamBicho() {
-  return esMovil() ? 60 : 76;
+// La mascotita mide 52; entero, 96 (3 pixeles de pantalla por pixel) o 64 en el celular.
+function tamBicho(mini = false) {
+  if (mini) return 52;
+  return esMovil() ? 64 : 96;
 }
 
 const AgenteCtx = createContext(null);
@@ -36,12 +43,18 @@ export function useAgente() {
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function casaActual() {
+// Con la pantalla dividida, Milo se queda del lado izquierdo.
+function anchoUtil() {
+  const lado = getComputedStyle(document.documentElement).getPropertyValue('--lado-w');
+  return window.innerWidth - (parseFloat(lado) || 0);
+}
+
+function casaActual(mini) {
   if (typeof window === 'undefined') return { x: 0, y: 0 };
-  const TAM = tamBicho();
+  const TAM = tamBicho(mini);
   const abajo = esMovil() ? 72 : MARGEN;
   const lado = esMovil() ? 8 : MARGEN;
-  return { x: window.innerWidth - TAM - lado, y: window.innerHeight - TAM - abajo };
+  return { x: anchoUtil() - TAM - lado, y: window.innerHeight - TAM - abajo };
 }
 
 // El bichito no entra en la franja del menú lateral.
@@ -52,11 +65,23 @@ function limiteIzquierda() {
   return (parseFloat(valor) || 0) + 8;
 }
 
-function dentroDePantalla({ x, y }) {
+function dentroDePantalla({ x, y }, mini) {
   return {
-    x: Math.min(Math.max(x, limiteIzquierda()), window.innerWidth - tamBicho() - 8),
-    y: Math.min(Math.max(y, 8), window.innerHeight - tamBicho() - 8),
+    x: Math.min(Math.max(x, limiteIzquierda()), anchoUtil() - tamBicho(mini) - 8),
+    y: Math.min(Math.max(y, 8), window.innerHeight - tamBicho(mini) - 8),
   };
+}
+
+// El lugar se guarda como distancia a la esquina de abajo a la derecha: así
+// queda igual aunque cambie el tamaño de la ventana.
+function desdeEsquina(esquina, mini) {
+  const TAM = tamBicho(mini);
+  return dentroDePantalla({ x: anchoUtil() - TAM - esquina.r, y: window.innerHeight - TAM - esquina.b }, mini);
+}
+
+function aEsquina(pos, mini) {
+  const TAM = tamBicho(mini);
+  return { r: anchoUtil() - TAM - pos.x, b: window.innerHeight - TAM - pos.y };
 }
 
 function areaSolape(a, b) {
@@ -71,7 +96,7 @@ function colocarCerca(r) {
   const TAM = tamBicho();
   const hueco = 20;
   const minX = limiteIzquierda();
-  const maxX = window.innerWidth - TAM - 8;
+  const maxX = anchoUtil() - TAM - 8;
   const maxY = window.innerHeight - TAM - (esMovil() ? 72 : 8);
   const centroX = r.left + r.width / 2 - TAM / 2;
   const centroY = r.top + r.height / 2 - TAM / 2;
@@ -112,14 +137,14 @@ function calcularBurbuja(pos, marca) {
   const derecha = { left: pos.x + TAM + 12, top: pos.y + TAM / 2 - alto / 2 };
   const izquierda = { left: pos.x - ancho - 12, top: pos.y + TAM / 2 - alto / 2 };
 
-  const cabe = (c) => c.left >= 12 && c.left + ancho <= window.innerWidth - 12;
+  const cabe = (c) => c.left >= 12 && c.left + ancho <= anchoUtil() - 12;
   const zona = marca
     ? { x: marca.x - 8, y: marca.y - 8, w: marca.w + 16, h: marca.h + 16 }
     : null;
 
   const tapa = (c) => (zona ? areaSolape({ x: c.left, y: c.top, w: ancho, h: alto }, zona) > 0 : false);
 
-  const preferida = pos.x + TAM / 2 < window.innerWidth / 2 ? derecha : izquierda;
+  const preferida = pos.x + TAM / 2 < anchoUtil() / 2 ? derecha : izquierda;
   const alterna = preferida === derecha ? izquierda : derecha;
 
   let elegida = null;
@@ -131,7 +156,7 @@ function calcularBurbuja(pos, marca) {
   if (!elegida) return undefined;
 
   return {
-    left: Math.min(Math.max(elegida.left, 12), window.innerWidth - ancho - 12),
+    left: Math.min(Math.max(elegida.left, 12), anchoUtil() - ancho - 12),
     top: Math.min(Math.max(elegida.top, 12), window.innerHeight - alto - 12),
     right: 'auto',
     bottom: 'auto',
@@ -147,9 +172,9 @@ function calcularChat(pos) {
   const izquierda = pos.x - ancho - 12;
   const derecha = pos.x + tamBicho() + 12;
   const entraIzq = izquierda >= 12;
-  const entraDer = derecha + ancho <= window.innerWidth - 12;
-  const alCentro = pos.x + tamBicho() / 2 > window.innerWidth / 2;
-  const left = entraIzq && (alCentro || !entraDer) ? izquierda : entraDer ? derecha : Math.max(12, window.innerWidth - ancho - 12);
+  const entraDer = derecha + ancho <= anchoUtil() - 12;
+  const alCentro = pos.x + tamBicho() / 2 > anchoUtil() / 2;
+  const left = entraIzq && (alCentro || !entraDer) ? izquierda : entraDer ? derecha : Math.max(12, anchoUtil() - ancho - 12);
   const top = Math.min(Math.max(pos.y + tamBicho() - alto, 12), window.innerHeight - alto - 12);
   return { left, top, right: 'auto', bottom: 'auto', width: ancho, height: alto };
 }
@@ -170,7 +195,6 @@ export default function AgenteProvider({ children, rubro }) {
   const [pensando, setPensando] = useState(false);
   const [esperando, setEsperando] = useState(false);
   const [progreso, setProgreso] = useState({ actual: 0, total: 0 });
-  const [oculto, setOculto] = useState(false);
   const [ubicado, setUbicado] = useState(false);
   const [visto, setVisto] = useState(false);
   // Lo que Milo propone y espera aprobación: { acciones, estado }.
@@ -178,13 +202,18 @@ export default function AgenteProvider({ children, rubro }) {
   const [deshacer, setDeshacer] = useState(null);
   const [estadoAgente, setEstadoAgente] = useState(null);
 
+  const [mini, setMini] = useState(false);
+  const [enMarco, setEnMarco] = useState(false);
+
   const router = useRouter();
   const pathname = usePathname();
 
   const posRef = useRef({ x: 0, y: 0, ms: 0 });
   const casaRef = useRef({ x: 0, y: 0 });
-  // Dónde lo dejó la persona, si lo movió de su rincón.
+  // Dónde lo dejó la persona, si lo movió de su rincón (distancia a la esquina).
   const elegida = useRef(null);
+  const miniRef = useRef(false);
+  const reaccion = useRef(null);
   const enCurso = useRef(false);
   const moviendo = useRef(false);
   const montado = useRef(false);
@@ -200,30 +229,47 @@ export default function AgenteProvider({ children, rubro }) {
     setPos(p);
   }, []);
 
+  const lugar = useCallback(
+    () => (elegida.current ? desdeEsquina(elegida.current, miniRef.current) : casaActual(miniRef.current)),
+    []
+  );
+
+  // Una reacción corta que vuelve sola al reposo, sin pisar la siguiente.
+  const reaccionar = useCallback((cual, ms) => {
+    clearTimeout(reaccion.current);
+    actividad.current = Date.now();
+    setEstado(cual);
+    reaccion.current = setTimeout(() => setEstado((e) => (e === cual ? 'reposo' : e)), ms);
+  }, []);
+
+  useCobroHecho(() => reaccionar('feliz', 1800));
+
   useEffect(() => {
-    const casa = casaActual();
+    // En la mitad derecha de la pantalla dividida no hace falta un segundo Milo.
+    setEnMarco(window.self !== window.top);
+    const guardado = leerLugar();
+    miniRef.current = guardado.mini;
+    elegida.current = guardado.esquina;
+    setMini(guardado.mini);
+    const casa = lugar();
     casaRef.current = casa;
     fijarPos({ ...casa, ms: 0 });
     setUbicado(true);
     montado.current = true;
-    actividad.current = Date.now();
+    reaccionar('saludo', 1600);
 
     const onResize = () => {
       if (moviendo.current) return;
-      const c = elegida.current ? dentroDePantalla(elegida.current) : casaActual();
+      const c = lugar();
       casaRef.current = c;
       fijarPos({ ...c, ms: 220 });
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [fijarPos]);
+    window.addEventListener('bt:lado', onResize);
+    return () => { window.removeEventListener('resize', onResize); window.removeEventListener('bt:lado', onResize); };
+  }, [fijarPos, lugar, reaccionar]);
 
   useEffect(() => {
-    try {
-      setOculto(localStorage.getItem('bt-bichito-oculto') === '1');
-    } catch {
-      // sin almacenamiento: arranca visible
-    }
     setMensajes(leer(FLOTANTE).slice(-MAX_HILO));
   }, []);
 
@@ -248,7 +294,7 @@ export default function AgenteProvider({ children, rubro }) {
   // Al cambiar de pantalla vuelve a su rincón, sin arrastrar la animación anterior.
   useEffect(() => {
     if (!montado.current) return;
-    const c = elegida.current ? dentroDePantalla(elegida.current) : casaActual();
+    const c = lugar();
     casaRef.current = c;
     setEstado('reposo');
     setMarca(null);
@@ -257,7 +303,7 @@ export default function AgenteProvider({ children, rubro }) {
     avanceRef.current = null;
     if (resolver) resolver();
     fijarPos({ ...c, ms: 0 });
-  }, [pathname, fijarPos]);
+  }, [pathname, fijarPos, lugar]);
 
   // Se duerme si nadie lo usa.
   useEffect(() => {
@@ -629,20 +675,6 @@ export default function AgenteProvider({ children, rubro }) {
     terminar();
   }, [terminar]);
 
-  const alternarOculto = useCallback(() => {
-    setAbierto(false);
-    terminar();
-    setOculto((v) => {
-      const nuevo = !v;
-      try {
-        localStorage.setItem('bt-bichito-oculto', nuevo ? '1' : '0');
-      } catch {
-        // sin almacenamiento
-      }
-      return nuevo;
-    });
-  }, [terminar]);
-
   const onPointerDown = useCallback((e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const actual = posRef.current;
@@ -663,7 +695,9 @@ export default function AgenteProvider({ children, rubro }) {
     if (!a.movido && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 6) return;
     a.movido = true;
     setArrastrando(true);
-    fijarPos({ ...dentroDePantalla({ x: e.clientX - a.dx, y: e.clientY - a.dy }), ms: 0 });
+    clearTimeout(reaccion.current);
+    setEstado('arrastrado');
+    fijarPos({ ...dentroDePantalla({ x: e.clientX - a.dx, y: e.clientY - a.dy }, miniRef.current), ms: 0 });
   }, [fijarPos]);
 
   const onPointerUp = useCallback(() => {
@@ -673,11 +707,41 @@ export default function AgenteProvider({ children, rubro }) {
     setArrastrando(false);
     if (a.movido) {
       ignorarClick.current = true;
-      elegida.current = { x: posRef.current.x, y: posRef.current.y };
-      casaRef.current = elegida.current;
-      actividad.current = Date.now();
+      casaRef.current = { x: posRef.current.x, y: posRef.current.y };
+      elegida.current = aEsquina(casaRef.current, miniRef.current);
+      guardarLugar({ mini: miniRef.current, esquina: elegida.current });
+      reaccionar('aterriza', 420);
     }
+  }, [reaccionar]);
+
+  // Sin mouse también se puede mover: con las flechas.
+  const onKeyDown = useCallback((e) => {
+    const flecha = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
+    if (!flecha) return;
+    e.preventDefault();
+    const p = dentroDePantalla({ x: posRef.current.x + flecha[0], y: posRef.current.y + flecha[1] }, miniRef.current);
+    casaRef.current = p;
+    elegida.current = aEsquina(p, miniRef.current);
+    guardarLugar({ mini: miniRef.current, esquina: elegida.current });
+    fijarPos({ ...p, ms: 120 });
+    reaccionar('aterriza', 420);
+  }, [fijarPos, reaccionar]);
+
+  const alternarMini = useCallback(() => {
+    miniRef.current = !miniRef.current;
+    setMini(miniRef.current);
+    guardarLugar({ mini: miniRef.current, esquina: elegida.current });
+    const p = lugar();
+    casaRef.current = p;
+    fijarPos({ ...p, ms: 220 });
+    reaccionar('aterriza', 420);
+  }, [fijarPos, lugar, reaccionar]);
+
+  const alEntrar = useCallback(() => {
+    actividad.current = Date.now();
+    setEstado((e) => (e === 'reposo' || e === 'dormido' ? 'saludo' : e));
   }, []);
+  const alSalir = useCallback(() => setEstado((e) => (e === 'saludo' ? 'reposo' : e)), []);
 
   const onClick = useCallback(() => {
     if (ignorarClick.current) {
@@ -717,22 +781,26 @@ export default function AgenteProvider({ children, rubro }) {
   const p = estadoAgente?.pendientes || {};
   const avisos = visto ? 0 : (p.deudas || 0) + (p.stock || 0);
 
+  // "Te muestro cómo": va a la pantalla y señala el botón.
+  useEffect(() => escucharGuia((id) => {
+    const g = GUIAS[id];
+    if (!g) return;
+    setAbierto(true);
+    if (g.ruta) router.push(g.ruta);
+    ejecutar([{ tipo: 'resaltar', senuelo: g.senuelo, decir: g.texto }]);
+  }), [ejecutar, router]);
+
+  // El botón de Milo vive en la barra: acá se escucha y se le cuenta cómo está.
+  useEffect(() => escucharMilo(() => (abierto ? cerrar() : alternar())), [abierto, alternar, cerrar]);
+  useEffect(() => publicarMilo({ abierto, avisos }), [abierto, avisos]);
+
   const estiloBurbuja = guiando ? calcularBurbuja(pos, marca) : calcularChat(pos);
 
   return (
     <AgenteCtx.Provider value={{ estado, mensajes, abierto, alternar, responder, cerrar }}>
       {children}
-      {oculto && !pathname.startsWith('/ia') && (
-        <button
-          type="button"
-          className={styles.restaurar}
-          onClick={alternarOculto}
-          title="Mostrar a Milo"
-        >
-          Milo
-        </button>
-      )}
-      {!oculto && ubicado && !pathname.startsWith('/ia') && (
+      {/* Siempre a la vista (queda debajo de los paneles): se arrastra o se achica si tapa algo. */}
+      {ubicado && !enMarco && !pathname.startsWith('/ia') && (
       <div className={styles.capa} data-agente-capa="1">
         {marca && (
           <div
@@ -747,7 +815,7 @@ export default function AgenteProvider({ children, rubro }) {
         {/* En el celular el chat ocupa la pantalla: Milo queda adentro, en la cabecera. */}
         {!(chatCompleto && esMovil()) && (
         <div
-          className={`${styles.bichoWrap} ${arrastrando ? styles.arrastrando : ''}`}
+          className={`${styles.bichoWrap} ${arrastrando ? styles.arrastrando : ''} ${mini && !guiando ? styles.mini : ''}`}
           style={{
             transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
             transitionDuration: `${pos.ms}ms`,
@@ -761,12 +829,24 @@ export default function AgenteProvider({ children, rubro }) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
+            onPointerEnter={alEntrar}
+            onPointerLeave={alSalir}
+            onKeyDown={onKeyDown}
             aria-label={`Hablar con Milo${avisos ? `. ${avisos} cosas para mirar` : ''}`}
             aria-expanded={abierto}
-            title={abierto ? 'Cerrar el chat. Arrastralo para moverlo.' : 'Hablar con Milo'}
+            title={abierto ? 'Cerrar el chat' : 'Hablar con Milo. Arrastralo para moverlo.'}
           >
-            <Mascota estado={estado} rubro={rubro} />
+            <Mascota estado={estado} rubro={rubro} mini={mini && !guiando} />
             {avisos > 0 && <span className={styles.avisos}>{avisos}</span>}
+          </button>
+          <button
+            type="button"
+            className={styles.achicar}
+            onClick={alternarMini}
+            aria-label={mini ? 'Agrandar a Milo' : 'Achicar a Milo'}
+            title={mini ? 'Agrandar a Milo' : 'Achicar a Milo'}
+          >
+            <Icono nombre={mini ? 'expand' : 'minus'} size={14} />
           </button>
         </div>
         )}
@@ -781,7 +861,6 @@ export default function AgenteProvider({ children, rubro }) {
             progreso={progreso}
             onSiguiente={siguiente}
             onTerminar={terminar}
-            onOcultar={alternarOculto}
             propuesta={propuesta}
             onAprobar={aprobar}
             onRechazar={rechazar}

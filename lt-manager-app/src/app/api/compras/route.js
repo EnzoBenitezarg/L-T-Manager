@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { idDelNegocio } from '@/lib/pertenencia';
 import { exigirAdmin } from '@/lib/apiSegura';
 
 export async function GET() {
@@ -26,6 +27,8 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { proveedorId, fecha, notas, items, credito, vencimiento } = body;
+    const idProveedor = await idDelNegocio(prisma.proveedor, proveedorId, negocio.id);
+    if (idProveedor === false) return NextResponse.json({ error: 'Ese proveedor no es de este negocio' }, { status: 400 });
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Faltan ítems' }, { status: 400 });
@@ -81,7 +84,7 @@ export async function POST(request) {
           vencimiento: esCredito ? venc : null,
           estado: esCredito ? 'PENDIENTE' : 'PAGADA',
           saldo: esCredito ? monto : 0,
-          proveedorId: proveedorId ? Number(proveedorId) : null,
+          proveedorId: idProveedor,
           negocioId: negocio.id,
           items: {
             create: productosResueltos.map((it) => ({

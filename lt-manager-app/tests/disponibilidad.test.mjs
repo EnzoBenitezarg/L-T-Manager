@@ -5,7 +5,7 @@ import {
   tramosDelDia,
   textoTramos,
   minimoDelDia,
-  libresDelDia,
+  libresDelDia, huecosDelDia,
   repartir,
   montoSenia,
   REGLAS_DEFAULT,
@@ -92,4 +92,18 @@ test('repartir: con "cualquiera" va al que tiene menos turnos', () => {
 test('montoSenia: porcentaje redondeado a $100', () => {
   assert.equal(montoSenia(4500, normalizarReglas({ senia: { activa: true, porcentaje: 30 } })), 1400);
   assert.equal(montoSenia(4500, normalizarReglas({})), 0);
+});
+
+test('huecos: lo que queda entre turnos, bloqueos y la hora de ahora', () => {
+  const tramos = [[540, 780], [960, 1200]];
+  const turnos = [{ ini: 600, fin: 660 }, { ini: 660, fin: 690 }, { ini: 1185, fin: 1215 }];
+  assert.deepEqual(huecosDelDia({ tramos, turnos, bloqueos: [{ desde: 960, hasta: 1020 }] }), [
+    { desde: '09:00', hasta: '10:00' },
+    { desde: '11:30', hasta: '13:00' },
+    { desde: '17:00', hasta: '19:45' },
+  ]);
+  // 12:07 redondea a 12:15; un rato de menos de media hora no se ofrece.
+  assert.equal(huecosDelDia({ tramos, turnos, minimo: 727 })[0].desde, '12:15');
+  assert.deepEqual(huecosDelDia({ tramos: [[540, 560]], minimo: 0 }), []);
+  assert.deepEqual(huecosDelDia({ tramos, minimo: null }), []);
 });

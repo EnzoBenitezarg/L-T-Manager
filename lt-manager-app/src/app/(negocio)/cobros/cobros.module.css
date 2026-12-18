@@ -15,115 +15,7 @@
 
 /* ---------- Resumen del día ---------- */
 
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  overflow: hidden;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-xl);
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: var(--sp-5);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.kpiLabel {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--c-text-2);
-}
-
-.kpiValor {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.875rem;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text);
-  line-height: 1.2;
-}
-
-.kpiValorOk {
-  color: var(--c-green-ink);
-}
-
-.kpiValorAviso {
-  color: var(--c-red-ink);
-}
-
-.kpiSub {
-  font-size: 0.875rem;
-  color: var(--c-text-2);
-}
-
 /* ---------- Segmentos ---------- */
-
-.segmentos {
-  display: inline-flex;
-  align-self: flex-start;
-  gap: var(--sp-1);
-  padding: 4px;
-  background: var(--c-surface-2);
-  border: 0;
-  border-radius: var(--r-lg);
-}
-
-.segmento {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  height: 40px;
-  padding: 0 var(--sp-4);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--c-text-2);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-  white-space: nowrap;
-}
-
-.segmento:hover {
-  color: var(--c-text);
-}
-
-.segmento:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.segmentoActivo {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  box-shadow: var(--sh-xs);
-}
-
-.segmentoCount {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: var(--r-full);
-  background: var(--c-surface-3);
-  color: var(--c-text-2);
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.segmentoActivo .segmentoCount {
-  background: rgba(255, 255, 255, 0.2);
-  color: inherit;
-}
 
 /* ---------- Barra de método (cobro rápido) ---------- */
 
@@ -228,6 +120,7 @@
   background: var(--c-surface-2);
 }
 
+.fila:first-child,
 .listaResumen + .fila {
   border-top: 0;
 }
@@ -454,14 +347,6 @@
 
 /* ---------- Mobile ---------- */
 
-.kpi + .kpi {
-  border-left: 1px solid var(--c-border-2);
-}
-
-.segmentoActivo:hover {
-  color: var(--c-on-accent);
-}
-
 .metodoBtnActivo:hover {
   color: var(--c-on-accent);
 }
@@ -471,46 +356,6 @@
 }
 
 @media (max-width: 640px) {
-  .kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .kpi {
-    display: flex;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 2px var(--sp-3);
-    padding: var(--sp-3);
-  }
-
-  .kpiLabel {
-    grid-column: 1;
-    font-size: 0.875rem;
-  }
-
-  .kpiValor {
-    grid-column: 2;
-    font-size: clamp(1.125rem, 5.4vw, 1.5rem);
-  }
-
-  .kpiSub {
-    grid-column: 1 / -1;
-    display: none;
-  }
-
-  .segmentos {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-self: stretch;
-  }
-
-  .segmento {
-    justify-content: center;
-    height: 44px;
-    padding: 0 var(--sp-1);
-    gap: 6px;
-    font-size: 0.875rem;
-  }
 
   .metodoBar {
     flex-direction: column;
@@ -548,10 +393,6 @@
     min-height: 44px;
   }
 
-  .btnMetodo {
-    display: none;
-  }
-
   .row {
     grid-template-columns: 1fr;
   }
@@ -573,10 +414,6 @@
     height: 44px;
   }
 
-  .segmentoCount {
-    min-width: 0;
-    padding: 0 5px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -590,3 +427,9 @@
     padding: 0;
   }
 }
+
+/* Cabecera de cada pestaña de Caja. */
+.barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.subtitulo { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.proximos { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: var(--sp-4); color: var(--c-text-2); font-size: 1rem; font-weight: 600; text-align: left; }
+.proximos span { color: var(--c-accent-ink); }

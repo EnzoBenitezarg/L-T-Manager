@@ -1,6 +1,7 @@
 import { exigirModulo } from '@/lib/apiSegura';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { idDelNegocio } from '@/lib/pertenencia';
 
 export async function GET() {
   const ctxGuard = await exigirModulo('presupuestos');
@@ -50,6 +51,9 @@ export async function POST(request) {
       }
     }
 
+    const idCliente = await idDelNegocio(prisma.cliente, clienteId, negocio.id);
+    if (idCliente === false) return NextResponse.json({ error: 'Ese cliente no es de este negocio' }, { status: 400 });
+
     const ultimo = await prisma.presupuesto.findFirst({
       where: { negocioId: negocio.id },
       orderBy: { numero: 'desc' },
@@ -63,7 +67,7 @@ export async function POST(request) {
         vigenciaDias: Number(vigenciaDias) > 0 ? Number(vigenciaDias) : 7,
         notas: notas ? String(notas).trim() : null,
         negocioId: negocio.id,
-        clienteId: clienteId ? Number(clienteId) : null,
+        clienteId: idCliente,
         items: {
           create: itemsValidos,
         },

@@ -5,53 +5,32 @@ import { guardar } from '@/lib/guardar';
 import { confirmar } from '@/lib/confirmar';
 import { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import PageHeader from '@/components/ui/PageHeader';
+import { avisarCaja, useParametro } from '@/lib/accionesRapidas';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { METODO_ETIQUETA, formatearMonto } from '@/lib/formato';
+import { formatearMonto } from '@/lib/formato';
 import Icono from '@/components/ui/Icono';
 import styles from './gastos.module.css';
 
 const Grafico = dynamic(() => import('@/components/ui/Grafico'), { ssr: false });
 
-function toDateString(date) {
-  const d = new Date(date);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
-}
-
-const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'];
-
 export default function GastosPage() {
   const [gastos, setGastos] = useState([]);
-  const [pagos, setPagos] = useState([]);
-  const [resumen, setResumen] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  useParametro('nuevo', () => setShowModal(true));
   const [form, setForm] = useState({ concepto: '', monto: '', categoria: '' });
-  const [inicial, setInicial] = useState(0);
-  const [conteoReal, setConteoReal] = useState('');
-  const [cajaHistorial, setCajaHistorial] = useState([]);
-  const [cajaSaved, setCajaSaved] = useState('');
-  const [tab, setTab] = useState('gastos');
   const [recs, setRecs] = useState([]);
-  const [recMeta, setRecMeta] = useState(null);
   const [recForm, setRecForm] = useState({ concepto: '', monto: '', categoria: '', diaMes: '' });
   const [recSaving, setRecSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
-    const [gRes, pRes, cRes] = await Promise.all([fetch('/api/gastos'), fetch('/api/cobros'), fetch('/api/caja')]);
-    setGastos(await gRes.json());
-    setPagos(await pRes.json());
-    const caja = await cRes.json();
-    setResumen(caja.resumen || null);
-    if (caja.caja) {
-      setInicial(caja.caja.apertura || 0);
-      setConteoReal(caja.caja.conteoReal != null ? String(caja.caja.conteoReal) : '');
-    }
-    setCajaHistorial(caja.historial || []);
+    const res = await fetch('/api/gastos');
+    const data = await res.json().catch(() => []);
+    setGastos(Array.isArray(data) ? data : []);
     setLoading(false);
   }, []);
 
@@ -61,44 +40,11 @@ export default function GastosPage() {
     const r = await fetch('/api/gastos/recurrentes');
     const d = await r.json();
     setRecs(d.items || []);
-    setRecMeta({ diaHoy: d.diaHoy, mesActual: d.mesActual, proximaAplicacion: d.proximaAplicacion });
   }, []);
 
   useEffect(() => { fetchRecs(); }, [fetchRecs]);
 
-  const guardarCaja = async ({ apertura, conteoReal }) => {
-    const payload = {};
-    if (apertura != null) payload.apertura = apertura;
-    if (conteoReal != null) payload.conteoReal = conteoReal;
-    if (!(await guardar('/api/caja', 'POST', payload))) return;
-    const cRes = await fetch('/api/caja');
-    const caja = await cRes.json();
-    setResumen(caja.resumen || null);
-    setCajaHistorial(caja.historial || []);
-    setCajaSaved('Guardado');
-    setTimeout(() => setCajaSaved(''), 2500);
-  };
-
-  const hoy = toDateString(new Date());
-
-  const gastosHoyLocal = gastos
-    .filter((g) => toDateString(new Date(g.fecha)) === hoy)
-    .reduce((acc, g) => acc + Number(g.monto), 0);
-
-  const cobrosHoy = pagos
-    .filter((p) => toDateString(new Date(p.fecha)) === hoy)
-    .reduce((acc, p) => acc + Number(p.monto) + Number(p.propina || 0), 0);
-
-  // El resumen del backend ya incluye turnos (cobros) + ventas de productos + propinas + gastos.
-  const ingresosHoy = resumen != null ? resumen.totalIngresos : cobrosHoy;
-  const gastosHoyFinal = resumen != null ? resumen.gastosHoy : gastosHoyLocal;
-
   const totalGastos = gastos.reduce((acc, g) => acc + Number(g.monto), 0);
-  // Lo calcula el servidor con la apertura guardada; acá se suma lo que se está escribiendo.
-  const esperadoCaja = resumen
-    ? resumen.esperado - resumen.apertura + (Number(inicial) || 0)
-    : (Number(inicial) || 0) + ingresosHoy - gastosHoyFinal;
-
   const porCategoria = gastos.reduce((acc, g) => {
     if (g.categoria) acc[g.categoria] = (acc[g.categoria] || 0) + Number(g.monto);
     return acc;
@@ -114,6 +60,7 @@ export default function GastosPage() {
     const ok = await guardar('/api/gastos', 'POST', form);
     setSaving(false);
     if (!ok) return;
+    avisarCaja();
     await fetchData();
     setShowModal(false);
     setForm({ concepto: '', monto: '', categoria: '' });
@@ -121,7 +68,10 @@ export default function GastosPage() {
 
   const handleDelete = async (id) => {
     if (!(await confirmar('¿Eliminar este gasto?'))) return;
-    if (await guardar(`/api/gastos/${id}`, 'DELETE')) await fetchData();
+    if (await guardar(`/api/gastos/${id}`, 'DELETE')) {
+      avisarCaja();
+      await fetchData();
+    }
   };
 
   const handleSaveRec = async (e) => {
@@ -141,103 +91,10 @@ export default function GastosPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Gastos y caja"
-        action={<Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={18} /> Anotar gasto</Button>}
-      />
-
-      <div className={styles.tabs}>
-        <button className={`${styles.tab} ${tab === 'gastos' ? styles.tabActive : ''}`} onClick={() => setTab('gastos')}>
-          Gastos
-        </button>
-        <button className={`${styles.tab} ${tab === 'recurrentes' ? styles.tabActive : ''}`} onClick={() => setTab('recurrentes')}>
-          Gastos fijos
-        </button>
+      <div className={styles.barra}>
+        <h2 className={styles.subtitulo}>Gastos</h2>
+        <Button onClick={() => setShowModal(true)}><Icono nombre="plus" size={18} /> Anotar gasto</Button>
       </div>
-
-      {tab === 'gastos' && (
-        <>
-      {/* Caja diaria */}
-      <Card className={styles.caja}>
-        <div className={styles.cajaTitle}><Icono nombre="cash" size={16} /> Caja del día</div>
-        <div className={styles.cajaGrid}>
-          <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Entró hoy</div>
-            <div className={styles.cajaValue}>${ingresosHoy.toLocaleString('es-AR')}</div>
-          </div>
-          <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Salió hoy</div>
-            <div className={styles.cajaValue}>{gastosHoyFinal > 0 ? '-' : ''}${gastosHoyFinal.toLocaleString('es-AR')}</div>
-          </div>
-          <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Con cuánto abriste</div>
-            <div className={styles.cajaInputRow}>
-              <Input type="number" value={inicial} onChange={(e) => setInicial(Number(e.target.value))} placeholder="¿Cuánto arrancaste?" />
-              <Button size="sm" variant="secondary" onClick={() => guardarCaja({ apertura: inicial })}>Guardar</Button>
-            </div>
-          </div>
-          <div className={styles.cajaStat}>
-            <div className={styles.cajaLabel}>Tiene que haber en el cajón</div>
-            <div className={`${styles.cajaValue} ${esperadoCaja < 0 ? styles.negativo : ''}`}>${esperadoCaja.toLocaleString('es-AR')}</div>
-          </div>
-        </div>
-
-        {(resumen && (resumen.totalIngresos > 0 || resumen.propinas > 0)) && (
-          <div className={styles.metodos}>
-            <div className={styles.cajaLabel}>Cómo pagaron</div>
-            <div className={styles.metodosRow}>
-              {METODOS.map((m) => {
-                const val = resumen.ingresosPorMetodo?.[m] || 0;
-                return (
-                  <span key={m} className={`${styles.metodoChip} ${val === 0 ? styles.metodoChipOff : ''}`}>
-                    {METODO_ETIQUETA[m] || m} · ${val.toLocaleString('es-AR')}
-                  </span>
-                );
-              })}
-              {resumen.propinas > 0 && (
-                <span className={styles.metodoChip}><Icono nombre="plus" size={14} /> Propinas · ${resumen.propinas.toLocaleString('es-AR')}</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className={styles.cajaConteo}>
-          <div className={styles.cajaLabel}>Contá los billetes al cerrar</div>
-          <div className={styles.cajaInputRow}>
-            <Input type="number" value={conteoReal} onChange={(e) => setConteoReal(e.target.value)} placeholder="¿Cuánto hay?" />
-            <Button size="sm" variant="secondary" onClick={() => guardarCaja({ conteoReal: Number(conteoReal) })} disabled={conteoReal === ''}>Guardar</Button>
-          </div>
-          {conteoReal !== '' && (
-            <div className={styles.diferencia}>
-              {Math.round(Number(conteoReal) - esperadoCaja) === 0 ? (
-                <strong>La caja cierra justo.</strong>
-              ) : (
-                <strong>
-                  {Number(conteoReal) > esperadoCaja ? 'Sobran' : 'Faltan'} ${Math.abs(Number(conteoReal) - esperadoCaja).toLocaleString('es-AR')}
-                </strong>
-              )}
-            </div>
-          )}
-          {cajaSaved && <div className={styles.cajaSaved}>{cajaSaved}</div>}
-        </div>
-      </Card>
-
-      {cajaHistorial.length > 0 && (
-        <Card className={styles.cajaHistorial}>
-          <div className={styles.cajaTitle}><Icono nombre="calendar" size={16} /> Cajas anteriores</div>
-          <div className={styles.cajaHistList}>
-            {cajaHistorial.map((c) => (
-              <div key={c.id} className={styles.cajaHistItem}>
-                <span className={styles.cajaHistFecha}>{new Date(c.fecha).toLocaleDateString('es-AR')}</span>
-                <span className={styles.cajaHistVal}>Abrió con ${Number(c.apertura).toLocaleString('es-AR')}</span>
-                <span className={styles.cajaHistVal}>
-                  Cerró con {c.conteoReal != null ? `$${Number(c.conteoReal).toLocaleString('es-AR')}` : '—'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
 
       <div className={styles.totalBar}>
         <span>Total de gastos anotados</span>
@@ -295,23 +152,15 @@ export default function GastosPage() {
           </form>
         </Modal>
       )}
-        </>
-      )}
 
-      {tab === 'recurrentes' && (
+      <details className={styles.fijos}>
+        <summary>Gastos fijos{recs.length > 0 ? `: ${recs.length} por mes` : ''}</summary>
         <div className={styles.recShell}>
           <Card className={styles.recCard}>
             <div className={styles.recTitle}><Icono nombre="refresh" size={16} /> Gastos fijos</div>
             <p className={styles.recHint}>
               Los cargás una vez y se anotan solos todos los meses, el día que elijas.
             </p>
-            {recMeta && (
-              <div className={styles.recMeta}>
-                <span>Día de hoy: <strong>{recMeta.diaHoy}</strong></span>
-                <span>Mes actual: <strong>{recMeta.mesActual}</strong></span>
-                <span>Próxima aplicación: <strong>{recMeta.proximaAplicacion || '—'}</strong></span>
-              </div>
-            )}
             {recs.length === 0 ? (
               <div className={styles.empty}>Todavía no cargaste gastos fijos, como el alquiler o la luz.</div>
             ) : (
@@ -350,7 +199,7 @@ export default function GastosPage() {
             </form>
           </Card>
         </div>
-      )}
+      </details>
     </div>
   );
 }

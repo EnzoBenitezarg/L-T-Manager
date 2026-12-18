@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menú superior | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.sup { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
+.sup-1 { display: flex; align-items: center; gap: 1.25rem; max-width: 1180px; margin: auto; padding: .6rem 1.25rem; }
+.sup-1 nav { display: flex; gap: .15rem; overflow-x: auto; }
+.sup-1 nav button { padding: .55rem .9rem; border: 0; border-radius: 99px; background: none; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.sup-1 nav button:hover { background: var(--surface-2); }
+.sup-1 nav button[aria-current] { background: var(--accent); color: var(--on-accent); }
+.sup .fin { margin-left: auto; display: flex; gap: .25rem; }
+.sub { max-width: 1180px; margin: auto; padding: 0 1.25rem; }
+.sub .pestanas { border: 0; }
+main { max-width: 1180px; margin: auto; padding: 1.75rem 1.25rem 6rem; }
+.frase { font-family: var(--display); font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 500; line-height: 1.45; max-width: 36ch; letter-spacing: -.02em; }
+.frase button { font: inherit; border: 0; border-bottom: 3px solid var(--accent); background: none; color: var(--accent); font-weight: 800; cursor: pointer; }
+.frase button:hover { background: var(--accent-dim); }
+.partes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 2.5rem; align-items: start; }
+.partes h2 { padding-bottom: .5rem; border-bottom: 3px solid var(--text); }
+.partes .fila { padding-inline: 0; flex-wrap: wrap; }
+.partes .fila > .grow { min-width: 150px; }
+@media (max-width: 900px) { .partes { grid-template-columns: minmax(0, 1fr); } .sup-1 { flex-wrap: wrap; gap: .5rem; } .sup-1 nav { order: 3; width: 100%; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+const SECS = [['inicio', 'Hoy', []], ['agenda', 'Agenda', [['agenda', 'Turnos'], ['clases', 'Clases y pases']]], ['caja', 'Caja', [['caja', 'Caja'], ['compras', 'Compras']]], ['clientes', 'Clientes', [['clientes', 'Clientes'], ['mensajes', 'Mensajes']]], ['negocio', 'Negocio', [['negocio', 'Resumen'], ['servicios', 'Servicios'], ['productos', 'Productos'], ['presupuestos', 'Presupuestos'], ['numeros', 'Números'], ['pagina', 'Tu página'], ['ajustes', 'Ajustes']]]];
+ACC.nuevo = (el) => B.menu([['Dar un turno', 'turno', 'calendar'], ['Cobrar', 'cobro', 'cash'], ['Vender', 'vender', 'basket'], ['Anotar un gasto', 'gasto', 'receipt'], ['Sumar un cliente', 'cliente', 'user']], el);
+const link = (txt, a) => `<button type="button" data-a="${a}">${txt}</button>`;
+const inicio = () => { const c = caja(); const cob = B.porCobrar(); const prox = deDia().filter((t) => ['pendiente', 'atendiendo'].includes(t.estado)); return `
+  <p class="frase">Juan, hoy entraron ${link(plata(c.entro), 'ir:caja:movimientos')}. ${cob.length ? `Falta cobrarle a ${link(plural(cob.length, 'persona', 'personas'), 'ir:caja:cobrar')}, quedan` : 'Quedan'} ${link(plural(prox.length, 'turno', 'turnos'), 'ir:agenda')} y te deben ${link(plata(c.fiado), 'ir:caja:fiado')}.</p>
+  <div class="partes">
+    <section><h2>Cobrar</h2>${lista(cob, (t) => fila('', esc(cli(t.cli).nombre), `${serv(t.serv).nombre}, ${plata(serv(t.serv).precio)}`, btn('Cobrar', `cobro:${t.id}`, 'p')), 'Todo cobrado.')}</section>
+    <section><h2>Viene</h2>${lista(prox.slice(0, 6), (t) => fila(`<span class="cuando">${hora(t.ini)}</span>`, esc(cli(t.cli).nombre), `${serv(t.serv).nombre} con ${prof(t.prof).nombre}`, mas('turno', t.id)), 'No queda nadie.')}</section>
+    <section><h2>Ojo</h2>${lista(B.pendientes().filter((x) => x.tipo !== 'Cobrar').slice(0, 4), (x) => fila('', esc(x.titulo), esc(x.detalle), btn(x.boton, x.accion)), 'Nada para revisar.')}</section>
+  </div>`; };
+B.montar((r) => {
+  const sec = SECS.find((s) => s[0] === r.p || s[2].some(([p]) => p === r.p)) || SECS[4];
+  app.innerHTML = `<header class="sup"><div class="sup-1">${marca(34)}<nav aria-label="Principal">${SECS.map(([p, t]) => `<button type="button" data-a="ir:${p}" ${sec[0] === p ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="fin">${btn('', 'buscar', 'ico', 'search')}${btn('', 'tema', 'ico', 'moon')}${btn('Nuevo', 'nuevo', 'p', 'plus')}</div></div>
+    ${sec[2].length ? `<div class="sub"><nav class="pestanas">${sec[2].map(([p, t]) => `<button type="button" data-a="ir:${p}" ${r.p === p ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav></div>` : ''}</header>
+    <main>${r.p === 'inicio' ? inicio() : P[r.p](r.arg)}</main>${B.flotante()}`;
+});
+document.addEventListener('bt:milo', B.abrirPanel);
+})();
+</script>
+</body>
+</html>

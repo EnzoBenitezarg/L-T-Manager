@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.sup { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1.25rem; }
+.sup h2 { margin-right: auto; }
+main { padding: 0 1.25rem 6rem; }
+.grilla { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .75rem; grid-auto-flow: dense; }
+.w { grid-column: span var(--c); display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; }
+.w > header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .75rem .75rem .25rem 1rem; min-height: 52px; }
+.w > header h3 { margin-right: auto; }
+.w .fila { flex-wrap: wrap; }
+.w .fila > .grow { min-width: 130px; }
+.w.plata { background: #0f3a30; color: #fff; border-color: transparent; }
+.w.plata .btn { color: #fff; border-color: rgba(255,255,255,.35); background: transparent; }
+.gigante { padding: .25rem 1rem 1rem; font-family: var(--display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.w.plata p { padding: 0 1rem 1rem; color: #b9d6ca; }
+.editando .w { border: 2px dashed var(--accent); }
+.milo-w { padding: 0 .75rem .75rem; display: grid; gap: .6rem; }
+.charla-caja { max-height: 260px; overflow: auto; }
+.otra { max-width: 1100px; margin: auto; }
+@media (max-width: 900px) { .w { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+let editando = false;
+let widgets = [['plata', 5], ['pendientes', 7], ['turnos', 7], ['milo', 5], ['semana', 6], ['deudas', 6], ['stock', 4], ['equipo', 4], ['vuelven', 4]].map(([id, c]) => ({ id, c, visible: true }));
+const W = {
+  plata: ['Entró hoy', () => `<div class="gigante">${plata(caja().entro)}</div><p>En el cajón ${plata(caja().cajon)}. Falta cobrar ${plata(caja().falta)}.</p>`],
+  pendientes: ['Para resolver', () => lista(B.pendientes().slice(0, 4), (x) => fila('', esc(x.titulo), x.tipo, btn(x.boton, x.accion, 'p')), 'Todo al día.')],
+  turnos: ['Lo que queda de hoy', () => lista(deDia().filter((t) => t.estado !== 'cobrado').slice(0, 6), filaTurno, 'No queda nadie.')],
+  milo: ['Milo', () => `<div class="milo-w"><div data-rollo="chat" data-fin class="charla-caja">${B.charla()}</div>${B.sugerencias(3)}${B.cajaMilo()}</div>`],
+  semana: ['La semana', () => { const sem = B.S.semana.map(([d, v]) => [d, d === 'jue' ? caja().entro : v]); const m = Math.max(...sem.map((x) => x[1])); return `<div class="barras">${sem.map(([d, v]) => `<div><span>${Math.round(v / 1000)}k</span><i style="height:${(v / m) * 100}%"></i>${d}</div>`).join('')}</div>`; }],
+  deudas: ['Quién te debe', () => lista(B.S.fiados, (f) => fila('', esc(cli(f.cli).nombre), `${f.dias} días`, `<span class="monto">${plata(f.monto)}</span>${btn('', `wa:${f.cli}:3`, 'ico', 'whatsapp')}`), 'Nadie.')],
+  stock: ['Por agotarse', () => lista(B.S.productos.filter((p) => p.stock < p.min), (p) => fila('', p.nombre, `Quedan ${p.stock}`, btn('Cargar', `reponer:${p.id}`)), 'Stock bien.')],
+  equipo: ['Comisiones', () => B.comisiones().map((e) => fila('', e.nombre, `Hizo ${plata(e.hecho)}`, `<span class="monto">${plata(e.debe)}</span>`)).join('')],
+  vuelven: ['Hace rato que no vienen', () => lista(B.S.clientes.filter((c) => c.dias > 20), (c) => fila('', esc(c.nombre), `${c.dias} días`, btn('Escribir', `wa:${c.id}:2`)), 'Todos al día.')],
+};
+ACC.editar = () => { editando = !editando; B.pintar(); };
+ACC.subirW = (id) => { const i = widgets.findIndex((w) => w.id === id); if (i > 0) [widgets[i - 1], widgets[i]] = [widgets[i], widgets[i - 1]]; B.pintar(); };
+ACC.ancho = (id) => { const w = widgets.find((x) => x.id === id); w.c = { 4: 6, 5: 6, 6: 8, 7: 8, 8: 12, 12: 4 }[w.c]; B.pintar(); };
+ACC.ocultar = (id) => { const w = widgets.find((x) => x.id === id); w.visible = !w.visible; B.pintar(); };
+const inicio = () => `${editando ? `<p class="nota" style="margin-bottom:.75rem">Mové, agrandá o sacá cada bloque. Ocultos: ${widgets.filter((w) => !w.visible).map((w) => btn(W[w.id][0], `ocultar:${w.id}`, '', 'plus')).join(' ') || 'ninguno'}</p>` : ''}
+  <div class="grilla ${editando ? 'editando' : ''}">${widgets.filter((w) => w.visible).map((w) => `<section class="w ${w.id === 'plata' ? 'plata' : ''}" style="--c:${w.c}"><header><h3>${W[w.id][0]}</h3>${editando ? `${btn('Antes', `subirW:${w.id}`)}${btn('Ancho', `ancho:${w.id}`)}${btn('', `ocultar:${w.id}`, 'ico', 'x')}` : ''}</header>${W[w.id][1]()}</section>`).join('')}</div>`;
+B.montar((r) => {
+  const nav = [['inicio', 'Tablero'], ['agenda', 'Agenda'], ['caja', 'Caja'], ['clientes', 'Clientes'], ['negocio', 'Negocio']];
+  app.innerHTML = `<header class="sup">${marca(34)}<h2>Barbería Demo</h2><div class="acciones">${nav.map(([p, t]) => btn(t, `ir:${p}`, r.p === p ? 'p' : 'q')).join('')}${btn('', 'buscar', 'ico', 'search')}${r.p === 'inicio' ? btn(editando ? 'Listo' : 'Personalizar', 'editar', '', 'grid') : ''}</div></header><main data-rollo="principal">${r.p === 'inicio' ? inicio() : `<div class="otra">${P[r.p](r.arg)}</div>`}</main>${r.p === 'inicio' ? '' : B.flotante()}`;
+});
+document.addEventListener('bt:milo', () => { if (B.ruta().p !== 'inicio') B.abrirPanel(); });
+})();
+</script>
+</body>
+</html>

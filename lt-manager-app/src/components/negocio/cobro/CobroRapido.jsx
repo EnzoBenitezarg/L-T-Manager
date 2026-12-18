@@ -24,6 +24,7 @@ import {
   revisarDivision,
   ordenarPorCobrar,
 } from '@/lib/cobroRapido';
+import { deshacerCobro, deshacerFiado } from '@/lib/deshacer';
 import styles from './CobroRapido.module.css';
 
 const METODOS = [
@@ -387,7 +388,7 @@ function Cobrar({ turno, onHecho, ocupado, setOcupado }) {
           });
       const data = await jsonSeguro(res, {});
       if (!res.ok) throw new Error(data.error || 'No se pudo anotar la deuda');
-      onHecho({ tipo: 'debe', total: cuenta.servicio, turnoId: turno.id });
+      onHecho({ tipo: 'debe', total: cuenta.servicio, turnoId: data.turnoId ?? turno.id });
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -693,6 +694,13 @@ function Cobrar({ turno, onHecho, ocupado, setOcupado }) {
 
 // ─── Paso 3: listo ──────────────────────────────────────────────────────
 function Listo({ hecho, turno, hayMas, onOtro, onCerrar }) {
+  const [deshaciendo, setDeshaciendo] = useState(false);
+  const deshacer = async () => {
+    setDeshaciendo(true);
+    const ok = hecho.pagoId ? await deshacerCobro(hecho.pagoId) : await deshacerFiado(hecho.turnoId);
+    setDeshaciendo(false);
+    if (ok) onCerrar();
+  };
   const titulo =
     hecho.tipo === 'debe'
       ? `Anotado: debe ${money(hecho.total)}`
@@ -701,7 +709,7 @@ function Listo({ hecho, turno, hayMas, onOtro, onCerrar }) {
         : `Cobrado ${money(hecho.total)}`;
   const detalle =
     hecho.tipo === 'debe'
-      ? `${turno.cliente?.nombre} queda en Te deben`
+      ? `${turno.cliente?.nombre} queda anotado en Fiado`
       : `${turno.cliente?.nombre} · ${METODO_NOMBRE[hecho.metodo] || hecho.metodo}`;
   return (
     <div className={styles.listo} role="status">
@@ -717,7 +725,8 @@ function Listo({ hecho, turno, hayMas, onOtro, onCerrar }) {
             <Icono nombre="receipt" size={16} /> Ver comprobante
           </Link>
         )}
-        <Button variant={hayMas ? 'ghost' : 'primary'} onClick={onCerrar} autoFocus={!hayMas}>Listo</Button>
+        <Button variant={hayMas ? 'ghost' : 'primary'} onClick={onCerrar} autoFocus={!hayMas} disabled={deshaciendo}>Listo</Button>
+        <Button variant="ghost" onClick={deshacer} disabled={deshaciendo}>{deshaciendo ? 'Deshaciendo...' : 'Deshacer'}</Button>
       </div>
     </div>
   );

@@ -301,6 +301,7 @@ export default function MensajesPage() {
         subtitle="Elegí el mensaje, elegí a quién y mandalo por WhatsApp."
       />
 
+
       {historial && (
         <div className={styles.historial}>
           <div>
@@ -317,7 +318,7 @@ export default function MensajesPage() {
             <div className={styles.sectionTitle}>
               <span>¿Qué les querés decir?</span>
               <button type="button" className={styles.miniBtn} onClick={() => setModoAyuda((v) => !v)}>
-                {modoAyuda ? 'Cerrar' : 'Más mensajes listos'}
+                {modoAyuda ? 'Menos opciones' : 'Más opciones'}
               </button>
             </div>
 
@@ -352,9 +353,6 @@ export default function MensajesPage() {
                   {p.nombre.replace(/^[^\p{L}\p{N}]+/u, '')}
                 </button>
               ))}
-              <button type="button" className={styles.chipAdd} onClick={guardarPlantillaActual} title="Guardar mensaje actual como plantilla">
-                Guardar este mensaje
-              </button>
             </div>
 
             <textarea
@@ -366,13 +364,16 @@ export default function MensajesPage() {
               rows={5}
             />
 
-            <div className={styles.vars}>
-              {PLACEHOLDERS.map((ph) => (
-                <button type="button" key={ph.token} className={styles.varBtn} onClick={() => insertarPlaceholder(ph.token)} title={ph.label}>
-                  {ph.label}
-                </button>
-              ))}
-            </div>
+            {modoAyuda && (
+              <div className={styles.vars}>
+                {PLACEHOLDERS.map((ph) => (
+                  <button type="button" key={ph.token} className={styles.varBtn} onClick={() => insertarPlaceholder(ph.token)} title={ph.label}>
+                    {ph.label}
+                  </button>
+                ))}
+                <button type="button" className={styles.chipAdd} onClick={guardarPlantillaActual}>Guardar este mensaje</button>
+              </div>
+            )}
           </Card>
 
           {/* Clientes: filtros + lista */}

@@ -8,7 +8,7 @@ import { parseConfig } from '@/lib/negocioConfig';
 import styles from './BuzonAutomatico.module.css';
 
 const TIPOS = {
-  RECORDATORIO: { label: '🔔 Recordatorio', para: (m) => (m.turno ? `Turno del ${new Date(m.turno.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}hs` : '') },
+  RECORDATORIO: { label: '🔔 Recordatorio', para: (m) => (m.turno ? `Turno del ${new Date(m.turno.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}hs` : '') },
   PARTE_DIARIO: { label: '📊 Parte diario', para: () => '' },
   CIERRE_CAJA: { label: 'Cierre de caja', para: () => '' },
   CUMPLEANOS: { label: '🎂 Cumpleaños', para: (m) => (m.cliente ? m.cliente.nombre : '') },

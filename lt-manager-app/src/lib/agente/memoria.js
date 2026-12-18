@@ -40,7 +40,7 @@ export function nuevoId() {
 }
 
 export function horaActual() {
-  return new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 export function tituloDe(mensajes) {

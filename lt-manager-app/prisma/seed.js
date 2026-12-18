@@ -94,7 +94,7 @@ async function limpiarUsuario(usuario) {
 
 async function getOrCreateUsuario(email, nombre, password) {
   let u = await prisma.usuario.findUnique({ where: { email } });
-  if (!u) u = await prisma.usuario.create({ data: { nombre, email, password, tipo: 'EMPLEADO' } });
+  if (!u) u = await prisma.usuario.create({ data: { nombre, email, password, tipo: 'EMPLEADO', emailVerificadoEn: new Date() } });
   return u;
 }
 
@@ -112,6 +112,7 @@ async function main() {
       where: { id: usuario.id },
       data: {
         nombre: 'Demo B&T',
+        emailVerificadoEn: new Date(),
         plan: 'EMPRESA',
         planConfirmado: true,
         // Vigencia de un año: sin fecha, el admin contaría la demo como MRR
@@ -125,6 +126,7 @@ async function main() {
         nombre: 'Demo B&T',
         email: DEMO_EMAIL,
         password,
+        emailVerificadoEn: new Date(),
         plan: 'EMPRESA',
         planConfirmado: true,
         planVence: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
@@ -447,6 +449,7 @@ async function main() {
         nombre: 'Cliente Demo',
         email: CLIENTE_DEMO_EMAIL,
         password: clientePwd,
+        emailVerificadoEn: new Date(),
         tipo: 'CLIENTE',
         plan: 'STARTER',
       },
@@ -454,7 +457,7 @@ async function main() {
   } else {
     await prisma.usuario.update({
       where: { id: clienteUsuario.id },
-      data: { nombre: 'Cliente Demo', password: clientePwd, tipo: 'CLIENTE', plan: 'STARTER' },
+      data: { nombre: 'Cliente Demo', emailVerificadoEn: new Date(), password: clientePwd, tipo: 'CLIENTE', plan: 'STARTER' },
     });
   }
 

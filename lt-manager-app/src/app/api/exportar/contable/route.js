@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { celdaCsv } from '@/lib/csv';
 import { VENTA_VALIDA } from '@/lib/ingresos';
 import { exigirAdmin } from '@/lib/apiSegura';
 
@@ -106,9 +107,8 @@ export async function GET(request) {
 
   filas.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
 
-  const escapar = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lineas = [
-    ['Fecha', 'Tipo', 'Concepto', 'Método', 'Importe', 'IVA estimado', 'Total'].map(escapar).join(';'),
+    ['Fecha', 'Tipo', 'Concepto', 'Método', 'Importe', 'IVA estimado', 'Total'].map(celdaCsv).join(';'),
     ...filas.map((f) =>
       [
         new Date(f.fecha).toISOString().slice(0, 10),
@@ -119,7 +119,7 @@ export async function GET(request) {
         f.iva.toFixed(2),
         f.total.toFixed(2),
       ]
-        .map(escapar)
+        .map(celdaCsv)
         .join(';')
     ),
   ];

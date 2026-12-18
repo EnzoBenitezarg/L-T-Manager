@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getUsuario } from '@/lib/auth';
 import LogoutButton from './logout-button';
+import AvisoEmail from '@/components/ui/AvisoEmail';
+import { emailVerificado } from '@/lib/identidad';
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +36,10 @@ export default async function ClienteLayout({ children }) {
           <LogoutButton />
         </nav>
       </header>
-      <main className={styles.main}>{children}</main>
+      <main className={styles.main}>
+        {!emailVerificado(usuario) && <AvisoEmail email={usuario.email} />}
+        {children}
+      </main>
     </div>
   );
 }

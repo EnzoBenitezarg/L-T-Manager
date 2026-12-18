@@ -1,39 +1,12 @@
 import { cookies } from 'next/headers';
-import crypto from 'crypto';
 import prisma from './prisma';
 import bcrypt from 'bcryptjs';
 
-// En desarrollo local se permite un secreto por defecto para poder correr sin configurar nada.
-// En producción es obligatorio: sin SESSION_SECRET no se pueden firmar sesiones y falla de forma explícita.
-// Generado por primera vez en el arranque de desarrollo y persistido en .env por `npm run db:push`/dev.
-const SECRET =
-  process.env.SESSION_SECRET ||
-  (process.env.NODE_ENV === 'production' ? null : 'lT-manager-secret-local-dev-2026');
-
-function obtenerSecret() {
-  if (!SECRET) {
-    throw new Error(
-      'SESSION_SECRET no está definido. Configurá la variable de entorno SESSION_SECRET antes de arrancar en producción.'
-    );
-  }
-  return SECRET;
-}
-
-function sign(data) {
-  return crypto.createHmac('sha256', obtenerSecret()).update(data).digest('hex');
-}
+import { crearTokenSesion, leerTokenSesion, DURACION_SESION_S } from './sesion.js';
 
 // Las cookies de sesión solo viajan por HTTPS en producción: en desarrollo
 // se sirven por http://localhost y marcarlas secure las haría no-enviar.
 const COOKIE_SECURE = process.env.NODE_ENV === 'production';
-
-// Compara firmas en tiempo constante. timingSafeEqual exige el mismo largo.
-function firmaValida(esperada, recibida) {
-  const a = Buffer.from(esperada, 'utf8');
-  const b = Buffer.from(recibida || '', 'utf8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
 
 // Guarda la sesión del usuario en una cookie firmada.
 // El payload es `id.versión`: al cambiar la contraseña se incrementa la
@@ -44,36 +17,19 @@ export async function crearSesion(usuarioId) {
     where: { id: usuarioId },
     select: { sesionVersion: true },
   });
-  const payload = `${usuarioId}.${usuario?.sesionVersion ?? 0}`;
-  const token = `${payload}.${sign(payload)}`;
+  const token = crearTokenSesion(usuarioId, usuario?.sesionVersion ?? 0);
   cookieStore.set('lt_session', token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: COOKIE_SECURE,
     path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 días
+    maxAge: DURACION_SESION_S,
   });
-}
-
-// Devuelve { id, version } de una cookie con firma válida, o null.
-// Acepta el formato viejo (`id.firma`, versión implícita 0) y el nuevo
-// (`id.version.firma`) para no invalidar sesiones abiertas antes del upgrade.
-function decodificarSesion(token) {
-  if (!token) return null;
-  const partes = token.split('.');
-  if (partes.length < 2) return null;
-  const sig = partes[partes.length - 1];
-  const payload = partes.slice(0, -1).join('.');
-  if (!payload || !sig || !firmaValida(sign(payload), sig)) return null;
-  const [id, version] = payload.split('.');
-  const numId = Number(id);
-  if (!Number.isFinite(numId)) return null;
-  return { id: numId, version: Number(version) || 0 };
 }
 
 export async function leerSesion() {
   const cookieStore = await cookies();
-  const dato = decodificarSesion(cookieStore.get('lt_session')?.value);
+  const dato = leerTokenSesion(cookieStore.get('lt_session')?.value);
   return dato ? dato.id : null;
 }
 
@@ -93,7 +49,7 @@ export async function cerrarSesion() {
 // la contraseña, la sesión vieja queda revocada aunque la firma sea buena.
 export async function getUsuario() {
   const cookieStore = await cookies();
-  const sesion = decodificarSesion(cookieStore.get('lt_session')?.value);
+  const sesion = leerTokenSesion(cookieStore.get('lt_session')?.value);
   if (!sesion) return null;
   const usuario = await prisma.usuario.findUnique({
     where: { id: sesion.id },

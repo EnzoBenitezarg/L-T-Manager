@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parte del día | B&amp;T Manager</title>
+<link rel="stylesheet" href="base/base.css">
+<style>
+.sup { display: flex; align-items: center; gap: .75rem; max-width: 760px; margin: auto; padding: 1rem 1.25rem; }
+.sup .btn:last-child { margin-left: auto; }
+main { max-width: 760px; margin: auto; padding: 1rem 1.25rem 10rem; }
+.titular { font-size: clamp(2.25rem, 7vw, 3.5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+.bajada { margin-top: .75rem; font-size: 1.25rem; color: var(--text-2); max-width: 46ch; }
+.linea { margin-top: 2.5rem; list-style: none; }
+.linea li { display: grid; grid-template-columns: 4rem 20px minmax(0, 1fr); gap: .75rem; }
+.linea time { padding-top: .8rem; font-family: var(--display); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.linea .eje { position: relative; }
+.linea .eje::before { content: ''; position: absolute; left: 9px; top: 0; bottom: 0; width: 2px; background: var(--border-strong); }
+.linea .eje::after { content: ''; position: absolute; left: 4px; top: 1.05rem; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border-strong); }
+.linea .cuerpo { padding: .6rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; border-bottom: 1px solid var(--border-2); }
+.linea .cuerpo > div:first-child { flex: 1; min-width: 180px; }
+.linea .pasado { color: var(--text-3); }
+.linea .pasado .eje::after { background: var(--border-strong); }
+.linea .pide .eje::after { background: var(--milo); border-color: var(--milo); }
+.linea .marca-ahora time, .linea .marca-ahora .cuerpo { color: var(--accent); font-weight: 800; }
+.linea .marca-ahora .cuerpo { border-bottom: 3px solid var(--accent); }
+.linea .marca-ahora .eje::after { background: var(--accent); border-color: var(--accent); }
+.barra { position: fixed; z-index: 20; left: 50%; bottom: 0; translate: -50% 0; width: min(760px, 100vw); padding: 1.5rem 1.25rem 1rem; background: linear-gradient(transparent, var(--bg) 30%); display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.barra .sugerencias { flex-wrap: nowrap; overflow-x: auto; }
+.barra .sugerencias button { white-space: nowrap; }
+.respuesta { margin-top: 2.5rem; }
+#toast { bottom: 140px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="base/iconos.js"></script>
+<script src="base/nucleo.js"></script>
+<script src="base/pantallas.js"></script>
+<script src="base/milo.js"></script>
+<script>
+(() => {
+const B = window.BT;
+const { esc, plata, hora, plural, ic, marca, milo, btn, mas, cli, serv, prof, deDia, suma, caja, deuda, ACC, P, fila, bloque, lista, cifras, filaTurno } = B;
+const app = B.$('#app');
+ACC.indice = (el) => B.menu([['El día', 'ir:inicio', 'zap'], ['Agenda', 'ir:agenda', 'calendar'], ['Caja', 'ir:caja', 'cash'], ['Clientes', 'ir:clientes', 'user'], ['Negocio', 'ir:negocio', 'store'], ['Buscar', 'buscar', 'search'], ['Modo oscuro', 'tema', 'moon']], el);
+const item = (min, clase, titulo, sub, acc = '') => ({ min, html: `<li class="${clase}"><time>${hora(min)}</time><span class="eje"></span><div class="cuerpo"><div><b>${titulo}</b>${sub ? `<div class="nota">${sub}</div>` : ''}</div>${acc}</div></li>` });
+const inicio = () => {
+  const S = B.S; const c = caja();
+  const l = [
+    ...S.movs.map((m) => item(m.hora, 'pasado', esc(m.texto), `${m.tipo === 'sale' ? 'Salió' : 'Entró'} ${plata(m.monto)}, ${m.medio.toLowerCase()}`)),
+    item(S.ahora, 'marca-ahora', 'Ahora', ''),
+    ...deDia().filter((t) => t.estado !== 'cobrado').map((t) => item(t.ini, t.estado === 'cobrar' ? 'pide' : t.estado === 'falto' ? 'pasado' : '', `${esc(cli(t.cli).nombre)} ${B.estado(t)}`, `${serv(t.serv).nombre} con ${prof(t.prof).nombre}, ${plata(serv(t.serv).precio)}`, `${B.paso(t)}${mas('turno', t.id)}`)),
+  ].sort((a, b) => a.min - b.min);
+  const otros = B.pendientes().filter((x) => x.tipo !== 'Cobrar');
+  return `<h1 class="titular">Jueves 17 de diciembre</h1><p class="bajada">Van ${plata(c.entro)} en caja y falta cobrar ${plata(c.falta)}. ${otros.length ? `Además hay ${plural(otros.length, 'aviso', 'avisos')} al final.` : ''}</p>
+    <ol class="linea">${l.map((x) => x.html).join('')}</ol>
+    ${otros.length ? `<h2 style="margin:2.5rem 0 .75rem">Antes de cerrar</h2>${bloque('Avisos de Milo', otros.map((x) => fila(milo(24), esc(x.titulo), esc(x.detalle), `${btn(x.boton, x.accion, 'p')}${btn('Ahora no', `despues:${x.id}`, 'q')}`)).join(''))}` : ''}
+    <div class="acciones" style="margin-top:2rem">${btn('Cerrar la caja', 'cerrarCaja', 'grande', 'lock')}${btn('Dar un turno', 'turno', 'grande', 'plus')}</div>
+    ${S.chat.length ? `<div class="respuesta">${B.charla('Lo que me contaste hoy:')}</div>` : ''}`;
+};
+B.montar((r) => {
+  app.innerHTML = `<header class="sup">${marca(34)}<b>Barbería Demo</b>${btn('Ir a', 'indice', '', 'menu')}</header><main>${r.p === 'inicio' ? inicio() : P[r.p](r.arg)}</main><div class="barra">${B.sugerencias(4)}${B.cajaMilo()}</div>`;
+});
+document.addEventListener('bt:milo', () => { if (B.ruta().p !== 'inicio') B.ir('inicio'); scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); });
+})();
+</script>
+</body>
+</html>

@@ -54,7 +54,7 @@ export function mensajeFiado(nombre, negocio, saldo) {
   return `Hola ${pila}, te escribo de ${negocio || 'el local'}. Te recuerdo que quedan ${plata(saldo)} pendientes. Cuando puedas, avísame. Gracias.`;
 }
 
-const necesitaReponer = (p) =>
+export const necesitaReponer = (p) =>
   (Number(p.stockMinimo) > 0 && Number(p.stock) <= Number(p.stockMinimo)) || Number(p.stock) <= 0;
 
 function propuestaCobro(sinCobrar, ahora, verPlata) {

@@ -16,7 +16,7 @@ export function formatoFecha(fecha) {
   const d = new Date(fecha);
   const opciones = { weekday: 'long', day: 'numeric', month: 'long' };
   const fechaLarga = d.toLocaleDateString('es-AR', opciones);
-  const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
   return { fechaLarga, hora };
 }
 
