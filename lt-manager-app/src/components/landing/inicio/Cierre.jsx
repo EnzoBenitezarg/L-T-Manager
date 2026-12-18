@@ -10,7 +10,7 @@ export default function Cierre({ destino }) {
     <section className={x.cierre} aria-labelledby="cierre-titulo">
       <div className={`${s.contenedor} ${x.cierreInt}`}>
         <Marca size={56} className={x.cierreMarca} />
-        <h2 className={x.cierreTitulo} id="cierre-titulo">
+        <h2 className={`${x.cierreTitulo} ${s.revelar}`} id="cierre-titulo">
           Probalo {DIAS_TRIAL} días con tu negocio
         </h2>
         <p className={x.cierreTexto}>Sin tarjeta. Si no te sirve, no pagás nada.</p>

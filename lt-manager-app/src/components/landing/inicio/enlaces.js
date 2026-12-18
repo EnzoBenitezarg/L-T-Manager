@@ -1,6 +1,7 @@
 // Enlaces de la landing: el encabezado, el menú del celular y el pie usan los mismos.
 export const SECCIONES = [
   { href: '#como', texto: 'Cómo funciona' },
+  { href: '#rubros', texto: 'Rubros' },
   { href: '#precios', texto: 'Precios' },
   { href: '#preguntas', texto: 'Preguntas' },
 ];
