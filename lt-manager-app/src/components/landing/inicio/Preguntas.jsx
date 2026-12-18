@@ -39,16 +39,16 @@ export default function Preguntas() {
     <section className={`${s.seccion} ${x.fondoPapel}`} id="preguntas" aria-labelledby="preguntas-titulo">
       <div className={`${s.contenedor} ${x.preguntas}`}>
         <div>
-          <h2 className={s.titulo2} id="preguntas-titulo">
+          <h2 className={`${s.titulo2} ${s.revelar}`} id="preguntas-titulo">
             Preguntas frecuentes
           </h2>
-          <p className={s.bajada}>
+          <p className={`${s.bajada} ${s.revelar}`}>
             ¿Quedó algo suelto? Escribinos a <a href={`mailto:${MAIL_SOPORTE}`}>{MAIL_SOPORTE}</a> y te
             contesta una persona.
           </p>
         </div>
 
-        <div className={x.listaPreguntas}>
+        <div className={`${x.listaPreguntas} ${s.revelar}`}>
           {PREGUNTAS.map((item) => (
             <details className={x.pregunta} key={item.p}>
               <summary>

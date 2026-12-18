@@ -7,7 +7,11 @@ import { SEGMENTOS } from '@/lib/landingRubros';
 import Marca from '@/components/ui/Marca';
 import Encabezado from '@/components/landing/inicio/Encabezado';
 import Portada from '@/components/landing/inicio/Portada';
+import Pantalla from '@/components/landing/inicio/Pantalla';
+import Pedido from '@/components/landing/inicio/Pedido';
 import UnDia from '@/components/landing/inicio/UnDia';
+import Confianza from '@/components/landing/inicio/Confianza';
+import Movimiento from '@/components/landing/inicio/Movimiento';
 import Empezar from '@/components/landing/inicio/Empezar';
 import Precios from '@/components/landing/inicio/Precios';
 import Preguntas from '@/components/landing/inicio/Preguntas';
@@ -83,7 +87,10 @@ export default async function LandingPage() {
 
       <main id="contenido">
         <Portada destino={destino} />
+        <Pantalla />
+        <Pedido />
         <UnDia />
+        <Confianza />
         <Empezar />
         <Precios />
         <Preguntas />
@@ -145,6 +152,8 @@ export default async function LandingPage() {
           <p>Precios en pesos argentinos, finales por mes.</p>
         </div>
       </footer>
+
+      <Movimiento />
 
       <script
         type="application/ld+json"

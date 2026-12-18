@@ -15,17 +15,17 @@ export default function Empezar() {
   return (
     <section className={`${s.seccion} ${x.fondoPapel}`} aria-labelledby="empezar-titulo">
       <div className={s.contenedor}>
-        <h2 className={s.titulo2} id="empezar-titulo">
+        <h2 className={`${s.titulo2} ${s.revelar}`} id="empezar-titulo">
           Lo dejás andando en una tarde
         </h2>
-        <p className={s.bajada}>
+        <p className={`${s.bajada} ${s.revelar}`}>
           Si tenés tus clientes en un cuaderno o en otro sistema, escribinos a{' '}
           <a href={`mailto:${MAIL_SOPORTE}`}>{MAIL_SOPORTE}</a> y te ayudamos a pasarlos.
         </p>
 
         <ol className={x.pasos}>
           {PASOS.map(([titulo, texto], i) => (
-            <li key={titulo} className={x.paso}>
+            <li key={titulo} className={`${x.paso} ${s.revelar}`} style={{ '--i': i }}>
               <span className={x.pasoNumero} aria-hidden="true">
                 {i + 1}
               </span>
@@ -35,7 +35,7 @@ export default function Empezar() {
           ))}
         </ol>
 
-        <div className={x.rubros} id="rubros">
+        <div className={`${x.rubros} ${s.revelar}`} id="rubros">
           <h3 className={x.rubrosTitulo}>Hecho para barberías, peluquerías y estéticas</h3>
           <ul className={x.rubrosLista}>
             {SEGMENTOS_VISIBLES.map((seg) => (

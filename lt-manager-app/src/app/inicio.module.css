@@ -34,6 +34,9 @@
 .page :focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; border-radius: 6px; }
 .page ::selection { background: var(--menta); color: var(--tinta); }
 :global(html):has(.page) { scrollbar-color: var(--borde-fuerte) var(--blanco); scroll-behavior: smooth; }
+/* Lenis (Movimiento.jsx) maneja el scroll en compus: el smooth del navegador lo pelearía. */
+:global(html.lenis) { scroll-behavior: auto !important; }
+:global(.lenis.lenis-stopped) { overflow: clip; }
 
 .skip { position: absolute; top: 0; left: -9999px; z-index: 100; padding: 12px 18px; background: var(--blanco); color: var(--verde); font-weight: 600; }
 .skip:focus { top: 16px; left: 16px; }
@@ -78,6 +81,8 @@
 .boton:active { transform: scale(0.97); }
 .botonClaro { background: var(--blanco); color: var(--verde-hondo); }
 .botonBorde { background: var(--blanco); color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); }
+.botonMilo { background: var(--milo); color: var(--bosque); box-shadow: 0 10px 30px -10px rgba(255, 212, 94, 0.6); }
+.botonOscuro { background: transparent; color: var(--blanco); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3); }
 
 .enlace {
   display: inline-flex;
@@ -95,26 +100,47 @@
   .boton:hover { background: var(--verde-hondo); }
   .botonClaro:hover { background: var(--suave); }
   .botonBorde:hover { background: var(--papel); box-shadow: inset 0 0 0 1.5px var(--verde); }
+  .botonMilo:hover, .acciones .boton:hover { background: #ffe08b; }
+  .botonOscuro:hover { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); }
   .enlace:hover { color: var(--verde); text-decoration-color: var(--verde); }
-  .navLink:hover, .ingresar:hover { color: var(--verde); }
+  .navLink:hover, .ingresar:hover { color: var(--milo); }
   .pieCol a:hover { color: var(--verde); }
+}
+
+/* ── Aparecer al bajar ──────────────────────────────────
+   Animación ligada al scroll (corre en la placa de video, sin JS). Donde el
+   navegador no la soporta, todo queda visible y quieto. --i escalona. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .revelar {
+      animation: revelar both cubic-bezier(0.23, 1, 0.32, 1);
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 6%) entry calc(70% + var(--i, 0) * 6%);
+    }
+  }
+}
+
+@keyframes revelar {
+  from { opacity: 0; transform: translateY(36px); }
 }
 
 /* ── Encabezado ────────────────────────────────────────── */
 
-.barra { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.97); border-bottom: 1px solid var(--borde); }
+.barra { position: sticky; top: 0; z-index: 20; background: #0d3229; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: var(--blanco); }
 .barraInt { display: flex; align-items: center; gap: 36px; min-height: 72px; }
 
 .marca { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; font-family: var(--titulos); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
 .marcaCara { flex: none; --marca-fondo: var(--verde); --marca-letra: var(--blanco); }
+.barra .marcaCara { --marca-fondo: var(--milo); --marca-letra: var(--bosque); }
 
 .nav { display: flex; align-items: center; gap: 30px; }
-.navLink, .ingresar { display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 550; transition: color 140ms ease; }
+.navLink, .ingresar { display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 550; color: rgba(255, 255, 255, 0.82); transition: color 140ms ease; }
 .acciones { display: flex; align-items: center; gap: 24px; margin-left: auto; }
-.acciones .boton { min-height: 46px; padding: 0 20px; font-size: 16px; }
+.acciones .boton { min-height: 46px; padding: 0 20px; font-size: 16px; background: var(--milo); color: var(--bosque); }
 
 /* Menú del celular */
-.menuBoton { display: none; place-items: center; width: 48px; height: 48px; margin-left: auto; margin-right: -12px; color: var(--tinta); }
+.menuBoton { display: none; place-items: center; width: 48px; height: 48px; margin-left: auto; margin-right: -12px; color: var(--blanco); }
 .menuLineas { position: relative; display: block; width: 22px; height: 16px; }
 .menuLineas span { position: absolute; left: 0; width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform 200ms var(--curva), opacity 120ms ease; }
 .menuLineas span:nth-child(1) { top: 0; }
@@ -124,7 +150,8 @@
 .menuAbierto .menuLineas span:nth-child(2) { opacity: 0; }
 .menuAbierto .menuLineas span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
-.menuPanel { position: absolute; top: 100%; left: 0; right: 0; display: grid; padding: 8px var(--margen) 28px; background: var(--blanco); border-bottom: 1px solid var(--borde); }
+.menuPanel { position: absolute; top: 100%; left: 0; right: 0; display: grid; padding: 8px var(--margen) 28px; background: var(--blanco); color: var(--tinta); border-bottom: 1px solid var(--borde); animation: bajarMenu 240ms var(--curva) both; }
+@keyframes bajarMenu { from { opacity: 0; transform: translateY(-8px); } }
 .menuPanel a { display: flex; align-items: center; min-height: 56px; border-bottom: 1px solid var(--borde); font-family: var(--titulos); font-size: 22px; font-weight: 600; }
 .menuPanel .boton { min-height: 56px; margin-top: 20px; border-bottom: 0; font-family: inherit; font-size: 18px; font-weight: 650; }
 .menuFondo { position: fixed; inset: 0; z-index: -1; background: rgba(10, 28, 22, 0.45); }

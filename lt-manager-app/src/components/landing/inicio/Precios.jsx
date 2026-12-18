@@ -26,17 +26,17 @@ export default function Precios() {
   return (
     <section className={s.seccion} id="precios" aria-labelledby="precios-titulo">
       <div className={s.contenedor}>
-        <h2 className={s.titulo2} id="precios-titulo">
+        <h2 className={`${s.titulo2} ${s.revelar}`} id="precios-titulo">
           Un precio por mes, sin comisiones
         </h2>
-        <p className={s.bajada}>
+        <p className={`${s.bajada} ${s.revelar}`}>
           Los tres planes traen turnos, clientes, caja, fiado, stock y reservas online. Cambia cuántos
           locales, cuánta gente y cuánto le pedís a Milo.
         </p>
 
         <ul className={x.planes}>
-          {PLANES.map((plan) => (
-            <li key={plan.key} className={x.plan}>
+          {PLANES.map((plan, i) => (
+            <li key={plan.key} className={`${x.plan} ${s.revelar}`} style={{ '--i': i }} data-destacado={plan.key === 'PYME' || undefined}>
               <h3 className={x.planNombre}>{plan.nombre}</h3>
               <p className={x.planPara}>{PARA[plan.key] || plan.tagline}</p>
               <p className={x.planPrecio}>

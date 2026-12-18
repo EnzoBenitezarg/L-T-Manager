@@ -1,25 +1,24 @@
 import Image from 'next/image';
 import reserva from '../capturas/reserva-movil.webp';
-import milo from '../capturas/milo.webp';
 import caja from '../capturas/caja.webp';
 import s from '@/app/inicio.module.css';
 import x from './landing.module.css';
 
-// Un día en el local, en tres momentos. Cada uno con su pantalla real.
+// Un día en el local: cuando reservan y cuando cerrás. Cada uno con su pantalla real.
 export default function UnDia() {
   return (
-    <section className={s.seccion} id="como" aria-labelledby="como-titulo">
+    <section className={s.seccion} id="dia" aria-labelledby="dia-titulo">
       <div className={s.contenedor}>
-        <h2 className={s.titulo2} id="como-titulo">
+        <h2 className={`${s.titulo2} ${s.revelar}`} id="dia-titulo">
           Así queda un día en el local
         </h2>
-        <p className={s.bajada}>
+        <p className={`${s.bajada} ${s.revelar}`}>
           Sin planillas ni cuaderno. Lo que pasa en el mostrador queda anotado, y si preferís los
           botones, cada cosa tiene su pantalla.
         </p>
 
         <div className={x.momentos}>
-          <article className={x.momento}>
+          <article className={`${x.momento} ${s.revelar}`}>
             <div className={x.momentoTexto}>
               <h3 className={x.momentoTitulo}>Te reservan solos, a cualquier hora</h3>
               <p>
@@ -42,29 +41,7 @@ export default function UnDia() {
             </figure>
           </article>
 
-          <article className={`${x.momento} ${x.momentoInvertido}`}>
-            <div className={x.momentoTexto}>
-              <h3 className={x.momentoTitulo}>Le contás a Milo y queda anotado</h3>
-              <p>Escribís como le hablarías a un empleado:</p>
-              <blockquote className={x.dicho}>
-                «Brian Sosa se cortó, pagó la mitad y el resto lo debe»
-              </blockquote>
-              <p>
-                Milo arma el cobro con el fiado ya calculado. Nada se guarda hasta que tocás Aprobar.
-                Las cuentas las hace la app, no la inteligencia artificial.
-              </p>
-            </div>
-            <figure className={x.momentoImagen}>
-              <Image
-                className={x.tarjeta}
-                src={milo}
-                alt="Tarjeta de Milo para aprobar: cobra 2.250 pesos en efectivo y quedan 2.250 de fiado."
-                sizes="(max-width: 860px) 100vw, 480px"
-              />
-            </figure>
-          </article>
-
-          <article className={x.momento}>
+          <article className={`${x.momento} ${x.momentoInvertido} ${s.revelar}`}>
             <div className={x.momentoTexto}>
               <h3 className={x.momentoTitulo}>Al cerrar, sabés cuánto entró y quién te debe</h3>
               <p>

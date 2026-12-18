@@ -4,45 +4,123 @@
 
 /* ── Portada ───────────────────────────────────────────── */
 
-.portada { padding-top: clamp(48px, 6vw, 80px); }
+/* Fondo verde bosque con luz desde arriba; la escena 3D lo deja ver (lienzo transparente). */
+.portada {
+  position: relative;
+  overflow: clip;
+  padding-block: clamp(40px, 6vw, 88px) clamp(120px, 14vw, 200px);
+  background:
+    radial-gradient(60% 70% at 75% 35%, rgba(47, 138, 109, 0.45), transparent 70%),
+    radial-gradient(50% 50% at 10% 0%, rgba(255, 212, 94, 0.1), transparent 70%),
+    linear-gradient(180deg, #0d3229 0%, var(--bosque) 60%, #0c3027 100%);
+  color: var(--blanco);
+}
+
+/* Grilla de pixeles muy tenue: el mismo mundo de Milo. */
+.portada::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(70% 60% at 70% 40%, #000, transparent 75%);
+  pointer-events: none;
+}
+
+.portadaInt {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
 .portadaTexto { display: grid; justify-items: start; }
 
 .titulo {
-  max-width: 22ch;
+  max-width: 15ch;
   margin: 0;
   font-family: var(--titulos);
-  font-size: clamp(40px, 5vw, 66px);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
+  font-size: clamp(42px, 5vw, 70px);
+  font-weight: 750;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
-.portadaPara { margin: 0 0 16px; font-size: 16px; font-weight: 600; color: var(--tinta-2); }
-.portadaBajada { max-width: 54ch; margin: 24px 0 0; font-size: clamp(18px, 1.6vw, 21px); color: var(--tinta-2); text-wrap: pretty; }
-.portadaAcciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.portadaNota { margin: 16px 0 0; font-size: 16px; color: var(--tinta-2); }
-
-/* La escena: el panel real apoyado sobre una franja verde que cruza la página. */
-.escena {
-  position: relative;
-  margin-top: clamp(40px, 5vw, 64px);
-  padding-bottom: clamp(40px, 5vw, 64px);
-  background: linear-gradient(var(--blanco) 0 34%, var(--bosque) 34% 100%);
+/* La palabra clave, subrayada con un trazo amarillo que se dibuja al entrar. */
+.subrayado {
+  background: linear-gradient(var(--milo), var(--milo)) left 92% / 100% 0.12em no-repeat;
+  animation: subrayar 900ms cubic-bezier(0.23, 1, 0.32, 1) 650ms both;
 }
 
-.escenaInt { position: relative; }
+@keyframes subrayar {
+  from { background-size: 0% 0.12em; }
+}
+
+.portadaPara { margin: 0 0 18px; font-size: 16px; font-weight: 600; color: var(--menta); }
+.portadaBajada { max-width: 46ch; margin: 24px 0 0; font-size: clamp(18px, 1.5vw, 21px); color: rgba(255, 255, 255, 0.78); text-wrap: pretty; }
+.portadaAcciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.portadaNota { margin: 16px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.6); }
+.portadaEscena { position: relative; }
+
+/* Entrada de la portada: escalonada, solo opacidad y transform. */
+.entra { animation: entrar 900ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 60ms); }
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(22px); }
+}
+
+/* ── El panel, inclinado ───────────────────────────────── */
+
+.pantallaSeccion {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(-160px, -11vw, -80px);
+  padding-bottom: clamp(32px, 5vw, 64px);
+  perspective: 1600px;
+}
+
+.pantallaMarco { position: relative; }
 
 .pantalla {
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--borde);
-  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
   background: var(--blanco);
-  box-shadow: var(--sombra);
+  box-shadow: 0 2px 4px rgba(4, 20, 15, 0.08), 0 40px 90px -30px rgba(4, 20, 15, 0.55);
+  transform-origin: 50% 0%;
 }
 
 .pantalla img { display: block; width: 100%; height: auto; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pantalla {
+      animation: enderezar linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    .celularPantalla {
+      animation: subirCelular linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 55%;
+    }
+  }
+}
+
+@keyframes enderezar {
+  from { transform: rotateX(22deg) scale(0.9); }
+  to { transform: none; }
+}
+
+@keyframes subirCelular {
+  from { transform: translateY(90px) rotate(4deg); }
+  to { transform: none; }
+}
 
 .celular {
   overflow: hidden;
@@ -56,23 +134,96 @@
 
 .celular img { display: block; width: 100%; height: auto; border-radius: 33px; }
 
-.celularPortada {
+.celularPantalla {
   position: absolute;
   right: calc(var(--margen) - 8px);
-  bottom: -24px;
+  bottom: -32px;
   width: 22%;
   min-width: 150px;
   max-width: 236px;
   margin: 0;
-  animation: subir 900ms var(--curva) 200ms both;
 }
 
-@keyframes subir {
-  from { transform: translateY(28px); }
-  to { transform: none; }
+.leyenda { margin-top: 52px; font-size: 14px; color: var(--tinta-2); }
+
+/* ── Le contás a Milo ──────────────────────────────────── */
+
+.pedido { background: var(--blanco); }
+.pedidoInt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
+
+.pedidoPasos { display: grid; gap: 0; margin: 36px 0 0; padding: 0; list-style: none; counter-reset: pedido; }
+.pedidoPasos li { position: relative; display: grid; gap: 2px; padding: 16px 0 16px 52px; border-top: 1px solid var(--borde); counter-increment: pedido; }
+.pedidoPasos li::before {
+  content: counter(pedido);
+  position: absolute;
+  top: 16px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--suave);
+  color: var(--verde);
+  font-family: var(--titulos);
+  font-weight: 700;
+}
+.pedidoPasos strong { font-family: var(--titulos); font-size: 20px; }
+.pedidoPasos span { color: var(--tinta-2); }
+
+.charla {
+  position: relative;
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: 28px;
+  background:
+    radial-gradient(80% 60% at 80% 100%, rgba(255, 212, 94, 0.25), transparent 70%),
+    var(--suave);
 }
 
-.leyenda { margin-top: 44px; font-size: 14px; color: var(--menta); }
+.charlaMarco { display: grid; gap: 14px; }
+
+.mensaje {
+  justify-self: end;
+  max-width: 34ch;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--verde);
+  color: var(--blanco);
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.respuesta { display: flex; align-items: center; gap: 10px; }
+.respuesta p { margin: 0; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--blanco); font-size: 16px; font-weight: 550; box-shadow: 0 1px 2px rgba(15, 45, 36, 0.08); }
+.respuestaCara { flex: none; color: var(--milo); }
+
+.charlaTarjeta { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: var(--sombra); }
+
+/* La charla se arma con el scroll: escribe, Milo contesta, sube la tarjeta. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .charla { view-timeline: --charla block; }
+    .mensaje, .respuesta, .charlaTarjeta {
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+      animation-fill-mode: both;
+      animation-timeline: --charla;
+    }
+    .mensaje { animation-name: burbuja; animation-range: entry 20% entry 70%; transform-origin: 100% 100%; }
+    .mensajeTexto { animation: escribir linear both; animation-timeline: --charla; animation-range: entry 40% cover 40%; }
+    .respuesta { animation-name: burbuja; animation-range: cover 35% cover 45%; transform-origin: 0 100%; }
+    .charlaTarjeta { animation-name: tarjeta; animation-range: cover 40% cover 55%; }
+  }
+}
+
+@keyframes burbuja { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes escribir { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tarjeta { from { opacity: 0; transform: translateY(40px) rotate(-2deg) scale(0.96); } }
+
+.mensajeTexto { display: inline-block; }
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ── Un día en el local ────────────────────────────────── */
 
@@ -219,6 +370,15 @@
   .rubroLink:hover svg { transform: translateX(4px); }
 }
 
+/* ── Milo propone, vos decidís ─────────────────────────── */
+
+.confianza { background: var(--bosque); color: var(--blanco); }
+.confianzaInt { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px 72px; align-items: start; }
+.puntos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+.punto { padding: 24px 0 28px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.punto h3 { margin: 0 0 8px; font-family: var(--titulos); font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: var(--milo); }
+.punto p { margin: 0; color: rgba(255, 255, 255, 0.76); }
+
 /* ── Precios ───────────────────────────────────────────── */
 
 .planes {
@@ -233,6 +393,7 @@
 
 .plan { display: flex; flex-direction: column; padding: clamp(24px, 3vw, 36px); }
 .plan + .plan { border-left: 1px solid var(--borde-fuerte); }
+.plan[data-destacado] { border-left: 0; }
 
 .planNombre { margin: 0; font-family: var(--titulos); font-size: 24px; font-weight: 700; letter-spacing: -0.015em; }
 .planPara { min-height: 3.1em; margin: 6px 0 0; color: var(--tinta-2); }
@@ -266,6 +427,19 @@
 }
 
 .planBoton { margin-top: auto; }
+
+/* El plan del medio, en verde: es el que pide un local con equipo. */
+.plan[data-destacado] { margin: -1px; border-radius: 20px; background: var(--bosque); color: var(--blanco); box-shadow: 0 30px 60px -30px rgba(15, 58, 48, 0.6); }
+.plan[data-destacado] .planPara, .plan[data-destacado] .planPrecio span { color: var(--menta); }
+.plan[data-destacado] .planFilas { border-top-color: rgba(255, 255, 255, 0.16); }
+.plan[data-destacado] .planFilas li::before { border-color: var(--milo); }
+.plan[data-destacado] + .plan { border-left: 0; }
+.plan[data-destacado] .planBoton { background: var(--milo); color: var(--bosque); box-shadow: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .plan { transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .plan:hover { transform: translateY(-4px); }
+}
 .preciosNota { margin: 20px 0 0; font-size: 16px; color: var(--tinta-2); }
 
 /* ── Preguntas ─────────────────────────────────────────── */
@@ -323,7 +497,14 @@
 
 /* ── Celular y tablet ──────────────────────────────────── */
 
+@media (max-width: 960px) {
+  .portadaInt { grid-template-columns: minmax(0, 1fr); }
+  .titulo { max-width: 18ch; }
+}
+
 @media (max-width: 860px) {
+  .pedidoInt, .confianzaInt { grid-template-columns: minmax(0, 1fr); }
+  .puntos { grid-template-columns: minmax(0, 1fr); }
   .momento { grid-template-columns: minmax(0, 1fr); }
   .momentoInvertido .momentoTexto { order: 0; }
   .pasos { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -331,14 +512,16 @@
   .rubrosTitulo { grid-row: auto; }
   .planes { grid-template-columns: minmax(0, 1fr); }
   .plan + .plan { border-left: 0; border-top: 1px solid var(--borde-fuerte); }
+  .plan[data-destacado], .plan[data-destacado] + .plan { border-top: 0; }
   .planPara { min-height: 0; }
 }
 
 @media (max-width: 600px) {
-  .escena { background: linear-gradient(var(--blanco) 0 22%, var(--bosque) 22% 100%); }
-  .celularPortada { bottom: -36px; width: 36%; min-width: 0; border-width: 5px; border-radius: 26px; }
-  .celularPortada img { border-radius: 21px; }
-  .leyenda { margin-top: 56px; }
+  .celularPantalla { right: calc(var(--margen) - 6px); bottom: -28px; width: 28%; min-width: 0; border-width: 4px; border-radius: 20px; }
+  .leyenda { max-width: 66%; margin-top: 28px; }
+  .celularPantalla img { border-radius: 16px; }
+  .pantalla { border-radius: 10px; }
+  .leyenda { margin-top: 36px; }
   .rubrosLista { grid-template-columns: minmax(0, 1fr); }
   .momentoImagen { padding: 24px; }
   .momentoAncho { padding-right: 0; padding-bottom: 0; }
